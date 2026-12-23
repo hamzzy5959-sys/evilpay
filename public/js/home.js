@@ -74,7 +74,7 @@ function drawSite() {
     el("input", { type: "radio", name: "tier", value: t.name, checked: t.name === keep }),
     el("span", { className: "survey-opt-box" },
       el("strong", { textContent: t.name }),
-      el("small", { textContent: `1만 원당 상품권 ${won(t.voucher_per_10k)} · 현금 ${won(t.cash_per_10k)}` }))
+      el("small", {}, el("span", { textContent: `1만 원당 상품권 ${won(t.voucher_per_10k)}` }), " ", el("span", { textContent: `· 현금 ${won(t.cash_per_10k)}` })))
   )));
   const cap = pricing.cap ?? 0;
   $("#capText").textContent = cap ? `(최대 ${man(cap)})` : "(지금은 사용할 수 없습니다)";
