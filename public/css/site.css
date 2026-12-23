@@ -884,7 +884,7 @@ dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color
   gap: 8px;
   justify-content: center;
 }
-.dock .btn { flex: 1 1 0; padding: 12px 10px; font-size: 14px; }
+.dock .btn { flex: 1 1 auto; white-space: nowrap; padding: 12px 10px; font-size: 14px; }
 
 /* ==========================================================================
    11. PC 웹사이트 전용 레이아웃 (Desktop: >= 1024px)

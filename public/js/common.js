@@ -13,13 +13,14 @@ export async function ask(text, url, name) {
   let copied = true; try { await navigator.clipboard.writeText(text); } catch { copied = false; }
   toast(copied ? (url ? `문의 문구를 복사했어요. ${name}에 붙여 넣으세요.` : "문의 문구를 복사했어요.") : "복사하지 못했어요. 견적을 직접 적어 문의해 주세요.");
 }
-export const channels = (s) => [["kakao_url", "카톡"], ["discord_url", "디스코드"]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));
+// 손님 문의 창구는 카카오톡 하나만 쓴다(#80)
+export const channels = (s) => [["kakao_url", "카카오톡"]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));
 
-export function frame(s, message = () => "메소작 문의드립니다.") {
+export function frame(s, message = () => "메소작 문의드립니다.", prefix = "") {
   if (s.biz_text) { $("#biz").textContent = s.biz_text; $("#biz").hidden = false; }
   const list = channels(s);
   $("#dock").replaceChildren(el("a", { className: "btn alt", href: "/#quote", textContent: "견적 보기" }),
-    ...list.map((c, i) => el("button", { className: i ? "btn alt" : "btn", type: "button", textContent: `${c.name} 문의`, onclick: () => ask(message(), c.url, c.name) })));
+    ...list.map((c, i) => el("button", { className: i ? "btn alt" : "btn", type: "button", textContent: `${prefix}${c.name} 문의`, onclick: () => ask(message(), c.url, c.name) })));
   $("#dock").hidden = false;
 }
 

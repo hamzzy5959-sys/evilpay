@@ -6,7 +6,7 @@
 - `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, v5.3 견적 계산기(등급/현재→목표 차액/직접 금액, 상품권·현금), 실시간 예약 현황, 이용 안내
 - `public/notice.html`(+`js/notice.js`): **공지사항** — 목록·상세 사진·팝업('오늘 그만 보기')
 - `public/pricing.html`(+`js/pricing.js`): **요금 안내** — `/api/pricing` 값으로 등급별 표·한도·운영시간(12:00~익일 06:00) 표시
-- `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡·디스코드 링크(비어 있으면 버튼 숨김)
+- `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡 링크(비어 있으면 버튼 숨김)
 - `public/admin.html`(+`js/admin.js`): **/admin** — 예약, 미입금(전용 탭: 필터 없음·목록 복사·CSV·확정/취소), 단가·한도, 시간·정원, 공지·사진, 팝업, 문구·연결
 - `public/privacy.html`, `public/terms.html`: 하단 링크용(관리자 문구 입력)
 - `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `adminInt`) — 화면·관리자·챗봇 공용

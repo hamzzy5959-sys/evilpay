@@ -91,7 +91,7 @@ function drawSite() {
     textContent: c.name ? `이 견적으로 ${c.name} 문의` : "견적 문구 복사",
     onclick: () => ask(message(), c.url, c.name)
   })));
-  frame(s, message);
+  frame(s, message, "이 견적으로 ");
   syncMode();
   if (step === 4) drawResult();
 }
