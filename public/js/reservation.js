@@ -1,6 +1,6 @@
-import { $, el, won, get, toast, ask, channels, frame } from "./common.js";
+import { $, el, get, toast, ask, channels, frame } from "./common.js";
 import { label } from "./rules.js";
-import { estimate } from "./quote.js";
+import { splitForm, quoteLines } from "./quote.js";
 
 let site, pricing, board, date = "";
 const STATE = { full: "마감", closed: "휴무", past: "지난 시간" };
@@ -8,15 +8,9 @@ const STATE = { full: "마감", closed: "휴무", past: "지난 시간" };
 function savedQuoteText() {
   if (!pricing) return "";
   try {
-    const q = JSON.parse(sessionStorage.quote ?? "null");
-    if (!q) return "";
-    const pay = q.pay || "voucher";
-    const input = q.mode === "amount"
-      ? { amount: (+String(q.amount || "").replace(/\D/g, "") || 0) * 1e4, payType: pay }
-      : { target: q.tier, current: q.current || undefined, payType: pay };
-    const r = estimate(pricing.tiers, pricing.cap, input);
-    if (!r || r.error) return "";
-    return `적용 등급: ${r.tier}\n필요 충전 금액: ${won(r.amount)}\n결제 방법: ${pay === "voucher" ? "상품권" : "현금"}\n예상 금액: ${won(r.total)}`;
+    const saved = JSON.parse(sessionStorage.quote ?? "null");
+    const q = saved && splitForm(pricing.tiers, pricing.cap, saved);
+    return q && !q.error ? quoteLines(q).join("\n") : "";
   } catch {
     return "";
   }
