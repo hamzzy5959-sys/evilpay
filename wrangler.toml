@@ -1,0 +1,15 @@
+name = "evilpay-test"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "evilpay-test-db"
+database_id = "33fdb6af-9539-4dc6-a654-bdcc8ee29b00"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "evilpay-test-files"
+
+[vars]
+TEST_ADMIN_OPEN = "1"

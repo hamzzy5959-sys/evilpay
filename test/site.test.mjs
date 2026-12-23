@@ -1,0 +1,109 @@
+import test from "node:test"; import assert from "node:assert/strict";
+import { makeEnv, handle } from "../dev.mjs";
+import { estimate, quote, adminInt } from "../public/js/quote.js";
+import { lastDate, kst } from "../public/js/rules.js";
+import { accessEmail } from "../functions/_lib/access.js";
+const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
+const TIERS = [
+  { name: "실버", sort: 1, active: 1, target_amount: 300000, voucher_per_10k: 2600, cash_per_10k: 2900 },
+  { name: "골드", sort: 2, active: 1, target_amount: 600000, voucher_per_10k: 2600, cash_per_10k: 2900 },
+  { name: "다이아", sort: 3, active: 1, target_amount: 900000, voucher_per_10k: 2600, cash_per_10k: 2900 },
+  { name: "레드", sort: 4, active: 1, target_amount: 1500000, voucher_per_10k: 2600, cash_per_10k: 2900 },
+  { name: "블랙", sort: 5, active: 1, target_amount: 2500000, voucher_per_10k: 2600, cash_per_10k: 2900 },
+];
+const setup = () => { const env = makeEnv({ DEV_ADMIN: "1" });
+  const call = async (m, p, b, h = {}) => { const r = await handle(new Request(O + p, { method: m, headers: { origin: O, ...h }, body: b === undefined ? undefined : b instanceof Uint8Array ? b : JSON.stringify(b) }), env); const t = await r.clone().text(); let j; try { j = JSON.parse(t); } catch { /* CSV 등 */ } return { s: r.status, t, j, r }; };
+  return { env, call }; };
+const order = (o = {}) => ({ name: "악녀", date: D, time: "20:00", amount: 300000, tier: "다이아", pay_type: "voucher", ...o });
+const PRICING = { tiers: TIERS.map((t) => ({ name: t.name, target_amount: t.target_amount, voucher_per_10k: t.voucher_per_10k, cash_per_10k: t.cash_per_10k })), cap: 600000 };
+
+test("견적 v5.3: 등급표 10개 금액, 직접 금액, 차액, 오류", () => {
+  const T = (name, payType) => estimate(TIERS, 600000, { target: name, payType }).total;
+  assert.deepEqual(["실버", "골드", "다이아", "레드", "블랙"].map((n) => T(n, "voucher")), [78000, 156000, 243000, 417000, 707000]);
+  assert.deepEqual(["실버", "골드", "다이아", "레드", "블랙"].map((n) => T(n, "normal")), [87000, 174000, 261000, 435000, 725000]);
+  assert.equal(estimate(TIERS, 600000, { amount: 610000, payType: "voucher" }).total, 158900);   // 60만 + 1만
+  assert.equal(estimate(TIERS, 600000, { target: "레드", current: "골드", payType: "voucher" }).total, 243000); // 차액 90만
+  assert.equal(estimate(TIERS, 600000, { target: "골드", current: "골드", payType: "voucher" }).error, "현재 등급보다 높은 등급을 골라 주세요.");
+  assert.equal(estimate(TIERS, 600000, { amount: 200000, payType: "voucher" }).tier, "실버");
+  assert.equal(estimate(TIERS, 600000, { amount: 2500000, payType: "normal" }).tier, "블랙");
+  assert.equal(quote({ amount: 3e5, payType: "voucher", voucherRate: 2600, cashRate: 2900, cap: 0 }).total, 87000); // 한도 0 = 상품권 미사용
+  assert.equal(quote({ amount: 3e5, payType: "normal", voucherRate: null, cashRate: 2900, cap: 600000 }).total, 87000);
+  assert.equal(quote({ amount: 3e5, payType: "voucher", voucherRate: null, cashRate: 2900, cap: 600000 }), null);
+  assert.equal(adminInt("1,200"), 1200); assert.equal(adminInt(""), null); assert.equal(adminInt("0"), null); assert.equal(adminInt("0", { min: 0 }), 0);
+});
+test("+3개월 말일", () => { assert.equal(lastDate(Date.parse("2026-12-23T03:00Z")), "2027-03-31"); assert.equal(lastDate(Date.parse("2027-01-05T03:00Z")), "2027-04-30"); });
+test("/api/pricing 공개값과 /api/admin/pricing 저장·검증", async () => { const { call } = setup();
+  const p = await call("GET", "/api/pricing"); assert.equal(p.j.cap, 600000); assert.equal(p.j.tiers.length, 5);
+  assert.equal(p.j.tiers.find((t) => t.name === "블랙").target_amount, 2500000); assert.equal(p.j.tiers[0].voucher_per_10k, 2600);
+  const edited = { ...PRICING, tiers: PRICING.tiers.map((t) => (t.name === "다이아" ? { ...t, voucher_per_10k: 2500 } : t)) };
+  assert.equal((await call("PUT", "/api/admin/pricing", edited)).s, 200);
+  assert.equal((await call("GET", "/api/pricing")).j.tiers.find((t) => t.name === "다이아").voucher_per_10k, 2500);
+  assert.equal((await call("GET", "/api/pricing")).j.tiers.find((t) => t.name === "실버").voucher_per_10k, 2600);
+  assert.equal((await call("PUT", "/api/admin/pricing", { ...edited, cap: "" })).s, 400);
+  assert.equal((await call("PUT", "/api/admin/pricing", { ...edited, tiers: edited.tiers.slice(0, 4) })).s, 400);
+  assert.equal((await call("PUT", "/api/admin/pricing", { ...edited, tiers: edited.tiers.map((t, i) => (i === 1 ? { ...t, target_amount: 250000 } : t)) })).s, 400);
+  assert.equal((await call("PUT", "/api/admin/pricing", { ...edited, tiers: edited.tiers.map((t, i) => (i === 0 ? { ...t, target_amount: 300050 } : t)) })).s, 400);
+  assert.equal((await call("GET", "/api/pricing")).j.tiers.find((t) => t.name === "다이아").voucher_per_10k, 2500); // 실패 시 기존 값 유지
+});
+test("예약 등록 → 현황판(이름 가림, 금액·접수번호 없음) → 확정 → 취소 후 자리 복구", async () => { const { call } = setup();
+  const { j } = await call("POST", "/api/admin/orders", order()); assert.ok(j.code);
+  let s = await call("GET", `/api/status?date=${D}`); assert.deepEqual(s.j.orders, [{ date: D, time: "20:00", name: "악**", status: "pending_payment" }]);
+  assert.ok(!/악녀|EP-|78000|300000/.test(s.t)); assert.equal(s.j.slots.find((x) => x.time === "20:00").state, "full");
+  assert.equal((await call("POST", "/api/admin/orders", order({ name: "다른이" }))).s, 409);
+  assert.equal((await call("GET", "/api/admin/all")).j.unpaid[0].quoted_price, 78000);
+  assert.ok((await call("GET", "/api/admin/unpaid.csv")).t.includes("악녀"));
+  assert.equal((await call("POST", "/api/admin/orders/confirm", { code: j.code })).s, 200);
+  assert.equal((await call("POST", "/api/admin/orders/confirm", { code: j.code })).s, 409);
+  assert.equal((await call("PUT", "/api/admin/orders", { ...order({ time: "21:00" }), code: j.code })).s, 200);
+  assert.equal((await call("POST", "/api/admin/orders/cancel", { code: j.code })).s, 200);
+  s = await call("GET", `/api/status?date=${D}`); assert.ok(s.j.slots.every((x) => x.state === "open") && !s.j.orders.length); });
+test("새벽 예약은 전날 영업일에 표시, 하루 휴무는 다음 날 5시까지", async () => { const { call } = setup(), N = day(3);
+  await call("POST", "/api/admin/orders", order({ date: N, time: "01:00", tier: "", pay_type: "" }));
+  assert.equal((await call("GET", `/api/status?date=${D}`)).j.orders[0].date, N); assert.equal((await call("GET", `/api/status?date=${N}`)).j.orders.length, 0);
+  await call("PUT", "/api/admin/overrides", { date: D, hour: null, capacity: 0 });
+  assert.ok((await call("GET", `/api/status?date=${D}`)).j.slots.every((x) => x.state === "closed")); assert.ok((await call("GET", `/api/status?date=${N}`)).j.slots.every((x) => x.state === "open"));
+  await call("PUT", "/api/admin/overrides", { date: D, hour: null, capacity: null }); assert.equal((await call("GET", `/api/status?date=${D}`)).j.slots[0].state, "open"); });
+test("한도 60만 초과분은 현금 단가, 정원 변경 반영, 운영시간 밖 거부", async () => { const { call } = setup();
+  const r = await call("POST", "/api/admin/orders", order()); assert.ok(r.j.code);
+  const u = (await call("GET", "/api/admin/all")).j.unpaid.find((x) => x.code === r.j.code);
+  assert.equal(u.quoted_price, 78000);
+  await call("POST", "/api/admin/orders", order({ name: "큰손", time: "21:00", tier: "블랙", pay_type: "voucher", amount: 2500000 }));
+  assert.equal((await call("GET", "/api/admin/all")).j.unpaid.find((x) => x.name === "큰손").quoted_price, 707000);
+  assert.equal((await call("POST", "/api/admin/orders", order({ name: "늦은이", time: "08:00", pay_type: "normal" }))).s, 409);
+  await call("PUT", "/api/admin/slots", [{ hour: 20, capacity: 3 }]); assert.equal((await call("GET", `/api/status?date=${D}`)).j.slots.find((x) => x.time === "20:00").left, 2);
+  // 단가를 바꿔도 이미 접수된 금액은 그대로
+  const edited = { ...PRICING, tiers: PRICING.tiers.map((t) => ({ ...t, voucher_per_10k: 2500, cash_per_10k: 2800 })) };
+  await call("PUT", "/api/admin/pricing", edited);
+  assert.equal((await call("GET", "/api/admin/all")).j.unpaid.find((x) => x.code === r.j.code).quoted_price, 78000); });
+test("공지: 등록·사진·수정 시 사진 정리·숨김·삭제", async () => { const { call, env } = setup(), png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 0]);
+  const [a, b] = [(await call("POST", "/api/admin/images", png)).j.key, (await call("POST", "/api/admin/images", png)).j.key];
+  assert.equal((await call("POST", "/api/admin/images", new TextEncoder().encode("<svg onload=x>"))).s, 400);
+  const id = (await call("POST", "/api/admin/notices", { title: "공지", body: "<b>x</b>", published: true, images: [a, b] })).j.id;
+  assert.deepEqual((await call("GET", `/api/notices?id=${id}`)).j.images, [a, b]); assert.equal((await call("GET", `/img/${a}`)).r.headers.get("content-type"), "image/png");
+  await call("PUT", "/api/admin/notices", { id, title: "수정", body: "", published: false, images: [b] }); assert.equal(env.IMAGES.files.has(a), false);
+  assert.equal((await call("GET", `/api/notices?id=${id}`)).s, 404); assert.equal((await call("GET", "/api/site")).j.notices.length, 0);
+  await call("DELETE", "/api/admin/notices", { id }); assert.equal(env.IMAGES.files.size, 0); });
+test("팝업 노출 여부", async () => { const { call } = setup(); await call("POST", "/api/admin/popups", { title: "안내", body: "", visible: false }); assert.equal((await call("GET", "/api/site")).j.popups.length, 0);
+  await call("PUT", "/api/admin/popups", { id: 1, title: "안내", body: "", visible: true }); assert.equal((await call("GET", "/api/site")).j.popups.length, 1); });
+test("관리자 보호: 로그인 없음, 다른 출처, 배포 주소에서 DEV_ADMIN 무시, 테스트 모드", async () => { const { call, env } = setup();
+  assert.equal((await handle(new Request("https://evilpay.example/api/admin/all"), env)).status, 403);
+  env.DEV_ADMIN = undefined; assert.equal((await call("GET", "/api/admin/all")).s, 403);
+  env.TEST_ADMIN_OPEN = "1"; assert.equal((await handle(new Request("https://evilpay-test.pages.dev/api/admin/all"), env)).status, 200);
+  assert.equal((await handle(new Request("https://other.pages.dev/api/admin/all"), env)).status, 403);
+  assert.equal((await handle(new Request("https://evilpay-test.pages.dev/api/admin/pricing", { method: "PUT", headers: { origin: "https://evil.example", "content-type": "application/json" }, body: JSON.stringify(PRICING) }), env)).status, 403);
+  env.DEV_ADMIN = "1"; assert.equal((await call("PUT", "/api/admin/settings", { hours_text: "x" }, { origin: "https://evil.example" })).s, 403); assert.equal((await call("PUT", "/api/admin/settings", { kakao_url: "javascript:alert(1)" })).s, 400);
+  assert.equal((await call("PUT", "/api/admin/settings", { voucher_discount_pct: "5" })).s, 400);
+  assert.equal((await call("PUT", "/api/admin/all", { hours_text: "x" })).s, 404); });
+test("Access JWT: 정상만 통과, 위조·만료·다른 앱 거부", async () => {
+  const k = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+  const jwk = { ...(await crypto.subtle.exportKey("jwk", k.publicKey)), kid: "1" }, enc = (x) => Buffer.from(x).toString("base64url"), env = { ACCESS_TEAM_DOMAIN: "t.example", ACCESS_AUD: "app" };
+  const run = async (over = {}, bad) => { const p = `${enc('{"alg":"RS256","kid":"1"}')}.${enc(JSON.stringify({ iss: "https://t.example", aud: ["app"], exp: Date.now() / 1000 + 60, email: "a@b.c", ...over }))}`;
+    const s = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k.privateKey, new TextEncoder().encode(p))); if (bad) s[5] ^= 1;
+    return accessEmail(new Request("https://x.example", { headers: { "cf-access-jwt-assertion": `${p}.${enc(s)}` } }), env, { fetcher: async () => Response.json({ keys: [jwk] }) }); };
+  assert.equal(await run(), "a@b.c"); assert.equal(await run({}, true), null); assert.equal(await run({ exp: 1 }), null); assert.equal(await run({ aud: ["other"] }), null); assert.equal(await run({ iss: "https://x" }), null); });
+test("챗봇 접수 주소: 키 없으면 401, 접수하면 입금확인중, 60만 초과분은 현금 단가", async () => { const { call, env } = setup();
+  assert.equal((await call("POST", "/api/kakao-skill", {})).s, 401); Object.assign(env, { KAKAO_SKILL_KEY: "k", KAKAO_USER_SALT: "s" });
+  const send = (amount, time = "20:00", uid = "u") => call("POST", "/api/kakao-skill", { action: { params: { name: "악녀", tier: "다이아", pay: "상품권", amount, date: D, time } }, userRequest: { user: { id: uid } } }, { "x-skill-key": "k" });
+  assert.match((await send("30만")).t, /78,000원/); assert.equal((await call("GET", "/api/admin/all")).j.unpaid[0].name, "악**");
+  assert.match((await send("150만", "21:00", "u2")).t, /417,000원/);
+  assert.match((await send("61만", "22:00", "u3")).t, /158,900원/); });

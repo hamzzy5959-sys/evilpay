@@ -1,0 +1,47 @@
+// 로컬 실행용: node dev.mjs → http://localhost:8788 (Node 22 이상, 설치할 패키지 없음). 데이터는 메모리에만 있다. 배포에는 쓰지 않는다
+import { DatabaseSync } from "node:sqlite";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+const root = new URL("./", import.meta.url);
+
+export function makeEnv(extra = {}, { seed = false } = {}) {
+  const s = new DatabaseSync(":memory:"); s.exec(readFileSync(new URL("schema.sql", root), "utf8"));
+  if (seed) s.exec(readFileSync(new URL("seed.sql", root), "utf8"));
+  const stmt = (sql, args = []) => {
+    const q = () => { const p = s.prepare(sql); p.setAllowUnknownNamedParameters(true); return p; };
+    const named = Object.fromEntries(args.map((v, i) => [`?${i + 1}`, v]));
+    return { bind: (...a) => stmt(sql, a), all: async () => ({ results: q().all(named) }), first: async () => q().get(named) ?? null,
+      run: async () => ({ meta: { changes: Number(q().run(named).changes) } }) };
+  };
+  const files = new Map();
+  return { DB: { raw: s, prepare: (x) => stmt(x), batch: async (l) => { s.exec("BEGIN"); try { const r = []; for (const x of l) r.push(await x.run()); s.exec("COMMIT"); return r; } catch (e) { s.exec("ROLLBACK"); throw e; } } },
+    IMAGES: { files, put: async (k, v) => files.set(k, v), get: async (k) => (files.has(k) ? { body: files.get(k) } : null), delete: async (l) => l.forEach((k) => files.delete(k)) }, ...extra };
+}
+
+export async function handle(request, env) {
+  const path = new URL(request.url).pathname, ctx = { request, env, data: {}, params: {}, waitUntil: () => {} };
+  const call = async (file) => { const m = await import(new URL(file, root)); const f = m.onRequest ?? m[`onRequest${request.method[0]}${request.method.slice(1).toLowerCase()}`]; return f ? f(ctx) : new Response(null, { status: 405 }); };
+  if (path.startsWith("/api/admin/")) {
+    const sub = path.slice(11); ctx.params.path = sub.split("/");
+    ctx.next = () => sub === "pricing" ? call("functions/api/admin/pricing.js") : call("functions/api/admin/[[path]].js");
+    return call("functions/api/admin/_middleware.js");
+  }
+  if (path.startsWith("/img/")) { ctx.params.key = path.slice(5); return call("functions/img/[key].js"); }
+  if (["/api/site", "/api/status", "/api/notices", "/api/kakao-skill", "/api/pricing"].includes(path)) return call(`functions${path}.js`);
+  const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : `${path.slice(1)}.html`;
+  if (file.includes("..")) return new Response(null, { status: 404 });
+  const type = { html: "text/html", css: "text/css", js: "text/javascript", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[file.split(".").pop()];
+  try { return new Response(await readFile(new URL(`public/${file}`, root)), { headers: { "content-type": `${type || "application/octet-stream"}${type && type.startsWith("text/") ? "; charset=utf-8" : ""}` } }); } catch { return new Response("Not found", { status: 404 }); }
+}
+
+if (process.argv[1] && resolve(fileURLToPath(import.meta.url)).toLowerCase() === resolve(process.argv[1]).toLowerCase()) {
+  const env = makeEnv({ DEV_ADMIN: "1" }, { seed: true });
+  createServer(async (q, r) => {
+    const chunks = []; for await (const c of q) chunks.push(c);
+    const res = await handle(new Request(`http://localhost:8788${q.url}`, { method: q.method, headers: q.headers, body: chunks.length ? Buffer.concat(chunks) : undefined }), env);
+    r.writeHead(res.status, Object.fromEntries(res.headers)); r.end(Buffer.from(await res.arrayBuffer()));
+  }).listen(8788, "127.0.0.1", () => console.log("http://localhost:8788  관리자: /admin"));
+}

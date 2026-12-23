@@ -1,0 +1,55 @@
+// public/js/rules.js : 날짜·시간·이름 가림 규칙. 화면, /admin, 디스코드가 함께 쓴다 (견적은 quote.js)
+const pad = (n) => String(n).padStart(2, "0");
+const DAY = 864e5;
+export const kst = (now = Date.now()) => new Date(now + 9 * 3600e3).toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM
+
+// 예약 가능한 마지막 날: 한국시간 이번 달 + 3개월의 말일
+export function lastDate(now = Date.now()) {
+  const [y, m] = kst(now).split("-").map(Number);
+  return new Date(Date.UTC(y, m + 3, 0)).toISOString().slice(0, 10);
+}
+
+export function parseDate(text, now = Date.now()) {
+  const m = String(text ?? "").trim().match(/^(?:(\d{4})[-./])?(\d{1,2})[-./](\d{1,2})$/);
+  if (!m) return null;
+  const make = (y) => {
+    const d = new Date(Date.UTC(y, m[2] - 1, +m[3]));
+    return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3] ? `${y}-${pad(m[2])}-${pad(m[3])}` : null;
+  };
+  if (m[1]) return make(+m[1]);
+  const today = kst(now).slice(0, 10), y = +today.slice(0, 4), d = make(y);
+  return !d || Date.parse(today) - Date.parse(d) > 30 * DAY ? make(y + 1) : d; // 12월에 넣은 1/2는 내년
+}
+
+// 운영시간이 12:00~06:00이라 "8시"는 20:00뿐이다. 12시와 1~5시는 낮/새벽이 갈려 거부한다
+export function parseTime(text) {
+  const s = String(text ?? "").replace(/\s/g, "");
+  let m = s.match(/^(\d{2}):(\d{2})$/);
+  if (m) return +m[1] < 24 && +m[2] < 60 ? s : null;
+  m = s.match(/^(오전|오후|새벽)?(\d{1,2})시(?:(\d{1,2})분)?$/);
+  if (!m) return null;
+  const h = +m[2], min = +(m[3] ?? 0);
+  if (h < 1 || h > 12 || min > 59 || (!m[1] && (h < 6 || h === 12))) return null;
+  return `${pad((h % 12) + (!m[1] || m[1] === "오후" ? 12 : 0))}:${pad(min)}`;
+}
+
+// 결과: { date, time } 또는 { error }. 시간대 자체의 개방 여부는 저장 SQL이 검사한다
+export function toSchedule(date, time, now = Date.now()) {
+  const d = parseDate(date, now), t = parseTime(time);
+  if (!d) return { error: "날짜는 12/24 또는 2026-12-24처럼 입력해 주세요." };
+  if (!t) return { error: "시간은 20:00, 오후 8시, 새벽 1시처럼 입력해 주세요." };
+  if (Date.parse(`${d}T${t}+09:00`) < now - 3600e3) return { error: "이미 지난 시간입니다." }; // 방금 시작한 건은 60분까지 허용
+  if (d > lastDate(now)) return { error: `${lastDate(now)}까지만 예약할 수 있습니다.` };
+  return { date: d, time: t };
+}
+
+// "12/25(금) 01:00 · 24일 밤 영업분"
+export function label(date, time) {
+  const d = new Date(date), w = "일월화수목금토"[d.getUTCDay()];
+  const night = time < "06:00" ? ` · ${new Date(d - DAY).getUTCDate()}일 밤 영업분` : "";
+  return `${date.slice(5, 7)}/${date.slice(8)}(${w}) ${time}${night}`;
+}
+
+// 견적 계산은 v5.3부터 public/js/quote.js(quote, need, estimate, adminInt)가 맡는다
+
+export const mask = (name) => [...name][0] + "**"; // 글자 수도 드러내지 않는다

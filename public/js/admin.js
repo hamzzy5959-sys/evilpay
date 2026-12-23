@@ -1,0 +1,99 @@
+import { $, el, won, day, toast } from "./common.js";
+import { label, kst } from "./rules.js";
+let data, tab = "예약";
+const view = $("#view");
+
+async function api(method, path, body) {
+  let r; try { r = await fetch(`/api/admin/${path}`, { method, headers: body && !(body instanceof Blob) ? { "content-type": "application/json" } : {}, body: body instanceof Blob ? body : body && JSON.stringify(body), redirect: "manual" }); }
+  catch { throw new Error("연결이 끊겼습니다. 인터넷을 확인하고 다시 저장하세요."); }
+  if (r.type === "opaqueredirect" || r.status === 403) throw new Error("로그인이 끝났습니다. 새 탭에서 /admin을 열어 로그인한 뒤 다시 저장하세요.");
+  const d = await r.json(); if (!r.ok) throw new Error(d.error); return d;
+}
+// 저장에 실패하면 화면을 다시 그리지 않아 작성 중인 내용이 남는다
+async function save(btn, method, path, body, done) {
+  btn.disabled = true;
+  try { await api(method, path, typeof body === "function" ? await body() : body); data = await api("GET", "all"); draw(); toast(done); }
+  catch (e) { toast(e.message); } finally { btn.disabled = false; }
+}
+const button = (text, onclick, alt) => { const b = el("button", { type: "button", className: `btn${alt ? " alt" : ""}`, textContent: text }); b.onclick = () => onclick(b); return b; };
+const field = (name, input, full) => el("label", { className: full ? "full" : "" }, el("span", { textContent: name }), input);
+const input = (value = "", type = "text", more = {}) => el("input", { type, value: value ?? "", ...more });
+const area = (value = "") => el("textarea", { value: value ?? "" });
+const check = (text, on) => { const i = el("input", { type: "checkbox", checked: !!on }); return { i, node: el("label", {}, i, text) }; };
+const select = (list, value) => el("select", {}, ...list.map(([v, t]) => el("option", { value: v, textContent: t, selected: v === (value ?? "") })));
+const table = (heads, rows, none) => rows.length ? el("div", { className: "scroll" }, el("table", { className: "grid" }, el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { textContent: h })))),
+  el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c) => el("td", {}, ...[].concat(c ?? "-")))))))) : el("p", { className: "empty", textContent: none });
+const h = (t) => el("h2", { textContent: t });
+const STATUS = { pending_payment: "입금확인중", confirmed: "예약확정", canceled: "취소" }, SRC = { kakao: "챗봇", discord: "디스코드", admin: "관리자" };
+
+function orderForm(o) {
+  const name = input(o?.name, "text", { maxLength: 20, disabled: !!o }), date = input(o?.slot_date ?? kst().slice(0, 10), "date"), time = input(o?.reserve_time ?? "20:00", "time"),
+    amount = input(o ? o.amount / 1e4 : "", "number", { min: 1 }), tier = select([["", "선택 안 함"], ...data.tiers.map((t) => [t.name, t.name])], o?.tier), pay = select([["", "선택 안 함"], ["voucher", "상품권"], ["normal", "일반"]], o?.pay_type),
+    paid = check("입금 확인됨 (바로 확정)"), sep = check("별도 건 (같은 이름 허용)");
+  const body = () => ({ code: o?.code, name: name.value, date: date.value, time: time.value, amount: Math.round(amount.value * 1e4), tier: tier.value, pay_type: pay.value, paid: paid.i.checked, separate: sep.i.checked });
+  return el("div", { className: "form" }, field("예약자명 (닉네임)", name), field("날짜 (새벽은 다음 날짜)", date), field("시간", time), field("신청 금액 (만원)", amount), field("등급", tier), field("충전 방법", pay),
+    o ? null : el("div", { className: "full" }, paid.node, " ", sep.node),
+    el("div", { className: "full btns" }, button(o ? "변경 저장" : "예약 등록", (b) => save(b, o ? "PUT" : "POST", "orders", body, o ? "예약을 변경했습니다." : "예약을 등록했습니다.")), o ? button("닫기", draw, true) : null));
+}
+const act = (o) => [o.status === "confirmed" ? null : button("확정", (b) => save(b, "POST", "orders/confirm", { code: o.code }, "예약을 확정했습니다.")),
+  button("변경", () => { view.replaceChildren(h(`${o.code} 변경`), orderForm(o)); }, true),
+  button("취소", (b) => confirm(`${o.name} ${label(o.slot_date, o.reserve_time)} 예약을 취소할까요?`) && save(b, "POST", "orders/cancel", { code: o.code }, "예약을 취소했습니다."), true)].filter(Boolean);
+
+function pictures(keys) {
+  const list = [...keys], box = el("div", { className: "thumbs" });
+  const paint = () => box.replaceChildren(...list.map((k, i) => el("figure", {}, el("img", { src: `/img/${k}`, alt: `사진 ${i + 1}` }), button("삭제", () => { list.splice(i, 1); paint(); }))));
+  const file = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp", multiple: true });
+  file.onchange = async () => { for (const f of file.files) try { list.push((await api("POST", "images", await shrink(f))).key); paint(); } catch (e) { toast(e.message); } file.value = ""; };
+  paint(); return { list, node: el("div", { className: "full" }, field("사진 (저장을 눌러야 반영됩니다)", file), box) };
+}
+async function shrink(f) { // 올리기 전에 긴 변 1600px로 줄여 저장 공간을 아낀다
+  let img; try { img = await createImageBitmap(f); } catch { throw new Error("열 수 없는 사진입니다. JPG, PNG, WEBP로 올리세요."); }
+  const r = Math.min(1, 1600 / Math.max(img.width, img.height)), c = el("canvas", { width: Math.round(img.width * r), height: Math.round(img.height * r) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, "image/webp", 0.85));
+}
+function noticeForm(n) {
+  const title = input(n?.title, "text", { maxLength: 120 }), body = area(n?.body), pin = check("상단 고정", n?.pinned), pub = check("노출", n?.published ?? 1), pics = pictures(n?.images ?? []);
+  view.replaceChildren(h(n ? "공지 수정" : "공지 등록"), el("div", { className: "form" }, field("제목", title, true), field("내용", body, true), pics.node, el("div", { className: "full" }, pub.node, " ", pin.node),
+    el("div", { className: "full btns" }, button("저장", (b) => save(b, n ? "PUT" : "POST", "notices", () => ({ id: n?.id, title: title.value, body: body.value, pinned: pin.i.checked, published: pub.i.checked, images: pics.list }), "공지를 저장했습니다.")), button("닫기", draw, true))));
+}
+function popupForm(p) {
+  const title = input(p?.title, "text", { maxLength: 80 }), body = area(p?.body), on = check("노출", p?.visible), pics = pictures(p?.r2_key ? [p.r2_key] : []);
+  view.replaceChildren(h(p ? "팝업 수정" : "팝업 등록"), el("div", { className: "form" }, field("제목", title, true), field("내용", body, true), pics.node, el("p", { className: "full lead", textContent: "사진은 마지막에 올린 1장만 씁니다." }), el("div", { className: "full" }, on.node),
+    el("div", { className: "full btns" }, button("저장", (b) => save(b, p ? "PUT" : "POST", "popups", () => ({ id: p?.id, title: title.value, body: body.value, visible: on.i.checked, image: pics.list.at(-1) }), "팝업을 저장했습니다.")), button("닫기", draw, true))));
+}
+const TABS = {
+  예약: () => [h("예약 등록"), orderForm(), h("예약 목록"), table(["일시", "예약자", "등급", "신청 금액", "입금할 금액", "상태", "출처", ""], data.orders.filter((o) => o.status !== "canceled").map((o) =>
+    [label(o.slot_date, o.reserve_time), o.name, o.tier, won(o.amount), o.quoted_price ? won(o.quoted_price) : "미입력", STATUS[o.status], SRC[o.source], act(o)]), "예정된 예약이 없습니다. 위에서 등록하세요.")],
+  미입금: () => { const line = (o) => `${o.code} / ${o.name} / ${label(o.slot_date, o.reserve_time)} / ${o.quoted_price ? won(o.quoted_price) : "금액 미입력"}${o.overdue ? " / 3시간 경과" : ""}`;
+    return [h(`미입금 ${data.unpaid.length}건`), el("div", { className: "btns", style: "margin-bottom:16px" }, button("목록 복사", async () => { try { await navigator.clipboard.writeText(data.unpaid.map(line).join("\n")); toast("미입금 목록을 복사했습니다."); } catch { toast("복사하지 못했습니다. 엑셀로 내려받으세요."); } }), el("a", { className: "btn alt", href: "/api/admin/unpaid.csv", textContent: "엑셀 내려받기" })),
+      table(["접수번호", "예약자", "일시", "입금할 금액", "기한", ""], data.unpaid.map((o) => [o.code, o.name, label(o.slot_date, o.reserve_time), o.quoted_price ? won(o.quoted_price) : "미입력", o.overdue ? el("span", { className: "late", textContent: "기한 지남" }) : "기한 전", act({ ...data.orders.find((x) => x.code === o.code), ...o, status: "pending_payment" })]), "미입금 예약이 없습니다.")]; },
+  단가: () => { const rows = data.tiers.map((t) => ({ t, target: input(t.target_amount / 1e4, "number", { min: 1, step: 1 }), vr: input(t.voucher_per_10k, "number", { min: 1, max: 10000 }), cr: input(t.cash_per_10k, "number", { min: 1, max: 10000 }) }));
+    const cap = input(data.settings.voucher_monthly_cap ? data.settings.voucher_monthly_cap / 1e4 : "", "number", { min: 0, placeholder: "0 = 상품권 받지 않음" });
+    return [h("등급별 단가 · 필요 충전 금액"), el("p", { className: "lead", textContent: "필요 충전 금액은 만원 단위, 단가는 1만원당 금액(1~10,000원)입니다. 잘못된 값이 하나라도 있으면 저장되지 않습니다." }),
+      table(["등급", "필요 충전 (만원)", "상품권 단가 (원/만원)", "현금 단가 (원/만원)"], rows.map((r) => [r.t.name, r.target, r.vr, r.cr]), ""),
+      el("div", { className: "form", style: "margin-top:16px" }, field("상품권 월 한도 (만원 · 0 = 상품권 받지 않음)", cap)),
+      el("div", { className: "act" }, button("단가·한도 저장", (b) => save(b, "PUT", "pricing", () => ({
+        tiers: rows.map((r) => ({ name: r.t.name, target_amount: Math.round(r.target.value) * 1e4, voucher_per_10k: +r.vr.value, cash_per_10k: +r.cr.value })),
+        cap: cap.value === "" ? "" : Math.round(+cap.value * 1e4) }), "단가와 한도를 저장했습니다.")))];
+  },
+  "시간·정원": () => { const order = [...data.slots].sort((a, b) => (a.hour + 12) % 24 - (b.hour + 12) % 24), caps = order.map((s) => ({ s, i: input(s.capacity, "number", { min: 0, max: 50 }) }));
+    const date = input(kst().slice(0, 10), "date"), hour = select([["", "하루 전체"], ...order.map((s) => [String(s.hour), `${s.hour < 6 ? "새벽 " : ""}${s.hour}시`])]), cap = input(0, "number", { min: 0, max: 50 });
+    const put = (b, capacity, msg) => save(b, "PUT", "overrides", () => ({ date: date.value, hour: hour.value === "" ? null : +hour.value, capacity }), msg);
+    return [h("시간당 정원"), el("p", { className: "lead", textContent: "0으로 두면 그 시간은 예약을 받지 않습니다." }), el("div", { className: "caps" }, ...caps.map((c) => field(`${c.s.hour < 6 ? "새벽 " : ""}${c.s.hour}시`, c.i))),
+      el("div", { className: "act" }, button("정원 저장", (b) => save(b, "PUT", "slots", () => caps.map((c) => ({ hour: c.s.hour, capacity: c.i.value === "" ? -1 : +c.i.value })), "정원을 저장했습니다."))),
+      h("특정 날짜만 바꾸기"), el("p", { className: "lead", textContent: "영업일 기준입니다. 24일 하루 전체는 24일 12시부터 25일 새벽 5시까지입니다." }), el("div", { className: "form" }, field("영업일", date), field("시간", hour), field("정원 (0 = 휴무)", cap),
+        el("div", { className: "btns full" }, button("이 날짜에 적용", (b) => put(b, cap.value === "" ? -1 : +cap.value, "날짜별 정원을 적용했습니다.")), button("기본 정원으로 되돌리기", (b) => put(b, null, "기본 정원으로 되돌렸습니다."), true))),
+      table(["달력 날짜", "시간", "정원"], data.overrides.map((o) => [o.date, `${o.hour}시`, o.capacity || "휴무"]), "따로 바꾼 날짜가 없습니다.")]; },
+  공지: () => [h("공지사항"), button("공지 등록", () => noticeForm()), table(["제목", "등록일", "상태", ""], data.notices.map((n) => [n.title, day(n.created_at), [n.published ? "노출" : "숨김", n.pinned ? ", 고정" : ""], [button("수정", () => noticeForm(n), true), button("삭제", (b) => confirm(`'${n.title}' 공지와 사진을 삭제할까요?`) && save(b, "DELETE", "notices", { id: n.id }, "공지를 삭제했습니다."), true)]]), "등록한 공지가 없습니다.")],
+  팝업: () => [h("공지 팝업"), button("팝업 등록", () => popupForm()), table(["제목", "상태", ""], data.popups.map((p) => [p.title, p.visible ? "노출" : "숨김", [button(p.visible ? "숨기기" : "노출하기", (b) => save(b, "PUT", "popups", { id: p.id, title: p.title, body: p.body, image: p.r2_key, visible: !p.visible }, p.visible ? "팝업을 숨겼습니다." : "팝업을 노출했습니다."), true), button("수정", () => popupForm(p), true), button("삭제", (b) => confirm(`'${p.title}' 팝업을 삭제할까요?`) && save(b, "DELETE", "popups", { id: p.id }, "팝업을 삭제했습니다."), true)]]), "등록한 팝업이 없습니다.")],
+  "문구·연결": () => { const s = data.settings, long = [["hours_text", "작업 진행 시간"], ["contact_text", "상담 및 문의"], ["pay_text", "입금 안내"], ["unpaid_text", "미입금 주문 안내"], ["service_text", "서비스 소개"], ["risk_text", "이용 전 확인 사항"], ["biz_text", "사업자 정보 (화면 맨 아래)"], ["terms_text", "이용약관"], ["privacy_text", "개인정보 처리방침"]].map(([k, t]) => [k, t, area(s[k])]);
+    const url = [["kakao_url", "카톡 채널 주소"], ["discord_url", "디스코드 주소"]].map(([k, t]) => [k, t, input(s[k], "url", { placeholder: "https://" })]), hours = input(s.pay_due_hours, "number", { min: 1, max: 72 }), rel = select([["0", "자리를 계속 잡아 둠"], ["1", "자리만 풀고 목록에는 남김"]], s.release_overdue);
+    return [h("연결"), el("div", { className: "form" }, ...url.map(([, t, i]) => field(t, i, true)), field("입금 기한 (시간)", hours), field("기한이 지난 미입금 예약", rel)), h("안내 문구"), el("p", { className: "lead", textContent: "비워 두면 사이트에 표시하지 않습니다." }), el("div", { className: "form" }, ...long.map(([, t, i]) => field(t, i, true))),
+      el("div", { className: "act" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => ({ ...Object.fromEntries([...url, ...long].map(([k, , i]) => [k, i.value])), pay_due_hours: hours.value, release_overdue: rel.value }), "문구와 연결을 저장했습니다.")))]; },
+};
+function draw() {
+  $("#tabs").replaceChildren(...Object.keys(TABS).map((t) => { const b = el("button", { type: "button", textContent: t === "미입금" && data.unpaid.length ? `미입금 ${data.unpaid.length}` : t, onclick: () => { tab = t; draw(); } }); b.role = "tab"; b.setAttribute("aria-selected", t === tab); return b; }));
+  view.replaceChildren(...TABS[tab]());
+}
+try { data = await api("GET", "all"); draw(); } catch (e) { view.replaceChildren(el("p", { className: "empty", textContent: e.message })); }

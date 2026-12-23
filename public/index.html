@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/css/site.css">
+  <title>악녀페이 | 투명한 견적과 실시간 예약</title>
+  <meta name="description" content="간단한 설문으로 예상 금액을 바로 확인하고, 실시간 예약 가능 시간까지 한눈에 확인하세요.">
+</head>
+<body>
+
+  <!-- 1. 헤더 (1행: 로고 / 2행: 메뉴 — 오른쪽 상단 버튼 없음) -->
+  <header class="top">
+    <div class="header-brand-row">
+      <div class="wrap">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">A</span>
+          <span>악녀페이</span>
+        </a>
+      </div>
+    </div>
+    <div class="header-nav-row">
+      <div class="wrap">
+        <nav aria-label="메뉴">
+          <a href="/" aria-current="page">메인</a>
+          <a href="/reservation">예약 현황</a>
+          <a href="/notice">공지사항</a>
+          <a href="/pricing">요금 안내</a>
+          <a href="/contact">문의</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. 메인 히어로 (오리지널 마스코트 + 핵심 버튼 2개) -->
+    <section class="hero-band" id="top">
+      <div class="wrap">
+        <div class="hero-layout">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="dot" aria-hidden="true"></span>투명한 정찰제 · 실시간 예약 연동</p>
+            <h1>복잡한 메소작 견적,<br><span class="accent-underline">투명하고 정확하게</span> 계산합니다.</h1>
+            <p class="lead">몇 번의 선택만으로 1만원당 단가 기준 예상 금액을 바로 확인하고, 현재 예약 가능한 시간대까지 즉시 확인할 수 있습니다.</p>
+
+            <!-- 메인 핵심 버튼 2개 -->
+            <div class="hero-cta">
+              <button type="button" class="btn big" id="openSurvey">실시간 견적 받기 <span aria-hidden="true">→</span></button>
+              <a class="btn alt big" href="/reservation">현재 예약 가능한 시간 확인</a>
+            </div>
+
+            <div class="trust-points">
+              <span><i class="check" aria-hidden="true">✓</i> 100% 공개 단가 기준</span>
+              <span><i class="check" aria-hidden="true">✓</i> 상품권·현금 자동 분리 계산</span>
+              <span><i class="check" aria-hidden="true">✓</i> 실시간 잔여 시간표 제공</span>
+            </div>
+          </div>
+
+          <div class="hero-mascot-card">
+            <img src="/assets/hero-items.png" alt="악녀페이 오리지널 RPG 아이템 비주얼">
+            <span class="mascot-badge"><i aria-hidden="true"></i>실시간 정찰제 · 빠른 예약 연동</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 숫자실적 (4열 플로팅 카드) -->
+    <section class="metrics-section" aria-label="주요 실적">
+      <div class="wrap">
+        <div class="metrics-card">
+          <div class="metric-item">
+            <div class="metric-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <strong class="metric-value">12,800건+</strong>
+            <span class="metric-label">누적 완료 거래</span>
+          </div>
+          <div class="metric-item">
+            <div class="metric-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <strong class="metric-value">18시간</strong>
+            <span class="metric-label">매일 운영 (12:00~06:00)</span>
+          </div>
+          <div class="metric-item">
+            <div class="metric-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <strong class="metric-value">96.4%</strong>
+            <span class="metric-label">고객 재이용률</span>
+          </div>
+          <div class="metric-item">
+            <div class="metric-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <strong class="metric-value">평균 3분</strong>
+            <span class="metric-label">견적 확인 및 접수</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 서비스 소개 -->
+    <section class="section-block" id="about">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow"><span class="dot" aria-hidden="true"></span>서비스 소개</span>
+          <h2>처음 이용해도 안심할 수 있는 기준</h2>
+          <p class="lead">불투명한 안내 없이 공개된 단가표와 실시간 예약판으로 정확하고 빠르게 진행합니다.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-num">01</span>
+            <h3>숨김없는 정찰제 단가</h3>
+            <p>모든 등급별 1만원당 상품권·현금 단가와 월 상품권 한도를 실시간으로 공개합니다. 설문에서 확인한 기준 그대로 안내합니다.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-num">02</span>
+            <h3>실시간 예약 정원 관리</h3>
+            <p>전용 예약창에서 시간대별 잔여 정원과 확정 현황을 투명하게 표시해, 헛걸음 없이 원하는 시간대를 바로 고를 수 있습니다.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-num">03</span>
+            <h3>클릭 한 번으로 문의 연동</h3>
+            <p>설문으로 산출된 등급·금액·결제 방식이 문의 문구로 자동 정리되어 카카오톡이나 디스코드로 바로 전달할 수 있습니다.</p>
+          </article>
+        </div>
+
+        <ol class="steps" aria-label="이용 절차">
+          <li><b>실시간 견적 설문</b><p>메인 버튼에서 간단한 설문으로 예상 금액을 확인합니다.</p></li>
+          <li><b>예약창 시간 확인</b><p>현재 예약 가능한 시간 확인 페이지에서 빈 시간을 고릅니다.</p></li>
+          <li><b>간편 문의</b><p>자동 복사된 견적 문구로 상담 채널에 접수합니다.</p></li>
+          <li><b>확정 및 진행</b><p>입금 확인 후 예약된 시간에 맞춰 안전하게 진행합니다.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 5. 이용 안내 -->
+    <section class="section-block creamy" id="guide">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow"><span class="dot" aria-hidden="true"></span>필수 확인 사항</span>
+          <h2>이용 안내</h2>
+        </div>
+        <dl class="rules" id="rules"></dl>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6. 푸터 -->
+  <footer>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">A</span>
+            <span>악녀페이</span>
+          </a>
+          <p>공개 단가와 실시간 예약 현황으로 신뢰할 수 있는 메소작 견적·예약 서비스를 제공합니다.</p>
+        </div>
+        <div class="footer-col">
+          <h4>메뉴</h4>
+          <ul>
+            <li><a href="/">메인</a></li>
+            <li><a href="/reservation">예약 현황</a></li>
+            <li><a href="/pricing">요금 안내</a></li>
+            <li><a href="/notice">공지사항</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>고객 지원</h4>
+          <ul>
+            <li><a href="/contact">문의하기</a></li>
+            <li><a href="/terms">이용약관</a></li>
+            <li><a href="/privacy">개인정보 처리방침</a></li>
+          </ul>
+        </div>
+      </div>
+      <p id="biz" hidden></p>
+      <div class="footer-bottom">
+        <span>© 악녀페이. All rights reserved.</span>
+        <div class="footer-links">
+          <a href="/terms">이용약관</a>
+          <a href="/privacy">개인정보 처리방침</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 실시간 견적 설문 모달 (메인 버튼 > 설문 > 금액 표시) -->
+  <dialog class="survey-dialog" id="surveyModal" aria-labelledby="surveyTitle">
+    <div class="survey-head">
+      <div class="survey-head-left">
+        <span class="survey-step-badge" id="stepBadge">1 / 4</span>
+        <strong id="surveyTitle">실시간 견적 설문</strong>
+      </div>
+      <button type="button" class="survey-close" id="closeSurvey" aria-label="닫기">×</button>
+    </div>
+    <div class="survey-progress"><div class="survey-progress-bar" id="surveyBar" style="width:25%"></div></div>
+
+    <form class="survey-body" id="calc">
+      <!-- STEP 1: 계산 방식 -->
+      <div class="survey-pane" data-step="1">
+        <p class="survey-q">어떤 방식으로 견적을 계산할까요?</p>
+        <p class="survey-sub">목표 등급을 고르거나 필요한 충전 금액을 직접 입력할 수 있습니다.</p>
+        <div class="survey-options" id="mode">
+          <label class="survey-opt">
+            <input type="radio" name="mode" value="tier" checked>
+            <span class="survey-opt-box">
+              <span><strong>목표 등급으로 고르기</strong><small>현재 등급과 목표 등급의 차액으로 자동 계산</small></span>
+              <span>→</span>
+            </span>
+          </label>
+          <label class="survey-opt">
+            <input type="radio" name="mode" value="amount">
+            <span class="survey-opt-box">
+              <span><strong>충전 금액 직접 입력</strong><small>원하는 만원 단위 금액으로 바로 계산</small></span>
+              <span>→</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- STEP 2: 등급 또는 금액 -->
+      <div class="survey-pane" data-step="2" hidden>
+        <div id="tierBox">
+          <p class="survey-q">목표 등급을 선택해 주세요</p>
+          <p class="survey-sub">현재 등급이 있다면 함께 선택해 차액만 계산할 수 있습니다.</p>
+          <label class="field-label" for="current">현재 등급 (없으면 선택 안 함)</label>
+          <div class="selrow"><select id="current"><option value="">선택 안 함</option></select></div>
+          <span class="field-label">목표 등급</span>
+          <div class="pick" id="tiers"></div>
+        </div>
+        <div id="amountBox" hidden>
+          <p class="survey-q">필요한 충전 금액을 입력해 주세요</p>
+          <p class="survey-sub">만원 단위로 입력하거나 빠른 추가 버튼을 누르세요.</p>
+          <div class="money">
+            <input id="amount" inputmode="numeric" autocomplete="off" value="" maxlength="5" placeholder="예: 60">
+            <span>만원</span>
+            <button type="button" data-add="10">+10만</button>
+            <button type="button" data-add="50">+50만</button>
+            <button type="button" data-add="0">지우기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: 결제 방법 -->
+      <div class="survey-pane" data-step="3" hidden>
+        <p class="survey-q">결제 방법을 선택해 주세요</p>
+        <p class="survey-sub">상품권 한도 초과분은 현금 단가로 자동 분리 계산됩니다.</p>
+        <div class="survey-options">
+          <label class="survey-opt">
+            <input type="radio" name="pay" value="voucher" checked>
+            <span class="survey-opt-box">
+              <span><strong>상품권 사용</strong><small>월 상품권 한도 내 할인 단가 적용</small></span>
+              <span>✓</span>
+            </span>
+          </label>
+          <label class="survey-opt">
+            <input type="radio" name="pay" value="normal">
+            <span class="survey-opt-box">
+              <span><strong>현금만 결제</strong><small>한도 제한 없이 전액 현금 단가 적용</small></span>
+              <span>✓</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- STEP 4: 금액 표시 (결과) -->
+      <div class="survey-pane" data-step="4" hidden>
+        <p class="survey-q" id="line" aria-live="polite">예상 견적이 계산되었습니다.</p>
+        <p class="survey-sub">아래 금액은 공개 단가표 기준 예상 금액입니다.</p>
+        <div class="result-box">
+          <small id="note">예상 금액</small>
+          <output id="total">-</output>
+          <div class="detail" id="detail"></div>
+        </div>
+        <div class="btns" id="ask"></div>
+        <div class="btns">
+          <a class="btn alt" href="/reservation" style="width:100%">현재 예약 가능한 시간 확인 →</a>
+        </div>
+        <p class="fine">이번 달 상품권 사용액에 따라 실제 금액이 달라질 수 있습니다.</p>
+      </div>
+
+      <div class="survey-foot">
+        <button type="button" class="btn alt" id="prevStep" hidden>이전</button>
+        <button type="button" class="btn" id="nextStep" style="margin-left:auto">다음 →</button>
+        <button type="button" class="btn alt" id="resetStep" hidden>처음부터 다시 계산</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="dock" id="dock" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div id="pops"></div>
+  <script type="module" src="/js/home.js"></script>
+</body>
+</html>
