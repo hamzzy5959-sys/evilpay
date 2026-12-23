@@ -1,6 +1,6 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { makeEnv, handle } from "../dev.mjs";
-import { estimate, quote, adminInt } from "../public/js/quote.js";
+import { estimate, quote, split, adminInt } from "../public/js/quote.js";
 import { lastDate, kst } from "../public/js/rules.js";
 import { accessEmail } from "../functions/_lib/access.js";
 const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
@@ -30,6 +30,15 @@ test("견적 v5.3: 등급표 10개 금액, 직접 금액, 차액, 오류", () =>
   assert.equal(quote({ amount: 3e5, payType: "normal", voucherRate: null, cashRate: 2900, cap: 600000 }).total, 87000);
   assert.equal(quote({ amount: 3e5, payType: "voucher", voucherRate: null, cashRate: 2900, cap: 600000 }), null);
   assert.equal(adminInt("1,200"), 1200); assert.equal(adminInt(""), null); assert.equal(adminInt("0"), null); assert.equal(adminInt("0", { min: 0 }), 0);
+});
+test("견적 설문: 등급 단가 × (상품권 + 현금), 한도·합계 불일치 안내", () => {
+  const list = TIERS.map((t) => (["레드", "블랙"].includes(t.name) ? t : { ...t, voucher_per_10k: 2500, cash_per_10k: 2800 }));
+  const S = (tier, total, voucher, cash, cap = 60) => split(list, cap * 1e4, { tier, total: total * 1e4, voucher: voucher * 1e4, cash: cash * 1e4 });
+  assert.equal(S("블랙", 100, 60, 40).total, 272000);  // #82 계산 예시
+  assert.equal(S("실버", 100, 60, 40).total, 262000); assert.equal(S("골드", 30, 30, 0).total, 75000); assert.equal(S("레드", 100, 0, 100).total, 290000);
+  assert.match(S("블랙", 100, 61, 39).error, /최대 60만 원/); assert.match(S("블랙", 100, 60, 30).error, /10만 원 부족/); assert.match(S("블랙", 100, 60, 50).error, /10만 원 많/);
+  assert.equal(S("블랙", 50, 60, 0).field, "voucher"); assert.equal(S("블랙", 0, 0, 0).field, "total"); assert.equal(S("블랙", NaN, 0, 0).field, "total"); assert.equal(S("블랙", 100, 60, -60).field, "cash");
+  assert.match(S("블랙", 100, 10, 90, 0).error, /사용할 수 없습니다/); assert.ok(S("없음", 100, 60, 40).error); assert.equal(split(list, null, { tier: "블랙", total: 1e6, voucher: 0, cash: 1e6 }).error, "문의");
 });
 test("+3개월 말일", () => { assert.equal(lastDate(Date.parse("2026-12-23T03:00Z")), "2027-03-31"); assert.equal(lastDate(Date.parse("2027-01-05T03:00Z")), "2027-04-30"); });
 test("/api/pricing 공개값과 /api/admin/pricing 저장·검증", async () => { const { call } = setup();

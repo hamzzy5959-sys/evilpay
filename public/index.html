@@ -100,7 +100,7 @@
           <article class="feature-card">
             <span class="feature-num">03</span>
             <h3>클릭 한 번으로 문의 연동</h3>
-            <p>설문으로 산출된 등급·금액·결제 방식이 문의 문구로 자동 정리되어 카카오톡으로 바로 전달할 수 있습니다.</p>
+            <p>설문으로 산출된 등급·충전 금액·상품권과 현금 금액이 문의 문구로 자동 정리되어 카카오톡으로 바로 전달할 수 있습니다.</p>
           </article>
         </div>
 
@@ -169,88 +169,54 @@
   <dialog class="survey-dialog" id="surveyModal" aria-labelledby="surveyTitle">
     <div class="survey-head">
       <div class="survey-head-left">
-        <span class="survey-step-badge" id="stepBadge">1 / 4</span>
+        <span class="survey-step-badge" id="stepBadge">1 / 3</span>
         <strong id="surveyTitle">실시간 견적 설문</strong>
       </div>
       <button type="button" class="survey-close" id="closeSurvey" aria-label="닫기">×</button>
     </div>
-    <div class="survey-progress"><div class="survey-progress-bar" id="surveyBar" style="width:25%"></div></div>
+    <div class="survey-progress"><div class="survey-progress-bar" id="surveyBar" style="width:33%"></div></div>
 
     <form class="survey-body" id="calc">
-      <!-- STEP 1: 계산 방식 -->
+      <!-- STEP 1: 목표 등급 -->
       <div class="survey-pane" data-step="1">
-        <p class="survey-q">어떤 방식으로 견적을 계산할까요?</p>
-        <p class="survey-sub">목표 등급을 고르거나 필요한 충전 금액을 직접 입력할 수 있습니다.</p>
-        <div class="survey-options" id="mode">
-          <label class="survey-opt">
-            <input type="radio" name="mode" value="tier" checked>
-            <span class="survey-opt-box">
-              <span><strong>목표 등급으로 고르기</strong><small>현재 등급과 목표 등급의 차액으로 자동 계산</small></span>
-              <span>→</span>
-            </span>
-          </label>
-          <label class="survey-opt">
-            <input type="radio" name="mode" value="amount">
-            <span class="survey-opt-box">
-              <span><strong>충전 금액 직접 입력</strong><small>원하는 만원 단위 금액으로 바로 계산</small></span>
-              <span>→</span>
-            </span>
-          </label>
-        </div>
+        <p class="survey-q">목표 등급을 선택해 주세요</p>
+        <p class="survey-sub">등급마다 1만 원당 상품권·현금 단가가 다릅니다.</p>
+        <div class="survey-options" id="tiers" role="radiogroup" aria-label="목표 등급"></div>
       </div>
 
-      <!-- STEP 2: 등급 또는 금액 -->
+      <!-- STEP 2: 총 충전 금액 = 상품권 + 현금 (만 원 단위) -->
       <div class="survey-pane" data-step="2" hidden>
-        <div id="tierBox">
-          <p class="survey-q">목표 등급을 선택해 주세요</p>
-          <p class="survey-sub">현재 등급이 있다면 함께 선택해 차액만 계산할 수 있습니다.</p>
-          <label class="field-label" for="current">현재 등급 (없으면 선택 안 함)</label>
-          <div class="selrow"><select id="current"><option value="">선택 안 함</option></select></div>
-          <span class="field-label">목표 등급</span>
-          <div class="pick" id="tiers"></div>
+        <p class="survey-q">충전 금액을 입력해 주세요</p>
+        <p class="survey-sub">모두 만 원 단위입니다. 100을 입력하면 100만 원입니다.</p>
+        <label class="field-label" for="total">총 충전(필요) 금액</label>
+        <div class="money">
+          <input id="total" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 100" aria-describedby="splitNote">
+          <span>만 원</span>
+          <button type="button" data-add="10">+10만</button>
+          <button type="button" data-add="50">+50만</button>
+          <button type="button" data-add="0">지우기</button>
         </div>
-        <div id="amountBox" hidden>
-          <p class="survey-q">필요한 충전 금액을 입력해 주세요</p>
-          <p class="survey-sub">만원 단위로 입력하거나 빠른 추가 버튼을 누르세요.</p>
-          <div class="money">
-            <input id="amount" inputmode="numeric" autocomplete="off" value="" maxlength="5" placeholder="예: 60">
-            <span>만원</span>
-            <button type="button" data-add="10">+10만</button>
-            <button type="button" data-add="50">+50만</button>
-            <button type="button" data-add="0">지우기</button>
-          </div>
+        <label class="field-label" for="voucher">상품권 사용 금액 <span id="capText"></span></label>
+        <div class="money">
+          <input id="voucher" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 60" aria-describedby="splitNote">
+          <span>만 원</span>
+          <button type="button" id="voucherMax">최대로</button>
         </div>
+        <label class="field-label" for="cash">현금 사용 금액 (자동 계산 · 직접 수정 가능)</label>
+        <div class="money">
+          <input id="cash" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 40" aria-describedby="splitNote">
+          <span>만 원</span>
+        </div>
+        <p class="split-note" id="splitNote" role="status"></p>
       </div>
 
-      <!-- STEP 3: 결제 방법 -->
+      <!-- STEP 3: 금액 표시 (결과) -->
       <div class="survey-pane" data-step="3" hidden>
-        <p class="survey-q">결제 방법을 선택해 주세요</p>
-        <p class="survey-sub">상품권 한도 초과분은 현금 단가로 자동 분리 계산됩니다.</p>
-        <div class="survey-options">
-          <label class="survey-opt">
-            <input type="radio" name="pay" value="voucher" checked>
-            <span class="survey-opt-box">
-              <span><strong>상품권 사용</strong><small>월 상품권 한도 내 할인 단가 적용</small></span>
-              <span>✓</span>
-            </span>
-          </label>
-          <label class="survey-opt">
-            <input type="radio" name="pay" value="normal">
-            <span class="survey-opt-box">
-              <span><strong>현금만 결제</strong><small>한도 제한 없이 전액 현금 단가 적용</small></span>
-              <span>✓</span>
-            </span>
-          </label>
-        </div>
-      </div>
-
-      <!-- STEP 4: 금액 표시 (결과) -->
-      <div class="survey-pane" data-step="4" hidden>
         <p class="survey-q" id="line" aria-live="polite">예상 견적이 계산되었습니다.</p>
         <p class="survey-sub">아래 금액은 공개 단가표 기준 예상 금액입니다.</p>
         <div class="result-box">
           <small id="note">예상 금액</small>
-          <output id="total">-</output>
+          <output id="price">-</output>
           <div class="detail" id="detail"></div>
         </div>
         <div class="btns" id="ask"></div>

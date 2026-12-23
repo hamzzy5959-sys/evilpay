@@ -3,13 +3,13 @@
 젤리 코드(`evilpay-site-v1.zip`)를 바탕으로 `evilpay-quote-v5.3.md`·`evilpay-quote-v5.3-admin-api.md` 기준(단가 2,600/2,900, 한도 60만, 5등급 목표 금액)과 확정 메뉴 4종을 반영한 테스트 배포판입니다.
 
 ## 구성
-- `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, v5.3 견적 계산기(등급/현재→목표 차액/직접 금액, 상품권·현금), 실시간 예약 현황, 이용 안내
+- `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, 견적 설문(목표 등급 → 총 충전 금액·상품권·현금, 만 원 단위 → 예상 금액), 실시간 예약 현황, 이용 안내
 - `public/notice.html`(+`js/notice.js`): **공지사항** — 목록·상세 사진·팝업('오늘 그만 보기')
 - `public/pricing.html`(+`js/pricing.js`): **요금 안내** — `/api/pricing` 값으로 등급별 표·한도·운영시간(12:00~익일 06:00) 표시
 - `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡 링크(비어 있으면 버튼 숨김)
 - `public/admin.html`(+`js/admin.js`): **/admin** — 예약, 미입금(전용 탭: 필터 없음·목록 복사·CSV·확정/취소), 단가·한도, 시간·정원, 공지·사진, 팝업, 문구·연결
 - `public/privacy.html`, `public/terms.html`: 하단 링크용(관리자 문구 입력)
-- `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `adminInt`) — 화면·관리자·챗봇 공용
+- `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `split`, `adminInt`) — 화면·관리자·챗봇 공용
 - `public/js/rules.js`: 날짜·시간·이름 가림
 - `functions/api/pricing.js`: 공개 `GET /api/pricing` → `{ tiers, cap }`
 - `functions/api/admin/pricing.js`: `GET·PUT /api/admin/pricing` (5등급+한도 한 번에 저장, 하나라도 잘못되면 전부 거부)

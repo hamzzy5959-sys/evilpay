@@ -36,6 +36,24 @@ export function estimate(tiers, cap, input) {
   return q ? { tier: n.tier.name, ...q } : { error: "문의" };
 }
 
+// 메인 견적 설문(#82): 등급 + 총 충전 금액 + 상품권·현금 사용 금액(모두 원). 상품권 + 현금 = 총 금액이어야 계산한다
+export function split(tiers, cap, { tier, total, voucher, cash }) {
+  const t = tiers.find((x) => x.active && x.name === tier);
+  if (!t) return { error: "등급을 확인해 주세요." };
+  if (!posInt(t.voucher_per_10k) || !posInt(t.cash_per_10k) || !Number.isSafeInteger(cap) || cap < 0) return { error: "문의" };
+  const ok = (v) => Number.isSafeInteger(v) && v >= 0 && v % 1e4 === 0;
+  if (!ok(total) || !total) return { error: "총 충전 금액을 만 원 단위 숫자로 입력해 주세요.", field: "total" };
+  if (!ok(voucher)) return { error: "상품권 사용 금액을 만 원 단위 숫자로 입력해 주세요.", field: "voucher" };
+  if (voucher > cap) return { error: cap ? `상품권은 최대 ${cap / 1e4}만 원까지 사용할 수 있습니다.` : "지금은 상품권을 사용할 수 없습니다.", field: "voucher" };
+  if (voucher > total) return { error: "상품권 사용 금액이 총 충전 금액보다 큽니다.", field: "voucher" };
+  if (!ok(cash)) return { error: "현금 사용 금액을 만 원 단위 숫자로 입력해 주세요.", field: "cash" };
+  const gap = total - voucher - cash;
+  if (gap) return { error: `상품권 + 현금 합계가 총 충전 금액보다 ${Math.abs(gap) / 1e4}만 원 ${gap > 0 ? "부족합니다" : "많습니다"}.`, field: "cash" };
+  const voucherPrice = voucher / 1e4 * t.voucher_per_10k, cashPrice = cash / 1e4 * t.cash_per_10k;
+  return { tier: t.name, amount: total, voucher, cash, voucherRate: t.voucher_per_10k, cashRate: t.cash_per_10k,
+    voucherPrice, cashPrice, total: voucherPrice + cashPrice };
+}
+
 // /admin 저장 전 검사. 빈칸이 0으로 저장되는 것을 막는다(#58 ②·#69). 통과하면 숫자, 아니면 null
 export function adminInt(v, { min = 1, max = 1e8 } = {}) {
   const s = String(v ?? "").replace(/[,\s]/g, "");

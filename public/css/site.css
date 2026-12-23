@@ -557,6 +557,10 @@ header.top nav a[aria-current="page"]::after {
 .survey-opt input:checked + .survey-opt-box small { color: rgba(0, 0, 0, 0.72); }
 .survey-opt-box strong { display: block; font-size: 15.5px; }
 .survey-opt-box small { display: block; font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+#tiers .survey-opt-box { gap: 14px; }
+#tiers strong { flex: none; }
+#tiers small { margin-top: 0; text-align: right; word-break: keep-all; }
+#tiers small span { display: inline-block; }
 
 .pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .pick label { position: relative; }
@@ -599,6 +603,10 @@ header.top nav a[aria-current="page"]::after {
   cursor: pointer;
 }
 .money button:hover { background: var(--pink-lady); color: var(--black); }
+.money button:disabled, .money input:disabled { opacity: 0.45; cursor: not-allowed; }
+.money input[aria-invalid="true"] { border-color: #ff8a8a; }
+.split-note { min-height: 1.6em; margin-top: 16px; font-size: 14px; color: var(--light-pink); }
+.split-note.bad { color: #ff9c9c; }
 
 .result-box {
   background: var(--black);
