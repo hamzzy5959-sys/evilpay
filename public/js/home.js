@@ -1,5 +1,5 @@
 import { $, el, won, get, toast, ask, channels, frame, popups } from "./common.js";
-import { split } from "./quote.js";
+import { splitForm, quoteLines } from "./quote.js";
 
 let site, pricing, step = 1;
 const STEPS = 3, FIELDS = ["total", "voucher", "cash"];
@@ -11,7 +11,8 @@ const read = (id, blank = NaN) => {
   const s = $(`#${id}`).value.replace(/[,\s]/g, "");
   return s === "" ? blank : /^\d+$/.test(s) ? +s * 1e4 : NaN;
 };
-const calc = () => split(pricing.tiers, pricing.cap, { tier: picked("tier"), total: read("total"), voucher: read("voucher", 0), cash: read("cash", 0) });
+const form = () => ({ tier: picked("tier"), ...Object.fromEntries(FIELDS.map((id) => [id, $(`#${id}`).value])) });
+const calc = () => splitForm(pricing.tiers, pricing.cap, form());
 
 // 총 금액이나 상품권을 바꾸면 나머지를 현금 칸에 채운다. 현금은 그 뒤에 직접 고칠 수 있다
 function fillCash() {
@@ -42,8 +43,7 @@ function drawSplit() {
 function message() {
   const q = pricing && calc();
   if (!q || q.error) return "메소작 문의드립니다.";
-  return ["메소작 문의드립니다.", `목표 등급: ${q.tier}`, `총 충전 금액: ${man(q.amount)}`,
-    `상품권 사용: ${man(q.voucher)}`, `현금 사용: ${man(q.cash)}`, `예상 금액: ${won(q.total)}`].join("\n");
+  return ["메소작 문의드립니다.", ...quoteLines(q)].join("\n");
 }
 
 function drawResult() {
@@ -62,7 +62,7 @@ function drawResult() {
 }
 
 function remember() {
-  try { sessionStorage.quote = JSON.stringify({ tier: picked("tier"), ...Object.fromEntries(FIELDS.map((id) => [id, $(`#${id}`).value])) }); }
+  try { sessionStorage.quote = JSON.stringify(form()); }
   catch { /* 저장이 막힌 브라우저 */ }
 }
 
