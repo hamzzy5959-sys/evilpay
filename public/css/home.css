@@ -531,8 +531,8 @@ header.top.landing-header nav a[aria-current="page"]::after {
     --m-pad-top: clamp(6px, 1.4svh, 16px);
     --m-gap: clamp(20px, 3svh, 28px);
     --m-copy-h: 206px;
-    --m-dock: 61px;
-    --m-vis: clamp(230px, calc(100svh - var(--lp-header-h) - var(--m-dock) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top) - 6px), 360px);
+    --m-talk: 76px;
+    --m-vis: clamp(180px, calc(100svh - var(--lp-header-h) - var(--m-talk) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top) - 6px), 360px);
     height: auto;
     min-height: 100svh;
   }
@@ -543,7 +543,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
     justify-content: flex-start;
     align-items: stretch;
     min-height: calc(100svh - var(--lp-header-h));
-    padding: var(--m-pad-top) 0 var(--m-dock);
+    padding: var(--m-pad-top) 0 var(--m-talk);
     row-gap: var(--m-gap);
   }
   .hero-visual {

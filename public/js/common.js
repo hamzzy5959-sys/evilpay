@@ -16,12 +16,16 @@ export async function ask(text, url, name) {
 // 손님 문의 창구는 카카오톡 하나만 쓴다(#80)
 export const channels = (s) => [["kakao_url", "카카오톡"]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));
 
-export function frame(s, message = () => "메소작 문의드립니다.", prefix = "") {
+const TALK_ICON = '<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.46 2 10.7c0 2.72 1.86 5.11 4.66 6.47l-.95 3.47c-.08.3.26.54.52.37l4.16-2.75c.53.05 1.06.08 1.61.08 5.52 0 10-3.4 10-7.64S17.52 3 12 3z"/></svg>';
+
+// 모든 손님 화면 공통: 사업자 문구와 오른쪽 아래 카카오톡 버튼. 주소가 없으면 버튼을 만들지 않는다
+export function frame(s) {
   if (s.biz_text) { $("#biz").textContent = s.biz_text; $("#biz").hidden = false; }
-  const list = channels(s);
-  $("#dock").replaceChildren(el("a", { className: "btn alt", href: "/#quote", textContent: "견적 보기" }),
-    ...list.map((c, i) => el("button", { className: i ? "btn alt" : "btn", type: "button", textContent: `${prefix}${c.name} 문의`, onclick: () => ask(message(), c.url, c.name) })));
-  $("#dock").hidden = false;
+  const [talk] = channels(s);
+  if (!talk) return;
+  const link = el("a", { className: "talk", href: talk.url, target: "_blank", rel: "noopener", title: `${talk.name} 문의`, innerHTML: TALK_ICON });
+  link.setAttribute("aria-label", `${talk.name} 문의 (새 창)`);
+  document.body.append(link);
 }
 
 // 공지 팝업: 사이트에 노출 중인 팝업을 차례대로 보여 준다. '오늘 그만 보기'를 누르면 그날은 숨긴다

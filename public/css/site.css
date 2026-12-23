@@ -812,7 +812,7 @@ header.top nav a[aria-current="page"]::after {
 .channel { padding: 15px 26px; }
 
 /* ==========================================================================
-   10. FOOTER, TOAST, POPUPS, MOBILE DOCK
+   10. FOOTER, TOAST, POPUPS, KAKAOTALK BUTTON
    ========================================================================== */
 footer {
   background: var(--surface-1);
@@ -880,19 +880,27 @@ dialog:not(.survey-dialog) h2 { font-size: 20px; margin-bottom: 10px; }
 dialog:not(.survey-dialog) img { width: 100%; border-radius: var(--radius-sm); margin: 14px 0; }
 dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color: var(--ink-muted); font-size: 15px; }
 
-.dock {
+.talk {
   position: fixed;
-  inset: auto 0 0;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 25;
-  display: none;
-  background: rgba(0, 0, 0, 0.94);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid var(--line);
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-  gap: 8px;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #FEE500;
+  color: #191919;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
 }
-.dock .btn { flex: 1 1 auto; white-space: nowrap; padding: 12px 10px; font-size: 14px; }
+.talk:hover { transform: translateY(-2px); }
+.talk:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+/* 맨 아래까지 내려도 버튼이 푸터 링크를 가리지 않게 비워 둔다 */
+@media (max-width: 1279px) {
+  body { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}
 
 /* ==========================================================================
    11. PC 웹사이트 전용 레이아웃 (Desktop: >= 1024px)
@@ -900,7 +908,6 @@ dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color
 @media (min-width: 1024px) {
   .hero-band { padding: 80px 0 96px; }
   .metrics-section { margin-top: -46px; }
-  .dock { display: none !important; }
 }
 
 /* ==========================================================================
@@ -926,7 +933,7 @@ dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color
    13. 모바일 웹사이트 전용 레이아웃 (Mobile Web: <= 767px)
    ========================================================================== */
 @media (max-width: 767px) {
-  body { font-size: 15px; padding-bottom: 76px; }
+  body { font-size: 15px; }
   .wrap { width: calc(100% - 32px); }
   .header-brand-row .wrap { min-height: 50px; }
   .brand { font-size: 18px; }
@@ -950,7 +957,6 @@ dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color
   .rules { grid-template-columns: 1fr; }
   .rules dt { border-bottom: 0; padding: 14px 16px 4px; }
   .rules dd { padding: 4px 16px 14px; }
-  .dock { display: flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {
