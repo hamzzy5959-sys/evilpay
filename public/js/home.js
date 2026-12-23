@@ -19,13 +19,24 @@ function fillCash() {
   $("#cash").value = rest >= 0 ? rest / 1e4 : "";
 }
 
+// 1단계: 총 금액만 검사한다(상품권·현금은 2단계에서)
+const totalError = () => {
+  const q = calc();
+  return q.field === "total" ? q.error : "";
+};
+function drawTotal() {
+  const err = $("#total").value.trim() === "" ? "" : totalError();
+  $("#totalNote").textContent = err;
+  $("#totalNote").classList.toggle("bad", !!err);
+  $("#total").setAttribute("aria-invalid", !!err);
+}
+
 function drawSplit() {
-  const q = calc(), note = $("#splitNote"), started = $("#total").value.trim() !== "";
-  const bad = started && !!q.error;
-  note.classList.toggle("bad", bad);
-  note.textContent = !started ? "" : q.error === "문의" ? "단가·한도 정보가 아직 준비되지 않았습니다." : q.error
+  const q = calc(), note = $("#splitNote");
+  note.classList.toggle("bad", !!q.error);
+  note.textContent = q.error === "문의" ? "단가·한도 정보가 아직 준비되지 않았습니다." : q.error
     ?? `상품권 ${man(q.voucher)} + 현금 ${man(q.cash)} = 총 ${man(q.amount)}`;
-  FIELDS.forEach((id) => $(`#${id}`).setAttribute("aria-invalid", bad && q.field === id));
+  ["voucher", "cash"].forEach((id) => $(`#${id}`).setAttribute("aria-invalid", q.field === id));
 }
 
 function message() {
@@ -45,8 +56,9 @@ function drawResult() {
   }
   line.textContent = `${q.tier} · 총 ${man(q.amount)} 충전`;
   price.textContent = won(q.total);
-  const row = (name, amount, rate, sum) => amount ? el("p", { textContent: `${name} ${man(amount)} × ${won(rate)}/만 원 = ${won(sum)}` }) : null;
-  detail.append(...[row("상품권", q.voucher, q.voucherRate, q.voucherPrice), row("현금", q.cash, q.cashRate, q.cashPrice)].filter(Boolean));
+  // 만 원당 단가는 설문에 표시하지 않는다
+  const row = (name, amount, sum) => amount ? el("p", { textContent: `${name} ${man(amount)} → ${won(sum)}` }) : null;
+  detail.append(...[row("상품권", q.voucher, q.voucherPrice), row("현금", q.cash, q.cashPrice)].filter(Boolean));
 }
 
 function remember() {
@@ -64,21 +76,20 @@ function renderStep(next) {
   $("#nextStep").textContent = step === STEPS - 1 ? "예상 금액 보기 →" : "다음 →";
   $("#resetStep").hidden = step !== STEPS;
   if (!pricing) return;
+  if (step === 1) drawTotal();
   if (step === 2) drawSplit();
   if (step === STEPS) drawResult();
 }
 
 function drawSite() {
   const s = site.settings, list = tiers(), keep = picked("tier") ?? list[0]?.name;
-  $("#tiers").replaceChildren(...list.map((t) => el("label", { className: "survey-opt" },
+  $("#tiers").replaceChildren(...list.map((t) => el("label", {},
     el("input", { type: "radio", name: "tier", value: t.name, checked: t.name === keep }),
-    el("span", { className: "survey-opt-box" },
-      el("strong", { textContent: t.name }),
-      el("small", {}, el("span", { textContent: `1만 원당 상품권 ${won(t.voucher_per_10k)}` }), " ", el("span", { textContent: `· 현금 ${won(t.cash_per_10k)}` })))
+    el("span", { textContent: t.name })
   )));
   const cap = pricing.cap ?? 0;
   $("#capText").textContent = cap ? `(최대 ${man(cap)})` : "(지금은 사용할 수 없습니다)";
-  $("#voucher").disabled = $("#voucherMax").disabled = !cap;
+  $("#voucher").disabled = !cap;
   if (!cap) $("#voucher").value = "";
   $("#rules").replaceChildren(...[["운영시간", s.hours_text], ["상담 및 문의", s.contact_text], ["입금", s.pay_text], ["미입금 주문", s.unpaid_text], ["꼭 확인하세요", s.risk_text]]
     .filter(([, v]) => v).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]));
@@ -105,6 +116,11 @@ modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); 
 $("#prevStep").addEventListener("click", () => renderStep(step - 1));
 function goNext() {
   if (!pricing) return toast("단가 정보를 불러오지 못했습니다. 새로고침해 주세요.");
+  if (step === 1 && totalError()) {   // 총 금액이 있어야 2단계로 넘어간다
+    toast(totalError());
+    $("#total").focus();
+    return;
+  }
   const q = calc();
   if (step === 2 && q.error && q.error !== "문의") {   // 합계가 맞아야 결과로 넘어간다
     drawSplit();
@@ -124,7 +140,8 @@ $("#resetStep").addEventListener("click", () => {
 function changed(id) {
   if (!pricing) return;
   if (id === "total" || id === "voucher") fillCash();
-  drawSplit();
+  if (step === 1) drawTotal();
+  else drawSplit();
   remember();
 }
 $("#calc").addEventListener("input", (e) => changed(e.target.id));
@@ -137,12 +154,6 @@ document.querySelectorAll("[data-add]").forEach((b) => {
     changed("total");
   };
 });
-$("#voucherMax").onclick = () => {
-  if (!pricing) return;
-  const total = read("total");
-  $("#voucher").value = Math.min(pricing.cap, total >= 0 ? total : pricing.cap) / 1e4;
-  changed("voucher");
-};
 
 async function loadSite() {
   const [s, p] = await Promise.all([get("/api/site"), get("/api/pricing")]);
