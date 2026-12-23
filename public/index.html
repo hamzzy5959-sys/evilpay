@@ -177,32 +177,32 @@
     <div class="survey-progress"><div class="survey-progress-bar" id="surveyBar" style="width:33%"></div></div>
 
     <form class="survey-body" id="calc">
-      <!-- STEP 1: 목표 등급 -->
+      <!-- STEP 1: 목표 등급 + 총 충전 금액 (만 원 단위) -->
       <div class="survey-pane" data-step="1">
-        <p class="survey-q">목표 등급을 선택해 주세요</p>
-        <p class="survey-sub">등급마다 1만 원당 상품권·현금 단가가 다릅니다.</p>
-        <div class="survey-options" id="tiers" role="radiogroup" aria-label="목표 등급"></div>
-      </div>
-
-      <!-- STEP 2: 총 충전 금액 = 상품권 + 현금 (만 원 단위) -->
-      <div class="survey-pane" data-step="2" hidden>
-        <p class="survey-q">충전 금액을 입력해 주세요</p>
-        <p class="survey-sub">모두 만 원 단위입니다. 100을 입력하면 100만 원입니다.</p>
-        <label class="field-label" for="total">총 충전(필요) 금액</label>
+        <p class="survey-q">목표 등급과 충전 금액을 알려 주세요</p>
+        <p class="survey-sub">금액은 만 원 단위입니다. 100을 입력하면 100만 원입니다.</p>
+        <div class="pick" id="tiers" role="radiogroup" aria-label="목표 등급"></div>
+        <label class="field-label" for="total">총 충전 금액</label>
         <div class="money">
-          <input id="total" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 100" aria-describedby="splitNote">
+          <input id="total" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 100" aria-describedby="totalNote">
           <span>만 원</span>
           <button type="button" data-add="10">+10만</button>
           <button type="button" data-add="50">+50만</button>
           <button type="button" data-add="0">지우기</button>
         </div>
+        <p class="split-note" id="totalNote" role="status"></p>
+      </div>
+
+      <!-- STEP 2: 상품권 + 현금 = 총 충전 금액 (만 원 단위) -->
+      <div class="survey-pane" data-step="2" hidden>
+        <p class="survey-q">상품권과 현금 금액을 입력해 주세요</p>
+        <p class="survey-sub">상품권을 입력하면 나머지는 현금으로 자동 입력됩니다.</p>
         <label class="field-label" for="voucher">상품권 사용 금액 <span id="capText"></span></label>
         <div class="money">
           <input id="voucher" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 60" aria-describedby="splitNote">
           <span>만 원</span>
-          <button type="button" id="voucherMax">최대로</button>
         </div>
-        <label class="field-label" for="cash">현금 사용 금액 (자동 계산 · 직접 수정 가능)</label>
+        <label class="field-label" for="cash">현금 사용 금액</label>
         <div class="money">
           <input id="cash" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 40" aria-describedby="splitNote">
           <span>만 원</span>
@@ -220,9 +220,6 @@
           <div class="detail" id="detail"></div>
         </div>
         <div class="btns" id="ask"></div>
-        <div class="btns">
-          <a class="btn alt" href="/reservation" style="width:100%">현재 예약 가능한 시간 확인 →</a>
-        </div>
         <p class="fine">이번 달 상품권 사용액에 따라 실제 금액이 달라질 수 있습니다.</p>
       </div>
 
