@@ -650,6 +650,8 @@ header.top nav .drop .drop-menu a::after { display: none; }
 }
 .gift-row input { text-align: right; font-weight: 700; }
 .apply-text { display: block; font-family: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
+.slot-dialog .btn { width: 100%; margin-top: 10px; }
+.slot-dialog .split-note { margin: 10px 0 0; }
 .agree { display: grid; gap: 4px; margin-top: 20px; }
 .agree label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
 .agree input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--pink-lady); }

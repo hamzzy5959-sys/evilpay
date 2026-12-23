@@ -43,8 +43,8 @@ function drawSplit() {
 
 function message() {
   const q = pricing && calc();
-  if (!q || q.error) return "메소작 문의드립니다.";
-  return ["메소작 문의드립니다.", ...quoteLines(q)].join("\n");
+  if (!q || q.error) return "MVP작 문의드립니다.";
+  return ["MVP작 문의드립니다.", ...quoteLines(q)].join("\n");
 }
 
 function drawResult() {

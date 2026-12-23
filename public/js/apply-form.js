@@ -12,10 +12,10 @@ export const AGREE_DEFAULT = ["넥슨 홈페이지 > 넥슨캐시 > 충전한도
   "진행 중에는 접속을 강제로 끊거나 비밀번호를 바꾸지 않겠습니다.", "입금이 확인되어야 예약이 확정되는 것을 확인했습니다."].join("\n");
 export const agreeItems = (text) => (text ?? AGREE_DEFAULT).split("\n").map((s) => s.trim()).filter(Boolean);
 
-// 신청 월: 한국시간 이번 달부터 3개월. [["2026-12", "2026년 12월"], ...]
+// 신청 월: 한국시간 이번 달부터 3개월 뒤까지 4개(예약 달력과 같은 범위). [["2026-12", "2026년 12월"], ...]
 export function months(now = Date.now()) {
   const [y, m] = kst(now).split("-").map(Number);
-  return [0, 1, 2].map((i) => new Date(Date.UTC(y, m - 1 + i, 1)).toISOString().slice(0, 7)).map((v) => [v, `${v.slice(0, 4)}년 ${+v.slice(5)}월`]);
+  return [0, 1, 2, 3].map((i) => new Date(Date.UTC(y, m - 1 + i, 1)).toISOString().slice(0, 7)).map((v) => [v, `${v.slice(0, 4)}년 ${+v.slice(5)}월`]);
 }
 
 // f: { month, server, login, route, used: { culture, happy, nexon }(만 원 단위 문자열), agreed: [확인한 문구] }, q: 견적(split 결과)
@@ -32,11 +32,18 @@ export function checkApply(f, q, cap, items, now = Date.now()) {
     if (+s) used.push([name, +s]);
   }
   const left = Math.max(0, cap - used.reduce((a, [, n]) => a + n, 0) * 1e4);
-  if (q.voucher > left) return { error: `이미 쓴 금액을 빼면 상품권은 ${left / 1e4}만 원까지 쓸 수 있습니다. 이전 단계에서 상품권 금액을 줄여 주세요.`, field: GIFTS[0][0] };
+  if (q.voucher > left) return { error: `이미 쓴 금액을 빼면 상품권은 ${left / 1e4}만 원까지 쓸 수 있습니다. 견적에서 상품권 금액을 줄여 주세요.`, field: GIFTS[0][0] };
   if (!ROUTES.includes(f.route)) return { error: "신청 경로를 골라 주세요.", field: "route" };
   const missing = items.findIndex((t) => !f.agreed?.includes(t));
   if (missing >= 0) return { error: "확인 항목을 모두 체크해 주세요.", field: `agree${missing}` };
   return { month, server: f.server, login: f.login, route: f.route, used: used.map(([n, v]) => `${n} ${v}만 원`).join(", ") || "없음", agreed: items };
+}
+
+// 예약 현황에서 고른 날짜(YYYY-MM-DD)의 달로 신청 월을 맞춘다. 이미 쓴 상품권은 월 기준이라 세 칸을 모두 다시 받는다(없으면 0)
+export function moveMonth(f, date, used, q, cap, items, now = Date.now()) {
+  const empty = GIFTS.find(([id]) => !String(used?.[id] ?? "").trim());
+  if (empty) return { error: `${empty[1]} 사용 금액을 입력해 주세요. 없으면 0을 입력합니다.`, field: empty[0] };
+  return checkApply({ ...f, month: date.slice(0, 7), used }, q, cap, items, now);
 }
 
 // 카카오톡에 붙여 넣을 신청서. a는 checkApply 결과, when은 예약 현황에서 고른 시간

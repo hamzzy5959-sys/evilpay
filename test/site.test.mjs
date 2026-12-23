@@ -1,7 +1,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { makeEnv, handle } from "../dev.mjs";
 import { estimate, quote, split, splitForm, quoteLines, adminInt } from "../public/js/quote.js";
-import { months, agreeItems, checkApply, applyText } from "../public/js/apply-form.js";
+import { months, agreeItems, checkApply, moveMonth, applyText } from "../public/js/apply-form.js";
 import { lastDate, kst } from "../public/js/rules.js";
 import { accessEmail } from "../functions/_lib/access.js";
 const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
@@ -146,7 +146,8 @@ test("신청방법 메뉴 4개 화면, MVP혜택·QnA 문구 저장", async () =
   assert.equal((await call("PUT", "/api/admin/settings", { mvp_text: "혜택", qna_text: "질문\n답변" })).s, 200);
   const s = (await call("GET", "/api/site")).j.settings; assert.equal(s.mvp_text, "혜택"); assert.equal(s.qna_text, "질문\n답변"); });
 test("신청서: 빠진 항목·상품권 한도 검사, 개인정보는 빈칸으로만", () => { const now = Date.parse("2026-12-23T12:00:00+09:00"), items = agreeItems("가\n\n나");
-  assert.deepEqual(months(now).map(([v]) => v), ["2026-12", "2027-01", "2027-02"]);
+  assert.deepEqual(months(now).map(([v]) => v), ["2026-12", "2027-01", "2027-02", "2027-03"]);
+  assert.equal(months(now).at(-1)[0], lastDate(now).slice(0, 7));   // 예약 달력의 마지막 달도 고를 수 있어야 한다
   const q = splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "50", cash: "50" });
   const f = { month: "2027-01", server: "루나", login: "네이버 로그인", route: "검색", used: { culture: "5", happy: "", nexon: "5" }, agreed: ["가", "나"] };
   const check = (x) => checkApply({ ...f, ...x }, q, 600000, items, now);
@@ -158,5 +159,13 @@ test("신청서: 빠진 항목·상품권 한도 검사, 개인정보는 빈칸�
   const small = applyText(splitForm(TIERS, 600000, { tier: "골드", total: "60", voucher: "0", cash: "60" }), check({ login: "애플 로그인", used: {} }));
   assert.ok(!/바코드|ARS|희망 일시/.test(small)); assert.match(small, /이미 쓴 상품권: 없음/);
   assert.ok(agreeItems().length); assert.deepEqual(agreeItems(""), []); });
+test("신청서: 신청 월을 희망 일시의 달로 고치면 이미 쓴 상품권을 다시 받는다", () => { const now = Date.parse("2026-12-23T12:00:00+09:00");
+  const q = splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "50", cash: "50" });
+  const f = { month: "2027-01", server: "루나", login: "애플 로그인", route: "검색", used: { culture: "5", happy: "", nexon: "5" }, agreed: [] };
+  const move = (used, date = "2026-12-23") => moveMonth(f, date, used, q, 600000, [], now);
+  assert.equal(move({}).field, "culture"); assert.equal(move({ culture: "0", happy: " ", nexon: "0" }).field, "happy");
+  assert.match(move({ culture: "11", happy: "0", nexon: "0" }).error, /49만 원까지/);
+  const a = move({ culture: "0", happy: "3", nexon: "0" }); assert.equal(a.month, "2026년 12월"); assert.equal(a.used, "해피 3만 원");
+  assert.equal(move({ culture: "0", happy: "0", nexon: "0" }, "2027-03-31").month, "2027년 3월"); assert.equal(f.month, "2027-01"); });
 test("신청서 확인 항목은 관리자에서 바꾼다", async () => { const { call } = setup();
   assert.equal((await call("PUT", "/api/admin/settings", { agree_text: "가\n나" })).s, 200); assert.equal((await call("GET", "/api/site")).j.settings.agree_text, "가\n나"); });
