@@ -634,6 +634,16 @@ header.top.landing-header nav a[aria-current="page"]::after {
   .hero-cta { flex-wrap: wrap; }
   .hero-btn, .hero-btn.ghost { flex: 1 1 100%; }
 }
+/* 초소형 화면(폭 360px 미만): 버튼이 두 줄로 쌓여도 카톡 플로팅 버튼에 가리지 않게 비주얼 높이·간격을 줄인다 */
+@media (max-width: 359px) {
+  .hero {
+    --m-gap: 10px;
+    --m-vis: clamp(145px, calc(100svh - var(--lp-header-h) - var(--m-talk) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top) - 60px), 360px);
+  }
+  .hero-copy .hero-title { margin-top: 8px; }
+  .hero-cta { margin-top: 12px; gap: 6px; }
+  .hero-btn { height: 44px; }
+}
 
 /* 신청방법: 세로선을 따라 단계가 나타난다 (.motion은 home.js가 붙인다) */
 .flow { position: relative; max-width: 640px; margin: 0; padding: 0; list-style: none; counter-reset: flow; display: grid; gap: 72px; }
