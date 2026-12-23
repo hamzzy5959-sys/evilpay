@@ -892,6 +892,12 @@ footer {
   color: var(--ink-subtle);
 }
 .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+.footer-guide { padding-block: 24px; border-bottom: 1px solid var(--line); }
+.footer-guide h4 { margin-bottom: 12px; font-size: 13px; font-weight: 700; color: var(--light-pink); }
+.footer-guide dl { display: grid; gap: 8px; font-size: 13.5px; }
+.footer-guide dl div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; }
+.footer-guide dt { color: var(--creamy); }
+.footer-guide dd { margin: 0; white-space: pre-wrap; }
 footer #biz { white-space: pre-wrap; margin-top: 14px; font-size: 13px; color: var(--ink-subtle); }
 
 .toast {

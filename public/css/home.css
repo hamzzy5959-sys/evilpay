@@ -635,6 +635,25 @@ header.top.landing-header nav a[aria-current="page"]::after {
   .hero-btn, .hero-btn.ghost { flex: 1 1 100%; }
 }
 
+/* 신청방법: 세로선을 따라 단계가 나타난다 (.motion은 home.js가 붙인다) */
+.flow { position: relative; max-width: 640px; margin: 0; padding: 0; list-style: none; counter-reset: flow; display: grid; gap: 72px; }
+.flow::before, .flow::after { content: ""; position: absolute; left: 27px; top: 28px; bottom: 28px; width: 2px; background: var(--line); }
+.flow::after { background: var(--pink-lady); transform: scaleY(var(--fill, 1)); transform-origin: top; }
+.flow li { position: relative; z-index: 1; min-height: 56px; padding: 2px 0 0 84px; counter-increment: flow; }
+.flow li::before { content: counter(flow); position: absolute; left: 0; top: 0; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--pink-lady); background: var(--black); color: var(--pink-lady); font-size: 20px; font-weight: 800; }
+.flow b { display: block; margin-bottom: 4px; font-size: 21px; color: var(--white); }
+.flow p { font-size: 16px; color: var(--ink-muted); }
+.flow.motion li { opacity: 0; transform: translateY(36px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.flow.motion li.on { opacity: 1; transform: none; }
+@media (max-width: 767px) {
+  .flow { gap: 56px; }
+  .flow::before, .flow::after { left: 21px; }
+  .flow li { min-height: 44px; padding-left: 62px; }
+  .flow li::before { width: 44px; height: 44px; font-size: 17px; }
+  .flow b { font-size: 18px; }
+  .flow p { font-size: 15px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aurora-glow, .aurora-rays, .hero-aurora::before, .hero-aurora::after,
   .hero-orca, .ember { animation: none !important; }
