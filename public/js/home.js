@@ -132,6 +132,26 @@ async function loadSite() {
   drawSite();
 }
 
+// 메인 히어로: 스크롤 진행도(--sp 0~1)를 패럴랙스·오로라·헤더 상태에 연동 (스크롤 반응형)
+function initHeroScroll() {
+  const hero = $(".hero");
+  if (!hero) return;
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const h = hero.offsetHeight || window.innerHeight;
+    const p = Math.min(1, Math.max(0, window.scrollY / h));
+    hero.style.setProperty("--sp", p.toFixed(4));
+    hero.dataset.scrollState = p > 0.6 ? "out" : p > 0.08 ? "moving" : "top";
+    document.documentElement.classList.toggle("is-scrolled", window.scrollY > 8);
+  };
+  const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  update();
+}
+initHeroScroll();
+
 try {
   await loadSite();
   popups(site.popups);
