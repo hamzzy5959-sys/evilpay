@@ -6,7 +6,7 @@ try {
   const list = [...tiers].sort((a, b) => a.target_amount - b.target_amount);
   const est = (name, payType) => { const q = estimate(tiers, cap, { target: name, payType }); return q && !q.error ? won(q.total) : "문의"; };
   rows.replaceChildren(...list.map((t) => el("tr", {}, el("th", { scope: "row", textContent: t.name }), el("td", { textContent: won(t.target_amount) }),
-    el("td", { textContent: `${won(t.voucher_per_10k)}원` }), el("td", { textContent: `${won(t.cash_per_10k)}원` }),
+    el("td", { textContent: won(t.voucher_per_10k) }), el("td", { textContent: won(t.cash_per_10k) }),
     el("td", { textContent: est(t.name, "voucher") }), el("td", { textContent: est(t.name, "normal") }))));
   $("#capNote").textContent = cap > 0
     ? `상품권 월 한도 ${won(cap)}: 한도까지는 상품권 단가가 적용되고, 한도를 넘는 금액은 현금 단가로 계산됩니다.`

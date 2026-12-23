@@ -50,7 +50,9 @@ async function shrink(f) { // 올리기 전에 긴 변 1600px로 줄여 저장 �
   let img; try { img = await createImageBitmap(f); } catch { throw new Error("열 수 없는 사진입니다. JPG, PNG, WEBP로 올리세요."); }
   const r = Math.min(1, 1600 / Math.max(img.width, img.height)), c = el("canvas", { width: Math.round(img.width * r), height: Math.round(img.height * r) });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((ok) => c.toBlob(ok, "image/webp", 0.85));
+  const blob = (type) => new Promise((ok) => c.toBlob(ok, type, 0.85));
+  const webp = await blob("image/webp");
+  return webp?.type === "image/webp" ? webp : blob("image/jpeg"); // 아이폰 사파리는 webp 대신 큰 PNG를 만들어 5MB를 넘길 수 있다
 }
 function noticeForm(n) {
   const title = input(n?.title, "text", { maxLength: 120 }), body = area(n?.body), pin = check("상단 고정", n?.pinned), pub = check("노출", n?.published ?? 1), pics = pictures(n?.images ?? []);
@@ -87,7 +89,7 @@ const TABS = {
       table(["달력 날짜", "시간", "정원"], data.overrides.map((o) => [o.date, `${o.hour}시`, o.capacity || "휴무"]), "따로 바꾼 날짜가 없습니다.")]; },
   공지: () => [h("공지사항"), button("공지 등록", () => noticeForm()), table(["제목", "등록일", "상태", ""], data.notices.map((n) => [n.title, day(n.created_at), [n.published ? "노출" : "숨김", n.pinned ? ", 고정" : ""], [button("수정", () => noticeForm(n), true), button("삭제", (b) => confirm(`'${n.title}' 공지와 사진을 삭제할까요?`) && save(b, "DELETE", "notices", { id: n.id }, "공지를 삭제했습니다."), true)]]), "등록한 공지가 없습니다.")],
   팝업: () => [h("공지 팝업"), button("팝업 등록", () => popupForm()), table(["제목", "상태", ""], data.popups.map((p) => [p.title, p.visible ? "노출" : "숨김", [button(p.visible ? "숨기기" : "노출하기", (b) => save(b, "PUT", "popups", { id: p.id, title: p.title, body: p.body, image: p.r2_key, visible: !p.visible }, p.visible ? "팝업을 숨겼습니다." : "팝업을 노출했습니다."), true), button("수정", () => popupForm(p), true), button("삭제", (b) => confirm(`'${p.title}' 팝업을 삭제할까요?`) && save(b, "DELETE", "popups", { id: p.id }, "팝업을 삭제했습니다."), true)]]), "등록한 팝업이 없습니다.")],
-  "문구·연결": () => { const s = data.settings, long = [["hours_text", "작업 진행 시간"], ["contact_text", "상담 및 문의"], ["pay_text", "입금 안내"], ["unpaid_text", "미입금 주문 안내"], ["service_text", "서비스 소개"], ["risk_text", "이용 전 확인 사항"], ["biz_text", "사업자 정보 (화면 맨 아래)"], ["terms_text", "이용약관"], ["privacy_text", "개인정보 처리방침"]].map(([k, t]) => [k, t, area(s[k])]);
+  "문구·연결": () => { const s = data.settings, long = [["hours_text", "작업 진행 시간"], ["contact_text", "상담 및 문의"], ["pay_text", "입금 안내"], ["unpaid_text", "미입금 주문 안내"], ["service_text", "서비스 소개"], ["risk_text", "이용 전 확인 사항"], ["mvp_text", "신청방법 메뉴의 MVP혜택"], ["qna_text", "신청방법 메뉴의 QnA (첫 줄 질문, 다음 줄부터 답변, 질문 사이는 빈 줄)"], ["biz_text", "사업자 정보 (화면 맨 아래)"], ["terms_text", "이용약관"], ["privacy_text", "개인정보 처리방침"]].map(([k, t]) => [k, t, area(s[k])]);
     const url = [["kakao_url", "카톡 채널 주소"]].map(([k, t]) => [k, t, input(s[k], "url", { placeholder: "https://" })]),
       ids = [["discord_guild_id", "서버 ID"], ["discord_admin_channel_id", "관리자 채널 ID"], ["discord_admin_role_id", "직원 역할 ID"]].map(([k, t]) => [k, t, input(s[k], "text", { inputMode: "numeric", maxLength: 20 })]), hours = input(s.pay_due_hours, "number", { min: 1, max: 72 }), rel = select([["0", "자리를 계속 잡아 둠"], ["1", "자리만 풀고 목록에는 남김"]], s.release_overdue);
     return [h("연결"), el("div", { className: "form" }, ...url.map(([, t, i]) => field(t, i, true)), field("입금 기한 (시간)", hours), field("기한이 지난 미입금 예약", rel)),

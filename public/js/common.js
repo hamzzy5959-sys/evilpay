@@ -42,3 +42,14 @@ export function popups(list = []) {
     box.append(d); d.showModal(); };
   show();
 }
+
+// 상단 메뉴의 신청방법 드롭다운: 바깥을 누르거나 Esc를 누르면 닫힌다
+const drop = $(".drop");
+if (drop) {
+  const btn = $(".drop-btn", drop), menu = $(".drop-menu", drop);
+  const open = (on) => { menu.hidden = !on; btn.setAttribute("aria-expanded", on); };
+  btn.addEventListener("click", () => open(menu.hidden));
+  document.addEventListener("click", (e) => { if (!drop.contains(e.target)) open(false); });
+  drop.addEventListener("focusout", (e) => { if (e.relatedTarget && !drop.contains(e.relatedTarget)) open(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
+}

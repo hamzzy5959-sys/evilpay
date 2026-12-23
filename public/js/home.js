@@ -92,7 +92,8 @@ function drawSite() {
   $("#voucher").disabled = !cap;
   if (!cap) $("#voucher").value = "";
   $("#rules").replaceChildren(...[["운영시간", s.hours_text], ["상담 및 문의", s.contact_text], ["입금", s.pay_text], ["미입금 주문", s.unpaid_text], ["꼭 확인하세요", s.risk_text]]
-    .filter(([, v]) => v).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]));
+    .filter(([, v]) => v).map(([k, v]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v }))));
+  $("#guide").hidden = !$("#rules").children.length;
   const ch = channels(s);
   $("#ask").replaceChildren(...(ch.length ? ch : [{ name: "", url: "" }]).map((c, i) => el("button", {
     type: "button",
@@ -182,8 +183,32 @@ function initHeroScroll() {
 }
 initHeroScroll();
 
+// 신청방법: 스크롤을 내리면 단계가 하나씩 나타나고 세로선이 따라 채워진다.
+// 한 번 나온 단계는 다시 숨기지 않는다. 스크립트가 없거나 '동작 줄이기'를 켰으면 처음부터 모두 보인다
+function initFlow() {
+  const flow = $("#flow");
+  if (!flow || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const items = [...flow.children];
+  let raf = 0;
+  flow.classList.add("motion");
+  const update = () => {
+    raf = 0;
+    const line = innerHeight * 0.75, box = flow.getBoundingClientRect();
+    const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    flow.style.setProperty("--fill", end ? 1 : Math.min(1, Math.max(0, (line - box.top) / box.height)).toFixed(4));
+    // 화면 위치는 움직임(transform)의 영향을 받지 않는 offsetTop으로 잰다
+    items.forEach((li) => { if (end || box.top + li.offsetTop < line) li.classList.add("on"); });
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+  addEventListener("scroll", queue, { passive: true });
+  addEventListener("resize", queue);
+  update();
+}
+initFlow();
+
 try {
   await loadSite();
+  if (location.hash === "#quote") $("#openSurvey").click(); // 다른 화면의 '견적받기'로 온 경우
   popups(site.popups);
   try {
     const q = JSON.parse(sessionStorage.quote ?? "null");

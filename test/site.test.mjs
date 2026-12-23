@@ -60,10 +60,10 @@ test("/api/pricing 공개값과 /api/admin/pricing 저장·검증", async () => 
   assert.equal((await call("PUT", "/api/admin/pricing", { ...edited, tiers: edited.tiers.map((t, i) => (i === 0 ? { ...t, target_amount: 300050 } : t)) })).s, 400);
   assert.equal((await call("GET", "/api/pricing")).j.tiers.find((t) => t.name === "다이아").voucher_per_10k, 2500); // 실패 시 기존 값 유지
 });
-test("예약 등록 → 현황판(이름 가림, 금액·접수번호 없음) → 확정 → 취소 후 자리 복구", async () => { const { call } = setup();
+test("예약 등록 → 현황판(예약자·잔여 수·금액·접수번호 없음) → 확정 → 취소 후 자리 복구", async () => { const { call } = setup();
   const { j } = await call("POST", "/api/admin/orders", order()); assert.ok(j.code);
-  let s = await call("GET", `/api/status?date=${D}`); assert.deepEqual(s.j.orders, [{ date: D, time: "20:00", name: "악**", status: "pending_payment" }]);
-  assert.ok(!/악녀|EP-|78000|300000/.test(s.t)); assert.equal(s.j.slots.find((x) => x.time === "20:00").state, "full");
+  let s = await call("GET", `/api/status?date=${D}`); assert.deepEqual(Object.keys(s.j).sort(), ["date", "first", "last", "slots"]); assert.deepEqual(Object.keys(s.j.slots[0]).sort(), ["date", "state", "time"]);
+  assert.ok(!/악녀|악\*\*|EP-|78000|300000/.test(s.t)); assert.equal(s.j.slots.find((x) => x.time === "20:00").state, "full");
   assert.equal((await call("POST", "/api/admin/orders", order({ name: "다른이" }))).s, 409);
   assert.equal((await call("GET", "/api/admin/all")).j.unpaid[0].quoted_price, 78000);
   assert.ok((await call("GET", "/api/admin/unpaid.csv")).t.includes("악녀"));
@@ -71,10 +71,10 @@ test("예약 등록 → 현황판(이름 가림, 금액·접수번호 없음) �
   assert.equal((await call("POST", "/api/admin/orders/confirm", { code: j.code })).s, 409);
   assert.equal((await call("PUT", "/api/admin/orders", { ...order({ time: "21:00" }), code: j.code })).s, 200);
   assert.equal((await call("POST", "/api/admin/orders/cancel", { code: j.code })).s, 200);
-  s = await call("GET", `/api/status?date=${D}`); assert.ok(s.j.slots.every((x) => x.state === "open") && !s.j.orders.length); });
+  s = await call("GET", `/api/status?date=${D}`); assert.ok(s.j.slots.every((x) => x.state === "open")); });
 test("새벽 예약은 전날 영업일에 표시, 하루 휴무는 다음 날 5시까지", async () => { const { call } = setup(), N = day(3);
   await call("POST", "/api/admin/orders", order({ date: N, time: "01:00", tier: "", pay_type: "" }));
-  assert.equal((await call("GET", `/api/status?date=${D}`)).j.orders[0].date, N); assert.equal((await call("GET", `/api/status?date=${N}`)).j.orders.length, 0);
+  const full = async (d) => (await call("GET", `/api/status?date=${d}`)).j.slots.filter((x) => x.state === "full").map((x) => `${x.date} ${x.time}`); assert.deepEqual(await full(D), [`${N} 01:00`]); assert.deepEqual(await full(N), []);
   await call("PUT", "/api/admin/overrides", { date: D, hour: null, capacity: 0 });
   assert.ok((await call("GET", `/api/status?date=${D}`)).j.slots.every((x) => x.state === "closed")); assert.ok((await call("GET", `/api/status?date=${N}`)).j.slots.every((x) => x.state === "open"));
   await call("PUT", "/api/admin/overrides", { date: D, hour: null, capacity: null }); assert.equal((await call("GET", `/api/status?date=${D}`)).j.slots[0].state, "open"); });
@@ -85,7 +85,7 @@ test("한도 60만 초과분은 현금 단가, 정원 변경 반영, 운영시�
   await call("POST", "/api/admin/orders", order({ name: "큰손", time: "21:00", tier: "블랙", pay_type: "voucher", amount: 2500000 }));
   assert.equal((await call("GET", "/api/admin/all")).j.unpaid.find((x) => x.name === "큰손").quoted_price, 707000);
   assert.equal((await call("POST", "/api/admin/orders", order({ name: "늦은이", time: "08:00", pay_type: "normal" }))).s, 409);
-  await call("PUT", "/api/admin/slots", [{ hour: 20, capacity: 3 }]); assert.equal((await call("GET", `/api/status?date=${D}`)).j.slots.find((x) => x.time === "20:00").left, 2);
+  await call("PUT", "/api/admin/slots", [{ hour: 20, capacity: 3 }]); assert.equal((await call("GET", `/api/status?date=${D}`)).j.slots.find((x) => x.time === "20:00").state, "open");
   // 단가를 바꿔도 이미 접수된 금액은 그대로
   const edited = { ...PRICING, tiers: PRICING.tiers.map((t) => ({ ...t, voucher_per_10k: 2500, cash_per_10k: 2800 })) };
   await call("PUT", "/api/admin/pricing", edited);
@@ -140,3 +140,7 @@ test("챗봇 접수: 같은 신청은 1건, 상품권 금액만 달라도 상담
   const a = await send({ pay: "상품권", voucher: "30만" }), code = a.t.match(/EP-\d{4}-\w{4}/)[0];
   assert.ok((await send({ pay: "상품권", voucher: "30만" })).t.includes(`접수번호 ${code}`)); assert.match((await send({ pay: "상품권", voucher: "50만" })).t, /상담원에게 문의/);
   const rows = await unpaid(); assert.equal(rows.length, 1); assert.equal(rows[0].quoted_price, 281000); });
+test("신청방법 메뉴 4개 화면, MVP혜택·QnA 문구 저장", async () => { const { call } = setup();
+  for (const p of ["/apply", "/mvp", "/pricing", "/qna"]) { const r = await call("GET", p); assert.equal(r.s, 200); for (const h of ["/apply", "/mvp", "/pricing", "/qna"]) assert.ok(r.t.includes(`href="${h}"`)); }
+  assert.equal((await call("PUT", "/api/admin/settings", { mvp_text: "혜택", qna_text: "질문\n답변" })).s, 200);
+  const s = (await call("GET", "/api/site")).j.settings; assert.equal(s.mvp_text, "혜택"); assert.equal(s.qna_text, "질문\n답변"); });

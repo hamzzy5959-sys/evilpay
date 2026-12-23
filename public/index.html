@@ -21,7 +21,7 @@
       <nav aria-label="메뉴">
         <a href="/" aria-current="page">메인</a>
         <a href="/notice">공지사항</a>
-        <a href="/pricing">요금안내</a>
+        <div class="drop"><button type="button" class="drop-btn" aria-expanded="false" aria-controls="applyMenu">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna">QnA</a></div></div>
         <a href="/reservation">예약현황</a>
         <a href="/contact">문의하기</a>
       </nav>
@@ -77,55 +77,23 @@
       </div>
     </section>
 
-    <!-- 4. 서비스 소개 -->
-    <section class="section-block" id="about">
+    <!-- 4. 신청방법 (스크롤을 내리면 단계가 하나씩 나타난다) -->
+    <section class="section-block" id="apply">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow"><span class="dot" aria-hidden="true"></span>서비스 소개</span>
-          <h2>처음 이용해도 안심할 수 있는 기준</h2>
-          <p class="lead">불투명한 안내 없이 공개된 단가표와 실시간 예약판으로 정확하고 빠르게 진행합니다.</p>
+          <h2>신청방법</h2>
         </div>
-
-        <div class="feature-grid">
-          <article class="feature-card">
-            <span class="feature-num">01</span>
-            <h3>숨김없는 정찰제 단가</h3>
-            <p>모든 등급별 1만원당 상품권·현금 단가와 월 상품권 한도를 실시간으로 공개합니다. 설문에서 확인한 기준 그대로 안내합니다.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-num">02</span>
-            <h3>실시간 예약 정원 관리</h3>
-            <p>전용 예약창에서 시간대별 잔여 정원과 확정 현황을 투명하게 표시해, 헛걸음 없이 원하는 시간대를 바로 고를 수 있습니다.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-num">03</span>
-            <h3>클릭 한 번으로 문의 연동</h3>
-            <p>설문으로 산출된 등급·충전 금액·상품권과 현금 금액이 문의 문구로 자동 정리되어 카카오톡으로 바로 전달할 수 있습니다.</p>
-          </article>
-        </div>
-
-        <ol class="steps" aria-label="이용 절차">
-          <li><b>실시간 견적 설문</b><p>메인 버튼에서 간단한 설문으로 예상 금액을 확인합니다.</p></li>
-          <li><b>예약창 시간 확인</b><p>현재 예약 가능한 시간 확인 페이지에서 빈 시간을 고릅니다.</p></li>
-          <li><b>간편 문의</b><p>자동 복사된 견적 문구로 상담 채널에 접수합니다.</p></li>
-          <li><b>확정 및 진행</b><p>입금 확인 후 예약된 시간에 맞춰 안전하게 진행합니다.</p></li>
+        <ol class="flow" id="flow">
+          <li><b>견적 확인</b><p>등급과 충전 금액을 넣고 예상 금액을 봅니다.</p></li>
+          <li><b>시간 선택</b><p>예약현황에서 날짜와 시간을 고릅니다.</p></li>
+          <li><b>카카오톡 문의</b><p>복사된 문구를 상담창에 붙여 넣습니다.</p></li>
+          <li><b>입금 후 진행</b><p>입금이 확인되면 예약한 시간에 진행합니다.</p></li>
         </ol>
-      </div>
-    </section>
-
-    <!-- 5. 이용 안내 -->
-    <section class="section-block creamy" id="guide">
-      <div class="wrap">
-        <div class="section-head">
-          <span class="eyebrow"><span class="dot" aria-hidden="true"></span>필수 확인 사항</span>
-          <h2>이용 안내</h2>
-        </div>
-        <dl class="rules" id="rules"></dl>
       </div>
     </section>
   </main>
 
-  <!-- 6. 푸터 -->
+  <!-- 5. 푸터 (이용 안내 포함) -->
   <footer>
     <div class="wrap">
       <div class="footer-grid">
@@ -141,7 +109,7 @@
           <ul>
             <li><a href="/">메인</a></li>
             <li><a href="/reservation">예약 현황</a></li>
-            <li><a href="/pricing">요금 안내</a></li>
+            <li><a href="/apply">신청방법</a></li>
             <li><a href="/notice">공지사항</a></li>
           </ul>
         </div>
@@ -153,6 +121,10 @@
             <li><a href="/privacy">개인정보 처리방침</a></li>
           </ul>
         </div>
+      </div>
+      <div class="footer-guide" id="guide" hidden>
+        <h4>이용 안내</h4>
+        <dl id="rules"></dl>
       </div>
       <p id="biz" hidden></p>
       <div class="footer-bottom">

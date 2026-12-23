@@ -2,8 +2,7 @@ import { $, el, get, toast, ask, channels, frame } from "./common.js";
 import { label } from "./rules.js";
 import { splitForm, quoteLines } from "./quote.js";
 
-let site, pricing, board, date = "";
-const STATE = { full: "마감", closed: "휴무", past: "지난 시간" };
+let site, pricing, board, date = "", month = "", request = 0;
 
 function savedQuoteText() {
   if (!pricing) return "";
@@ -16,46 +15,56 @@ function savedQuoteText() {
   }
 }
 
-function drawBoard() {
-  $("#date").min = board.first;
-  $("#date").max = board.last;
-  $("#date").value = date = board.date;
-  $("#prev").disabled = date <= board.first;
-  $("#next").disabled = date >= board.last;
+const iso = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+const korean = (d) => `${+d.slice(5, 7)}월 ${+d.slice(8)}일(${"일월화수목금토"[new Date(d).getUTCDay()]})`;
 
-  $("#inv").replaceChildren(...board.slots.map((s) => {
-    const open = s.state === "open";
-    return el(open ? "button" : "div", {
-      className: `cell ${s.state}`,
-      ...(open && {
-        type: "button",
-        onclick: () => {
-          const c = channels(site?.settings ?? {})[0];
-          const extra = savedQuoteText();
-          const text = extra ? `${label(s.date, s.time)} 예약 문의드립니다.\n${extra}` : `${label(s.date, s.time)} 예약 문의드립니다.`;
-          ask(text, c?.url, c?.name);
-        }
-      })
-    }, el("b", { textContent: s.time }), el("span", { textContent: open ? `잔여 ${s.left}` : STATE[s.state] }));
+// 이번 달부터 예약 가능한 마지막 달까지 월 버튼으로 열어 둔다
+function drawCalendar() {
+  const list = [], [y, m] = board.first.split("-").map(Number);
+  for (let i = 0; iso(y, m - 1 + i, 1) <= board.last; i++) list.push(iso(y, m - 1 + i, 1).slice(0, 7));
+  if (!list.includes(month)) month = date.slice(0, 7);
+  $("#months").replaceChildren(...list.map((v) => {
+    const b = el("button", { type: "button", textContent: `${+v.slice(5)}월`, onclick: () => { month = v; drawCalendar(); $("#months [aria-pressed=true]").focus(); } });
+    b.setAttribute("aria-label", `${v.slice(0, 4)}년 ${+v.slice(5)}월`);
+    b.setAttribute("aria-pressed", v === month);
+    return b;
   }));
+  const [cy, cm] = month.split("-").map(Number), count = new Date(Date.UTC(cy, cm, 0)).getUTCDate();
+  $("#days").replaceChildren(...Array.from({ length: count }, (_, i) => {
+    const d = iso(cy, cm - 1, i + 1);
+    const b = el("button", { type: "button", textContent: i + 1, disabled: d < board.first || d > board.last,
+      onclick: () => loadBoard(d).then(() => $("#days [aria-pressed=true]")?.focus()).catch((e) => toast(e.message)) });
+    if (!i) b.style.gridColumnStart = new Date(d).getUTCDay() + 1;
+    b.setAttribute("aria-label", korean(d));
+    b.setAttribute("aria-pressed", d === date);
+    return b;
+  }));
+}
 
-  $("#booked").replaceChildren(...(board.orders.length
-    ? board.orders.map((o) => el("li", {},
-      el("time", { textContent: `${+o.date.slice(5, 7)}/${+o.date.slice(8)} ${o.time}` }),
-      o.name,
-      el("em", { className: o.status, textContent: o.status === "confirmed" ? "예약확정" : "입금확인중" })))
-    : [el("li", { className: "empty", textContent: "이 날짜에는 아직 예약이 없습니다." })]));
+// 예약 가능한 시간만 보여 준다. 잔여 수와 예약자는 서버에서도 내보내지 않는다
+function drawSlots() {
+  const open = board.slots.filter((s) => s.state === "open");
+  $("#slotTitle").textContent = `${korean(date)} 예약 가능한 시간`;
+  $("#inv").replaceChildren(...(open.length ? open.map((s) => el("button", {
+    type: "button",
+    className: "cell open",
+    onclick: () => {
+      const c = channels(site?.settings ?? {})[0], extra = savedQuoteText();
+      ask(`${label(s.date, s.time)} 예약 문의드립니다.${extra ? `\n${extra}` : ""}`, c?.url, c?.name);
+    }
+  }, el("b", { textContent: s.time }), el("span", { textContent: s.date === date ? "예약 가능" : `새벽 ${+s.date.slice(5, 7)}/${+s.date.slice(8)}` })))
+    : [el("p", { className: "empty", textContent: "이 날짜에는 예약 가능한 시간이 없습니다. 다른 날짜를 골라 주세요." })]));
 }
 
 async function loadBoard(d = date) {
-  board = await get(`/api/status${d ? `?date=${d}` : ""}`);
-  drawBoard();
+  const id = ++request, next = await get(`/api/status${d ? `?date=${d}` : ""}`);
+  if (id !== request || JSON.stringify(next) === JSON.stringify(board)) return; // 늦게 온 응답, 바뀐 것 없는 새로고침은 건너뛴다
+  const moved = next.date !== date || next.first !== board?.first || next.last !== board?.last;
+  board = next;
+  date = next.date;
+  if (moved) drawCalendar();
+  drawSlots();
 }
-
-const move = (n) => loadBoard(new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10)).catch((e) => toast(e.message));
-$("#prev").onclick = () => move(-1);
-$("#next").onclick = () => move(1);
-$("#date").onchange = (e) => e.target.value && loadBoard(e.target.value).catch((x) => { toast(x.message); $("#date").value = date; });
 
 Promise.all([get("/api/site"), get("/api/pricing")]).then(([s, p]) => {
   site = s; pricing = p;

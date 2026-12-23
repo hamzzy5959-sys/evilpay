@@ -35,7 +35,7 @@ test("서명·권한: 위조, 오래된 요청, 역할·채널 불일치, ID 미
   k.env.DISCORD_PUBLIC_KEY = undefined; assert.equal((await k.disc({ type: 1 })).status, 401); });
 test("카톡 문의 건을 /예약 접수로 등록하면 현황판에 바로 반영, 상품권+현금 단가 각각 적용", async (t) => { const k = await setup(t);
   const r = await k.cmd("접수", base); assert.match(r.content, /272,000원/); assert.equal(k.rows()[0].quoted_price, 60 * 2600 + 40 * 2900);
-  const s = await (await handle(new Request(`${O}/api/status?date=${D}`), k.env)).json(); assert.equal(s.slots.find((x) => x.time === "21:00").state, "full"); assert.equal(s.orders[0].name, "버**");
+  const r2 = await handle(new Request(`${O}/api/status?date=${D}`), k.env), txt = await r2.text(), s = JSON.parse(txt); assert.equal(s.slots.find((x) => x.time === "21:00").state, "full"); assert.ok(!("orders" in s) && !/버\*\*/.test(txt));
   assert.match((await k.cmd("접수", { ...base, 예약자명: "나비" })).content, /마감/);
   assert.match((await k.cmd("접수", { ...base, 시간: "22:00" })).content, /같은 이름/);
   assert.equal((await k.press(r.components[0].components[0].custom_id)).type, 7); assert.equal(k.rows()[0].status, "confirmed"); });
