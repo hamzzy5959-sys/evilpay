@@ -1,13 +1,16 @@
 import { json, fail } from "../../_lib/http.js";
 import { create, confirm, cancel, change, unpaid, csv } from "../../_lib/orders.js";
+import { sendCard } from "../../_lib/discord.js";
 import { newCode } from "../../_lib/kakao.js";
 import { PUBLIC_KEYS } from "../../_lib/public.js";
 import { toSchedule, kst } from "../../../public/js/rules.js";
 import { quote, adminInt } from "../../_lib/quote.js";
 
 const all = async (s) => (await s.all()).results;
-const READ_KEYS = [...PUBLIC_KEYS, "pay_due_hours", "release_overdue", "voucher_monthly_cap"];
-const KEYS = [...PUBLIC_KEYS, "pay_due_hours", "release_overdue"];
+// 직원용 디스코드 연결값. 손님용 API에는 나가지 않는다
+const IDS = ["discord_guild_id", "discord_admin_role_id", "discord_admin_channel_id"];
+const READ_KEYS = [...PUBLIC_KEYS, ...IDS, "pay_due_hours", "release_overdue", "voucher_monthly_cap"];
+const KEYS = [...PUBLIC_KEYS, ...IDS, "pay_due_hours", "release_overdue"];
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const isDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d));
@@ -31,7 +34,8 @@ const routes = {
     const list = Object.entries(body ?? {});
     for (const [k, v] of list) {
       if (!KEYS.includes(k) || typeof v !== "string" || v.length > 20000) return fail(`저장할 수 없는 항목입니다: ${k}`);
-      if (k.endsWith("_url") && v && !/^https:\/\/[^\s]+$/.test(v)) return fail("카톡·디스코드 주소는 https://로 시작해야 합니다.");
+      if (k.endsWith("_url") && v && !/^https:\/\/[^\s]+$/.test(v)) return fail("카톡 주소는 https://로 시작해야 합니다.");
+      if (IDS.includes(k) && v.trim() && !/^\d{17,20}$/.test(v.trim())) return fail("디스코드 ID는 17~20자리 숫자로 입력하세요.");
       if (k === "pay_due_hours" && !(+v >= 1 && +v <= 72)) return fail("입금 기한은 1시간에서 72시간 사이로 입력하세요.");
       if (k === "release_overdue" && !["0", "1"].includes(v)) return fail("자리 처리 값이 올바르지 않습니다.");
     }
@@ -54,11 +58,12 @@ const routes = {
       : db.prepare("INSERT INTO slot_overrides VALUES(?1,?2,?3) ON CONFLICT(date,hour) DO UPDATE SET capacity=?3").bind(d, h, capacity); }));
     return json({ ok: true });
   },
-  "POST orders": async ({ db, body, actor }) => {
+  "POST orders": async ({ db, env, body, actor, waitUntil }) => {
     const v = await readOrder(db, body); if (v.error) return fail(v.error);
     const name = text(body.name, 20); if (!name) return fail("예약자명을 입력하세요.");
     const r = await create(db, { ...v, name, code: newCode(v.date), status: body.paid ? "confirmed" : "pending_payment", dueHours: v.dueHours,
       source: "admin", separate: !!body.separate, actor }, kst().slice(0, 10));
+    if (r.result === "created") waitUntil(sendCard(env, r.code));
     if (r.result === "created") return json({ ok: true, code: r.code });
     if (r.result === "same_name") return fail(`같은 이름의 예약이 있습니다(${r.codes.join(", ")}). 별도 예약이면 '별도 건'을 체크하세요.`, 409);
     return fail("그 시간은 정원이 찼거나 운영하지 않습니다.", 409);
@@ -72,7 +77,9 @@ const routes = {
     const before = await db.prepare("SELECT * FROM orders WHERE code=?1 AND status<>'canceled'").bind(text(body?.code, 30)).first();
     if (!before) return fail("없거나 취소된 예약입니다.", 404);
     const v = await readOrder(db, body); if (v.error) return fail(v.error);
-    const ok = await change(db, before, { slot_date: v.date, reserve_time: v.time, amount: v.amount, tier: v.tier, pay_type: v.payType, quoted_price: v.quoted }, actor);
+    // 견적 조건이 그대로면 접수 때 금액을 지킨다. 상품권·현금을 섞은 디스코드 건은 다시 계산하면 금액이 달라진다
+    const same = v.amount === before.amount && v.tier === before.tier && v.payType === before.pay_type;
+    const ok = await change(db, before, { slot_date: v.date, reserve_time: v.time, amount: v.amount, tier: v.tier, pay_type: v.payType, quoted_price: same ? before.quoted_price : v.quoted }, actor);
     return ok ? json({ ok: true }) : fail("그 시간은 정원이 찼거나, 그사이 다른 사람이 바꿨습니다.", 409);
   },
   "GET unpaid.csv": async ({ db }) => new Response(csv(await unpaid(db)), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="unpaid.csv"', "cache-control": "no-store" } }),
@@ -147,11 +154,11 @@ async function readOrder(db, b) {
   return { ...s, amount: b.amount, payType, tier: t ? b.tier : null, quoted: q?.total ?? null, dueHours: adminInt(set.pay_due_hours) ?? 3 };
 }
 
-export async function onRequest({ request, env, params, data }) {
+export async function onRequest({ request, env, params, data, waitUntil }) {
   const run = routes[`${request.method} ${[].concat(params.path ?? []).join("/")}`];
   if (!run) return fail("없는 주소입니다.", 404);
   let body = null;
   if (request.method !== "GET" && !request.url.endsWith("/images")) try { body = await request.json(); } catch { return fail("요청 형식이 올바르지 않습니다."); }
   if (request.method !== "GET" && !request.url.endsWith("/images") && (!body || typeof body !== "object")) return fail("요청 형식이 올바르지 않습니다.");
-  return run({ db: env.DB, env, request, body, actor: data.actor });
+  return run({ db: env.DB, env, request, body, actor: data.actor, waitUntil });
 }

@@ -60,7 +60,6 @@ INSERT INTO settings(key,value) VALUES
  ('pay_text','입금 확인 후 작업이 진행됩니다.'),
  ('unpaid_text','미입금 주문의 자동 취소 여부 및 만료 시간은 별도 안내 예정입니다. (3시간 내 입금 주셔야 예약완료가 됩니다)'),
  ('kakao_url','https://pf.kakao.com/_evilpay_test'),
- ('discord_url','https://discord.gg/evilpay-test'),
  ('service_text','[테스트 사이트] 견적 계산과 예약 현황을 확인할 수 있는 검증용 화면입니다.'),
  ('risk_text','테스트 사이트입니다. 실제 결제·입금을 받지 않습니다.'),
  ('biz_text','[테스트] 악녀페이 테스트 사이트'),
