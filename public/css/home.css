@@ -493,7 +493,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   :root { --lp-header-h: 96px; }
-  body.landing { padding-bottom: 61px; }
+  body { padding-bottom: 61px; }
   header.top.landing-header { height: var(--lp-header-h); }
   .lh-inner {
     flex-direction: column;

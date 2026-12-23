@@ -172,6 +172,9 @@ header.top {
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
 }
+/* 메인과 같은 고정 헤더(landing-header)를 쓰는 손님 페이지: 헤더 높이만큼 본문을 내린다.
+   --lp-header-h 값은 css/home.css(:root)에 있다(모든 손님 페이지가 함께 불러온다) */
+body:not(.landing):not(.admin) { padding-top: var(--lp-header-h); }
 .header-brand-row {
   border-bottom: 1px solid var(--line);
 }

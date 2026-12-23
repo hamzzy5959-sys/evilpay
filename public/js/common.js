@@ -20,8 +20,15 @@ export const channels = (s) => [["kakao_url", "카카오톡"]].filter(([k]) => /
 
 const TALK_ICON = '<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.46 2 10.7c0 2.72 1.86 5.11 4.66 6.47l-.95 3.47c-.08.3.26.54.52.37l4.16-2.75c.53.05 1.06.08 1.61.08 5.52 0 10-3.4 10-7.64S17.52 3 12 3z"/></svg>';
 
-// 모든 손님 화면 공통: 사업자 문구와 오른쪽 아래 카카오톡 버튼. 주소가 없으면 버튼을 만들지 않는다
+// 모든 손님 화면 공통: 푸터 이용 안내, 사업자 문구와 오른쪽 아래 카카오톡 버튼. 주소가 없으면 버튼을 만들지 않는다
 export function frame(s) {
+  const rules = $("footer #rules");
+  if (rules) {
+    rules.replaceChildren(...[["운영시간", s.hours_text], ["상담 및 문의", s.contact_text], ["입금", s.pay_text], ["미입금 주문", s.unpaid_text], ["꼭 확인하세요", s.risk_text]]
+      .filter(([, v]) => v).map(([k, v]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v }))));
+    const guide = $("footer #guide");
+    if (guide) guide.hidden = !rules.children.length;
+  }
   if (s.biz_text) { $("#biz").textContent = s.biz_text; $("#biz").hidden = false; }
   const [talk] = channels(s);
   if (!talk) return;
@@ -29,6 +36,11 @@ export function frame(s) {
   link.setAttribute("aria-label", `${talk.name} 문의 (새 창)`);
   document.body.append(link);
 }
+
+// 메인과 같은 고정 헤더: 스크롤을 내리면 배경을 더 진하게 바꾼다(메인은 home.js도 같이 켠다)
+const onScroll = () => document.documentElement.classList.toggle("is-scrolled", window.scrollY > 8);
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
 
 // 공지 팝업: 사이트에 노출 중인 팝업을 차례대로 보여 준다. '오늘 그만 보기'를 누르면 그날은 숨긴다
 export function popups(list = []) {

@@ -6,12 +6,23 @@
   <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/home.css">
   <title>공지사항 | 악녀페이</title>
 </head>
 <body>
-  <header class="top">
-    <div class="header-brand-row"><div class="wrap"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">A</span><span>악녀페이</span></a></div></div>
-    <div class="header-nav-row"><div class="wrap"><nav aria-label="메뉴"><a href="/">메인</a><a href="/reservation">예약 현황</a><a href="/notice" aria-current="page">공지사항</a><div class="drop"><button type="button" class="drop-btn" aria-expanded="false" aria-controls="applyMenu">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna">QnA</a></div></div><a href="/contact">문의</a></nav></div></div>
+  <header class="top landing-header" id="siteHeader">
+    <div class="lh-inner">
+      <a class="lh-brand" href="/" aria-label="악녀페이 메인">
+        <img src="/assets/evilpay-logo.svg" alt="악녀페이" width="132" height="40">
+      </a>
+      <nav aria-label="메뉴">
+        <a href="/">메인</a>
+        <a href="/notice" aria-current="page">공지사항</a>
+        <div class="drop"><button type="button" class="drop-btn" aria-expanded="false" aria-controls="applyMenu">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna">QnA</a></div></div>
+        <a href="/reservation">예약현황</a>
+        <a href="/contact">문의하기</a>
+      </nav>
+    </div>
   </header>
 
   <main class="wrap page-main" id="main">
@@ -23,32 +34,41 @@
     <div class="wrap">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">A</span><span>악녀페이</span></a>
+          <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">A</span>
+            <span>악녀페이</span>
+          </a>
           <p>공개 단가와 실시간 예약 현황으로 신뢰할 수 있는 메소작 견적·예약 서비스를 제공합니다.</p>
         </div>
         <div class="footer-col">
           <h4>메뉴</h4>
           <ul>
             <li><a href="/">메인</a></li>
-            <li><a href="/#quote">견적받기</a></li>
             <li><a href="/reservation">예약 현황</a></li>
             <li><a href="/apply">신청방법</a></li>
+            <li><a href="/notice">공지사항</a></li>
           </ul>
         </div>
         <div class="footer-col">
           <h4>고객 지원</h4>
           <ul>
-            <li><a href="/notice">공지사항</a></li>
             <li><a href="/contact">문의하기</a></li>
             <li><a href="/terms">이용약관</a></li>
             <li><a href="/privacy">개인정보 처리방침</a></li>
           </ul>
         </div>
       </div>
+      <div class="footer-guide" id="guide" hidden>
+        <h4>이용 안내</h4>
+        <dl id="rules"></dl>
+      </div>
       <p id="biz" hidden></p>
       <div class="footer-bottom">
         <span>© 악녀페이. All rights reserved.</span>
-        <div class="footer-links"><a href="/terms">이용약관</a><a href="/privacy">개인정보 처리방침</a></div>
+        <div class="footer-links">
+          <a href="/terms">이용약관</a>
+          <a href="/privacy">개인정보 처리방침</a>
+        </div>
       </div>
     </div>
   </footer>

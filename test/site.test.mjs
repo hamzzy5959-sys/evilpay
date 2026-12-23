@@ -169,3 +169,20 @@ test("신청서: 신청 월을 희망 일시의 달로 고치면 이미 쓴 상�
   assert.equal(move({ culture: "0", happy: "0", nexon: "0" }, "2027-03-31").month, "2027년 3월"); assert.equal(f.month, "2027-01"); });
 test("신청서 확인 항목은 관리자에서 바꾼다", async () => { const { call } = setup();
   assert.equal((await call("PUT", "/api/admin/settings", { agree_text: "가\n나" })).s, 200); assert.equal((await call("GET", "/api/site")).j.settings.agree_text, "가\n나"); });
+
+test("모든 손님 페이지 헤더·푸터가 메인과 같다", async () => { const { call } = setup();
+  const norm = (x) => x.replace(/\s*aria-current="page"/g, "").replace(/\s+/g, " ").trim();
+  const part = (html, tag) => html.match(new RegExp(`<${tag}[\\s\\S]*?</${tag}>`))[0];
+  const main = (await call("GET", "/")).t, mh = norm(part(main, "header")), mf = norm(part(main, "footer"));
+  const cur = { "/notice": "/notice", "/reservation": "/reservation", "/contact": "/contact", "/apply": "/apply", "/mvp": "/mvp", "/pricing": "/pricing", "/qna": "/qna" };
+  for (const p of ["/notice", "/apply", "/mvp", "/pricing", "/qna", "/reservation", "/contact", "/privacy", "/terms"]) {
+    const r = await call("GET", p); assert.equal(r.s, 200, p);
+    const h = part(r.t, "header"), f = part(r.t, "footer");
+    assert.equal(norm(h), mh, p + " 헤더");
+    assert.equal(norm(f), mf, p + " 푸터");
+    assert.ok(r.t.includes('href="/css/home.css"') && !r.t.includes("header-brand-row"), p);
+    assert.ok(h.includes(`<a href="${cur[p] ?? "/none"}" aria-current="page">`) === !!cur[p], p + " 현재 메뉴");
+    assert.ok(h.includes(`<a href="/apply"`) && h.includes(`<a href="/mvp"`) && h.includes(`<a href="/pricing"`) && h.includes(`<a href="/qna"`), p + " 드롭다운 4개");
+    assert.ok(f.includes('id="guide"') && f.includes('<dl id="rules">'), p + " 이용 안내 푸터");
+  }
+});

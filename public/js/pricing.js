@@ -13,7 +13,7 @@ try {
     : "상품권은 현재 사용할 수 없습니다. (월 한도 0원)";
   const s = site.settings;
   $("#hours").textContent = s.hours_text || "12:00 ~ 익일 06:00";
-  $("#rules").replaceChildren(...[["작업 진행 시간", s.hours_text], ["상담 및 문의", s.contact_text], ["입금", s.pay_text], ["미입금 주문", s.unpaid_text], ["꼭 확인하세요", s.risk_text]]
+  $("#pricingRules").replaceChildren(...[["작업 진행 시간", s.hours_text], ["상담 및 문의", s.contact_text], ["입금", s.pay_text], ["미입금 주문", s.unpaid_text], ["꼭 확인하세요", s.risk_text]]
     .filter(([, v]) => v).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]));
   frame(s);
 } catch (e) { rows.replaceChildren(el("tr", {}, el("td", { colspan: 6, textContent: e.message || "요금 정보를 불러오지 못했습니다." }))); }
