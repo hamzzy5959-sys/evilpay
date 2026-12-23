@@ -54,6 +54,13 @@ Node 22 이상이면 설치할 패키지 없이 `node dev.mjs` → http://localh
 6. 서버 설정 > 연동에서 직원 역할에 `/예약`, `/미입금` 사용을 허용한다(기본은 서버 관리자만 보임).
 7. `cron` 폴더에서 `wrangler secret put UNPAID_WEBHOOK_URL`(미입금 알림 채널 웹훅) 후 `wrangler deploy`. 운영 DB로 바꾸면 `cron/wrangler.toml`의 D1 ID도 바꾼다.
 
+## 카카오톡 챗봇 접수 (`POST /api/kakao-skill`)
+비밀값 `KAKAO_SKILL_KEY`(요청 헤더 `x-skill-key`와 같은 값), `KAKAO_USER_SALT`가 없으면 전부 401. 챗봇 블록의 파라미터 이름은 아래와 같게 만든다.
+- `name` 예약자명, `tier` 등급명, `amount` 총 충전 금액(`100만`), `date`, `time`
+- `pay` 결제 방법: `상품권` / `상품권+현금` / `현금`(`일반`도 현금). 다른 값이면 접수하지 않고 다시 묻는다.
+- `voucher` 상품권으로 낼 금액(`30만`). 나머지는 현금으로 계산한다. `pay`가 `현금`이면 생략할 수 있고, `상품권`이면 꼭 필요하다.
+- 금액 계산은 메인 견적 설문과 같은 `split`을 쓴다. 새 접수는 관리자 채널에 카드 1건으로 알린다.
+
 ## 알려진 동작
 - 공개 API(`/api/site`, `/api/notices`, `/api/status`)는 엣지 캐시 30초 → 변경 반영까지 최대 약 1분.
 - D1의 `meta.changes`는 `audit_log` 트리거 행까지 세므로 `orders.js`의 변경 확인은 `> 0`으로 판정한다.

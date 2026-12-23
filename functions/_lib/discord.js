@@ -1,7 +1,7 @@
 // /api/discord : 서명 확인 → 권한 확인 → 명령어·버튼·자동완성
 import { settings } from "./http.js";
 import { cancel, change, confirm, create, find, match, similar, unpaid } from "./orders.js";
-import { newCode, parseAmount } from "./kakao.js";
+import { newCode, parseAmount, parseVoucher } from "./kakao.js";
 import { loadPricing } from "./pricing-store.js";
 import { rooms } from "./public.js";
 import { kst, label, parseDate, toSchedule } from "../../public/js/rules.js";
@@ -41,7 +41,6 @@ async function price(db, { tier, amount, voucher }) {
   if (voucher > (cap ?? 0)) return { error: `상품권은 ${won(cap ?? 0)}까지 쓸 수 있습니다.` };
   return { quoted: Math.round(voucher * t.voucher_per_10k / 1e4) + Math.round((amount - voucher) * t.cash_per_10k / 1e4), payType: voucher ? "voucher" : "normal" };
 }
-const parseVoucher = (v) => /^\s*0\s*(만|원|만원)?\s*$/.test(String(v)) ? 0 : parseAmount(v);   // 틀리면 null
 
 async function done(db, action, code, actor, view) {
   const ok = action === "confirm" ? await confirm(db, code, actor) : await cancel(db, code, actor) ? "canceled" : "stale";

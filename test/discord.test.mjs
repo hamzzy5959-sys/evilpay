@@ -73,3 +73,8 @@ test("손님 화면·공개 API에 디스코드가 없고, 잘못된 ID는 저�
 test("명령어 정의: 필수 항목이 선택 항목보다 앞, 기본은 서버 관리자만", () => {
   for (const c of commands) assert.equal(c.default_member_permissions, "0");
   for (const s of commands[0].options) { const r = s.options.map((o) => !!o.required); assert.deepEqual(r, [...r].sort((a, b) => b - a), s.name); } });
+test("예약 알림: 챗봇 접수는 관리자 채널에 카드 1건, 같은 신청을 다시 보내도 늘지 않는다", async (t) => { const k = await setup(t); Object.assign(k.env, { KAKAO_SKILL_KEY: "k", KAKAO_USER_SALT: "s" });
+  const body = JSON.stringify({ action: { params: { name: "악녀", tier: "블랙", amount: "100만", pay: "상품권", voucher: "30만", date: D, time: "20:00" } }, userRequest: { user: { id: "u" } } });
+  for (let i = 0; i < 2; i++) await handle(new Request(`${O}/api/kakao-skill`, { method: "POST", headers: { "x-skill-key": "k" }, body }), k.env);
+  await new Promise((r) => setTimeout(r, 20)); assert.equal(k.rows().length, 1); assert.equal(k.calls.length, 1);
+  assert.match(k.calls[0][1].content, /챗봇 새 예약[^]*281,000원/); });

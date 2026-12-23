@@ -116,9 +116,27 @@ test("Access JWT: 정상만 통과, 위조·만료·다른 앱 거부", async ()
     const s = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k.privateKey, new TextEncoder().encode(p))); if (bad) s[5] ^= 1;
     return accessEmail(new Request("https://x.example", { headers: { "cf-access-jwt-assertion": `${p}.${enc(s)}` } }), env, { fetcher: async () => Response.json({ keys: [jwk] }) }); };
   assert.equal(await run(), "a@b.c"); assert.equal(await run({}, true), null); assert.equal(await run({ exp: 1 }), null); assert.equal(await run({ aud: ["other"] }), null); assert.equal(await run({ iss: "https://x" }), null); });
-test("챗봇 접수 주소: 키 없으면 401, 접수하면 입금확인중, 60만 초과분은 현금 단가", async () => { const { call, env } = setup();
-  assert.equal((await call("POST", "/api/kakao-skill", {})).s, 401); Object.assign(env, { KAKAO_SKILL_KEY: "k", KAKAO_USER_SALT: "s" });
-  const send = (amount, time = "20:00", uid = "u") => call("POST", "/api/kakao-skill", { action: { params: { name: "악녀", tier: "다이아", pay: "상품권", amount, date: D, time } }, userRequest: { user: { id: uid } } }, { "x-skill-key": "k" });
-  assert.match((await send("30만")).t, /78,000원/); assert.equal((await call("GET", "/api/admin/all")).j.unpaid[0].name, "악**");
-  assert.match((await send("150만", "21:00", "u2")).t, /417,000원/);
-  assert.match((await send("61만", "22:00", "u3")).t, /158,900원/); });
+const kakao = () => { const { call, env } = setup(); Object.assign(env, { KAKAO_SKILL_KEY: "k", KAKAO_USER_SALT: "s" });
+  const send = (params, uid = "u") => call("POST", "/api/kakao-skill", { action: { params: { name: "악녀", tier: "블랙", amount: "100만", date: D, time: "20:00", ...params } }, userRequest: { user: { id: uid } } }, { "x-skill-key": "k" });
+  return { call, env, send, unpaid: async () => (await call("GET", "/api/admin/all")).j.unpaid }; };
+test("챗봇 접수: 키 없으면 401, 상품권+현금 견적이 사이트와 같다", async () => { const { call, send, unpaid } = kakao();
+  assert.equal((await call("POST", "/api/kakao-skill", {})).s, 401);
+  const site = splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "30", cash: "70" }).total; assert.equal(site, 281000);
+  const r = await send({ pay: "상품권", voucher: "30만" }); assert.match(r.t, /281,000원/); assert.match(r.t, /상품권 300,000원 \+ 현금 700,000원/);
+  const [o] = await unpaid(); assert.equal(o.name, "악**"); assert.equal(o.quoted_price, site);
+  assert.match((await send({ voucher: '{"amount":600000,"unit":"원"}', time: "21:00" }, "u2")).t, /272,000원/);   // 결제 방법 없이 상품권 금액만
+  assert.match((await send({ tier: "다이아", amount: "30만", pay: "상품권", voucher: "30만", time: "22:00" }, "u3")).t, /78,000원/); });
+test("챗봇 접수: 현금·일반은 전액 현금 단가", async () => { const { call, send } = kakao();
+  assert.match((await send({ pay: "현금" })).t, /290,000원/); assert.match((await send({ pay: "일반", voucher: "0", time: "21:00" }, "u2")).t, /290,000원/);
+  assert.match((await send({ voucher: "0원", time: "22:00" }, "u3")).t, /290,000원/);
+  assert.ok((await call("GET", "/api/admin/all")).j.orders.every((o) => o.pay_type === "normal")); });
+test("챗봇 접수: 결제값을 모르거나 금액이 안 맞으면 저장하지 않고 다시 묻는다", async () => { const { send, unpaid, call } = kakao();
+  for (const [p, re] of [[{ pay: "카드" }, /상품권 또는 현금/], [{ pay: "constructor" }, /상품권 또는 현금/], [{}, /상품권으로 낼 금액/], [{ pay: "상품권" }, /상품권으로 낼 금액/], [{ pay: "상품권", voucher: "0" }, /상품권으로 낼 금액/],
+    [{ pay: "상품권", voucher: "5천" }, /만원 단위/], [{ pay: "상품권", voucher: "61만" }, /최대 60만 원/], [{ pay: "상품권", voucher: "40만", amount: "30만" }, /총 충전 금액보다/], [{ pay: "현금", voucher: "30만" }, /다시 골라/], [{ pay: "현금", tier: "없음" }, /등급을 다시/]]) {
+    const { t } = await send(p); assert.match(t, re, JSON.stringify(p)); assert.ok(!/접수번호|입금할/.test(t)); }
+  assert.equal((await unpaid()).length, 0);
+  await call("PUT", "/api/admin/pricing", { ...PRICING, cap: 0 }); assert.match((await send({ pay: "상품권", voucher: "10만" })).t, /사용할 수 없습니다/); assert.equal((await unpaid()).length, 0); });
+test("챗봇 접수: 같은 신청은 1건, 상품권 금액만 달라도 상담원 안내", async () => { const { send, unpaid } = kakao();
+  const a = await send({ pay: "상품권", voucher: "30만" }), code = a.t.match(/EP-\d{4}-\w{4}/)[0];
+  assert.ok((await send({ pay: "상품권", voucher: "30만" })).t.includes(`접수번호 ${code}`)); assert.match((await send({ pay: "상품권", voucher: "50만" })).t, /상담원에게 문의/);
+  const rows = await unpaid(); assert.equal(rows.length, 1); assert.equal(rows[0].quoted_price, 281000); });
