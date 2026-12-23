@@ -36,7 +36,23 @@ Node 22 이상이면 설치할 패키지 없이 `node dev.mjs` → http://localh
 1. `wrangler.toml`의 `[vars] TEST_ADMIN_OPEN`을 **넣지 않는다**. (넣지 않으면 `/api/admin/*`는 Access JWT가 없으면 전부 403)
 2. Cloudflare Access 앱을 만들어 `/admin`, `/api/admin/*`를 허용 이메일(1회용 코드)로 보호한다. `{프로젝트}.pages.dev`와 운영 도메인은 Access 설정을 각각 따로 만들어야 한다.
 3. Pages 환경 변수에 `ACCESS_TEAM_DOMAIN`(예: `팀이름.cloudflareaccess.com`), `ACCESS_AUD`를 넣고 재배포한다. (`functions/_lib/access.js`가 서명·aud·iss·만료를 직접 검증)
-4. `schema.sql`의 시드 대신 실제 값(단가·한도·문구·카톡/디스코드 주소)을 `/admin`에서 입력한다.
+4. `schema.sql`의 시드 대신 실제 값(단가·한도·문구·카톡 주소)을 `/admin`에서 입력한다.
+
+## 디스코드 (직원 전용)
+손님 문의 창구는 카카오톡뿐이다. 디스코드는 예약·미입금 알림과, 카톡으로 받은 문의를 직원이 등록·관리하는 데만 쓴다.
+- `/예약 접수`(입금 전 등록) · `확정` · `변경` · `취소`, `/미입금`. 등록 즉시 현황판과 같은 DB에 저장된다(공개 화면은 캐시 때문에 최대 약 1분).
+- 견적은 `상품권`에 상품권으로 낼 금액을 넣으면 나머지를 현금으로 계산한다. 전액 현금이면 0. 나눈 금액 자체는 저장하지 않으므로 금액·등급을 바꿀 때 다시 입력한다.
+- 알림: `/admin`·챗봇으로 들어온 새 예약은 관리자 채널에 카드 1건, 입금 기한이 지난 예약은 `cron`이 10분마다 확인해 건당 1회(오전 6~12시는 보류).
+- 서버·채널·역할 ID가 모두 맞는 사람만 쓸 수 있다. 하나라도 비어 있으면 전부 거부한다.
+
+설정 순서
+1. 디스코드 앱과 봇을 만들어 서버에 초대하고, 비공개 관리자 채널에 봇의 메시지 보내기 권한을 준다.
+2. Pages 비밀값 `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`을 넣고 재배포한다.
+3. `/admin` > 문구·연결에 서버 ID, 관리자 채널 ID, 직원 역할 ID를 저장한다.
+4. 디스코드 앱의 Interactions Endpoint URL에 `https://도메인/api/discord`를 등록한다.
+5. `DISCORD_APP_ID`, `DISCORD_GUILD_ID`, `DISCORD_BOT_TOKEN` 환경변수로 `node scripts/register-commands.mjs`를 1회 실행한다.
+6. 서버 설정 > 연동에서 직원 역할에 `/예약`, `/미입금` 사용을 허용한다(기본은 서버 관리자만 보임).
+7. `cron` 폴더에서 `wrangler secret put UNPAID_WEBHOOK_URL`(미입금 알림 채널 웹훅) 후 `wrangler deploy`. 운영 DB로 바꾸면 `cron/wrangler.toml`의 D1 ID도 바꾼다.
 
 ## 알려진 동작
 - 공개 API(`/api/site`, `/api/notices`, `/api/status`)는 엣지 캐시 30초 → 변경 반영까지 최대 약 1분.
