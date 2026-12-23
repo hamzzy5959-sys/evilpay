@@ -1018,6 +1018,11 @@ dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color
   .rules dd { padding: 4px 16px 14px; }
 }
 
+/* 초소형 화면(폭 360px 미만): 예약 시간 버튼을 2칸으로 줄여 오른쪽 넘침을 막는다 */
+@media (max-width: 359px) {
+  .inv { grid-template-columns: repeat(2, 1fr); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
