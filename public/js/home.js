@@ -184,6 +184,7 @@ initHeroScroll();
 
 try {
   await loadSite();
+  if (location.hash === "#quote") $("#openSurvey").click(); // 다른 화면의 '견적받기'로 온 경우
   popups(site.popups);
   try {
     const q = JSON.parse(sessionStorage.quote ?? "null");

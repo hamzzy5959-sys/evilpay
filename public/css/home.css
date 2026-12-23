@@ -83,6 +83,8 @@ header.top.landing-header nav a {
   white-space: nowrap;
   transition: color 0.16s ease;
 }
+header.top.landing-header nav .drop-btn { color: rgba(235, 226, 238, 0.62); padding: 10px 2px; letter-spacing: -0.01em; }
+header.top.landing-header nav .drop-btn:hover, header.top.landing-header nav .drop-btn[aria-expanded="true"] { color: #ffffff; }
 header.top.landing-header nav a:hover { color: #ffffff; }
 header.top.landing-header nav a[aria-current="page"] {
   color: #ffffff;
@@ -443,7 +445,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
 @media (max-width: 1023px) and (min-width: 768px) {
   .lh-inner { padding-inline: 28px; }
   header.top.landing-header nav { gap: 24px; }
-  header.top.landing-header nav a { font-size: 14px; }
+  header.top.landing-header nav a, header.top.landing-header nav .drop-btn { font-size: 14px; }
   .hero-copy { left: 6%; }
   .hero-visual { height: 94%; }
   .hero-title { font-size: clamp(40px, 5.4vw, 54px); }
@@ -521,6 +523,8 @@ header.top.landing-header nav a[aria-current="page"]::after {
     font-size: 13.5px;
     padding: 13px 0 11px;
   }
+  header.top.landing-header nav .drop { flex: 1.25 1 0; text-align: center; }
+  header.top.landing-header nav .drop-btn { font-size: 13.5px; padding: 13px 0 11px; }
   header.top.landing-header nav a[aria-current="page"]::after { bottom: 2px; }
 
   /* 히어로: 인앱 브라우저처럼 세로가 짧은 화면에서도 비주얼(.hero-visual)과

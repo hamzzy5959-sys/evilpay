@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/css/site.css">
+  <title>신청방법 | 악녀페이</title>
+</head>
+<body>
+  <header class="top">
+    <div class="header-brand-row"><div class="wrap"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">A</span><span>악녀페이</span></a></div></div>
+    <div class="header-nav-row"><div class="wrap"><nav aria-label="메뉴"><a href="/">메인</a><a href="/reservation">예약 현황</a><a href="/notice">공지사항</a><div class="drop"><button type="button" class="drop-btn on" aria-expanded="false" aria-controls="applyMenu">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply" aria-current="page">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna">QnA</a></div></div><a href="/contact">문의</a></nav></div></div>
+  </header>
+
+  <main class="wrap page-main" id="apply">
+    <nav class="subnav" aria-label="신청방법 메뉴"><a href="/apply" aria-current="page">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna">QnA</a></nav>
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>이용 절차</p>
+    <h1 style="margin-top:14px">신청방법</h1>
+    <p class="lead">견적 확인부터 진행까지 네 단계입니다.</p>
+    <ol class="steps" aria-label="이용 절차">
+      <li><b>견적 확인</b><p>메인의 신청하기에서 등급과 충전 금액을 넣고 예상 금액을 확인합니다.</p></li>
+      <li><b>날짜·시간 선택</b><p>예약 현황 캘린더에서 날짜를 고르고 예약 가능한 시간을 누릅니다.</p></li>
+      <li><b>카카오톡 문의</b><p>자동으로 복사된 문구를 카카오톡 상담창에 붙여 넣습니다.</p></li>
+      <li><b>입금 후 진행</b><p>입금이 확인되면 예약이 확정되고, 예약한 시간에 진행합니다.</p></li>
+    </ol>
+    <div class="btns" style="margin-top:28px"><a class="btn big" href="/#quote">견적받기 →</a><a class="btn big alt" href="/reservation">예약 가능한 시간 보기</a></div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">A</span><span>악녀페이</span></a>
+          <p>공개 단가와 실시간 예약 현황으로 신뢰할 수 있는 메소작 견적·예약 서비스를 제공합니다.</p>
+        </div>
+        <div class="footer-col">
+          <h4>메뉴</h4>
+          <ul>
+            <li><a href="/">메인</a></li>
+            <li><a href="/#quote">견적받기</a></li>
+            <li><a href="/reservation">예약 현황</a></li>
+            <li><a href="/apply">신청방법</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>고객 지원</h4>
+          <ul>
+            <li><a href="/notice">공지사항</a></li>
+            <li><a href="/contact">문의하기</a></li>
+            <li><a href="/terms">이용약관</a></li>
+            <li><a href="/privacy">개인정보 처리방침</a></li>
+          </ul>
+        </div>
+      </div>
+      <p id="biz" hidden></p>
+      <div class="footer-bottom">
+        <span>© 악녀페이. All rights reserved.</span>
+        <div class="footer-links"><a href="/terms">이용약관</a><a href="/privacy">개인정보 처리방침</a></div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div id="pops"></div>
+  <script type="module" src="/js/guide.js"></script>
+</body>
+</html>

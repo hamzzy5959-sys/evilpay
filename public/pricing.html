@@ -6,18 +6,19 @@
   <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/css/site.css">
-  <title>요금 안내 | 악녀페이</title>
+  <title>이용 요금 | 악녀페이</title>
 </head>
 <body>
   <header class="top">
     <div class="header-brand-row"><div class="wrap"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">A</span><span>악녀페이</span></a></div></div>
-    <div class="header-nav-row"><div class="wrap"><nav aria-label="메뉴"><a href="/">메인</a><a href="/reservation">예약 현황</a><a href="/notice">공지사항</a><a href="/pricing" aria-current="page">요금 안내</a><a href="/contact">문의</a></nav></div></div>
+    <div class="header-nav-row"><div class="wrap"><nav aria-label="메뉴"><a href="/">메인</a><a href="/reservation">예약 현황</a><a href="/notice">공지사항</a><div class="drop"><button type="button" class="drop-btn on" aria-expanded="false" aria-controls="applyMenu">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing" aria-current="page">이용 요금</a><a href="/qna">QnA</a></div></div><a href="/contact">문의</a></nav></div></div>
   </header>
 
   <main class="wrap page-main" id="pricing">
+    <nav class="subnav" aria-label="신청방법 메뉴"><a href="/apply">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing" aria-current="page">이용 요금</a><a href="/qna">QnA</a></nav>
     <p class="eyebrow"><span class="dot" aria-hidden="true"></span>공개 단가표</p>
-    <h1 style="margin-top:14px">요금 안내</h1>
-    <p class="lead">등급별 필요 충전 금액과 1만원당 단가입니다. 단가·한도는 /admin에서 바꾸면 이 화면에 바로 반영됩니다.</p>
+    <h1 style="margin-top:14px">이용 요금</h1>
+    <p class="lead">등급별 필요 충전 금액과 1만원당 단가입니다.</p>
 
     <section>
       <h2>등급별 요금</h2>
@@ -65,8 +66,8 @@
           <ul>
             <li><a href="/">메인</a></li>
             <li><a href="/#quote">견적받기</a></li>
-            <li><a href="/#status">실시간 예약 현황</a></li>
-            <li><a href="/pricing">요금 안내</a></li>
+            <li><a href="/reservation">예약 현황</a></li>
+            <li><a href="/apply">신청방법</a></li>
           </ul>
         </div>
         <div class="footer-col">
