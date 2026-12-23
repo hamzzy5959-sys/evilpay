@@ -1,6 +1,6 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { makeEnv, handle } from "../dev.mjs";
-import { estimate, quote, split, adminInt } from "../public/js/quote.js";
+import { estimate, quote, split, splitForm, quoteLines, adminInt } from "../public/js/quote.js";
 import { lastDate, kst } from "../public/js/rules.js";
 import { accessEmail } from "../functions/_lib/access.js";
 const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
@@ -39,6 +39,12 @@ test("견적 설문: 등급 단가 × (상품권 + 현금), 한도·합계 불�
   assert.match(S("블랙", 100, 61, 39).error, /최대 60만 원/); assert.match(S("블랙", 100, 60, 30).error, /10만 원 부족/); assert.match(S("블랙", 100, 60, 50).error, /10만 원 많/);
   assert.equal(S("블랙", 50, 60, 0).field, "voucher"); assert.equal(S("블랙", 0, 0, 0).field, "total"); assert.equal(S("블랙", NaN, 0, 0).field, "total"); assert.equal(S("블랙", 100, 60, -60).field, "cash");
   assert.match(S("블랙", 100, 10, 90, 0).error, /사용할 수 없습니다/); assert.ok(S("없음", 100, 60, 40).error); assert.equal(split(list, null, { tier: "블랙", total: 1e6, voucher: 0, cash: 1e6 }).error, "문의");
+});
+test("견적 문구: 메인과 예약 현황이 저장된 입력값으로 같은 금액을 낸다", () => {
+  const F = (f) => splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "60", cash: "40", ...f });
+  assert.deepEqual(quoteLines(F()), ["목표 등급: 블랙", "총 충전 금액: 100만 원", "상품권 사용: 60만 원", "현금 사용: 40만 원", "예상 금액: 272,000원"]);
+  assert.equal(F({ voucher: "", cash: "100" }).total, 290000); assert.equal(F({ total: "1.5" }).field, "total");
+  assert.ok(splitForm(TIERS, 600000, { mode: "tier", tier: "블랙", pay: "voucher" }).error);   // 예전 형식으로 저장된 값은 쓰지 않는다
 });
 test("+3개월 말일", () => { assert.equal(lastDate(Date.parse("2026-12-23T03:00Z")), "2027-03-31"); assert.equal(lastDate(Date.parse("2027-01-05T03:00Z")), "2027-04-30"); });
 test("/api/pricing 공개값과 /api/admin/pricing 저장·검증", async () => { const { call } = setup();

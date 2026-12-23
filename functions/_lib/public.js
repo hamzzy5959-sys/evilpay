@@ -2,9 +2,9 @@ import { kst, lastDate, mask } from "../../public/js/rules.js";
 import { RELEASED } from "./orders.js";
 import { loadPricing } from "./pricing-store.js";
 
-// 손님에게 내보내도 되는 설정만 적는다. 디스코드 ID·한도 등은 pricing/여기에 따로 담는다
+// 손님에게 내보내도 되는 설정만 적는다. 디스코드는 직원 전용이라 어떤 값도 내보내지 않는다
 export const PUBLIC_KEYS = ["hours_text", "contact_text", "pay_text", "unpaid_text",
-  "kakao_url", "discord_url", "service_text", "risk_text", "biz_text", "terms_text", "privacy_text"];
+  "kakao_url", "service_text", "risk_text", "biz_text", "terms_text", "privacy_text"];
 const rows = async (stmt) => (await stmt.all()).results;
 
 export async function site(db) {
@@ -20,6 +20,13 @@ export async function site(db) {
 
 export const nextDay = (d) => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
 export function businessDate(now = Date.now()) { return kst(now - 6 * 3600e3).slice(0, 10); } // 새벽 6시 전은 전날 영업분
+
+// 달력 날짜 하나의 시간대별 잔여 (디스코드 시간 자동완성)
+export const rooms = async (db, date) => (await rows(db.prepare(`SELECT t.hour, COALESCE(v.capacity,t.capacity) AS capacity,
+    (SELECT COUNT(*) FROM orders o WHERE o.slot_date=?1 AND CAST(substr(o.reserve_time,1,2) AS INTEGER)=t.hour
+      AND o.status<>'canceled' AND NOT ${RELEASED("o")}) AS used
+  FROM time_slots t LEFT JOIN slot_overrides v ON v.date=?1 AND v.hour=t.hour ORDER BY t.hour`).bind(date)))
+  .map((r) => ({ ...r, left: Math.max(0, r.capacity - r.used) }));
 
 // 영업일 하루(당일 12시 ~ 다음 날 5시 칸). 금액·접수번호·원래 이름은 내보내지 않는다
 export async function status(db, date, now = Date.now()) {

@@ -22,7 +22,7 @@ export function makeEnv(extra = {}, { seed = false } = {}) {
 }
 
 export async function handle(request, env) {
-  const path = new URL(request.url).pathname, ctx = { request, env, data: {}, params: {}, waitUntil: () => {} };
+  const path = new URL(request.url).pathname, ctx = { request, env, data: {}, params: {}, waitUntil: (p) => { env.WAITS?.push(p); } };
   const call = async (file) => { const m = await import(new URL(file, root)); const f = m.onRequest ?? m[`onRequest${request.method[0]}${request.method.slice(1).toLowerCase()}`]; return f ? f(ctx) : new Response(null, { status: 405 }); };
   if (path.startsWith("/api/admin/")) {
     const sub = path.slice(11); ctx.params.path = sub.split("/");
@@ -30,7 +30,7 @@ export async function handle(request, env) {
     return call("functions/api/admin/_middleware.js");
   }
   if (path.startsWith("/img/")) { ctx.params.key = path.slice(5); return call("functions/img/[key].js"); }
-  if (["/api/site", "/api/status", "/api/notices", "/api/kakao-skill", "/api/pricing"].includes(path)) return call(`functions${path}.js`);
+  if (["/api/site", "/api/status", "/api/notices", "/api/kakao-skill", "/api/discord", "/api/pricing"].includes(path)) return call(`functions${path}.js`);
   const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : `${path.slice(1)}.html`;
   if (file.includes("..")) return new Response(null, { status: 404 });
   const type = { html: "text/html", css: "text/css", js: "text/javascript", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[file.split(".").pop()];
