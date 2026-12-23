@@ -8,10 +8,12 @@ export function toast(text) { const t = $("#toast"); t.textContent = text; t.hid
 
 // 문구를 복사한 뒤 상담창을 연다. 주소가 아직 없으면 복사만 한다
 export async function ask(text, url, name) {
-  const win = url ? window.open(url, "_blank") : null;            // 먼저 열어야 팝업 차단에 걸리지 않는다
+  let copied = true, writing; try { writing = navigator.clipboard.writeText(text); } catch { copied = false; }  // 새 창이 열리면 포커스를 잃으므로 복사를 먼저 시작한다
+  const win = url ? window.open(url, "_blank") : null;            // 기다리지 않고 바로 열어야 팝업 차단에 걸리지 않는다
   if (win) win.opener = null;
-  let copied = true; try { await navigator.clipboard.writeText(text); } catch { copied = false; }
+  try { await writing; } catch { copied = false; }
   toast(copied ? (url ? `문의 문구를 복사했어요. ${name}에 붙여 넣으세요.` : "문의 문구를 복사했어요.") : "복사하지 못했어요. 견적을 직접 적어 문의해 주세요.");
+  return copied;
 }
 // 손님 문의 창구는 카카오톡 하나만 쓴다(#80)
 export const channels = (s) => [["kakao_url", "카카오톡"]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));

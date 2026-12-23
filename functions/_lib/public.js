@@ -4,7 +4,7 @@ import { loadPricing } from "./pricing-store.js";
 
 // 손님에게 내보내도 되는 설정만 적는다. 디스코드는 직원 전용이라 어떤 값도 내보내지 않는다
 export const PUBLIC_KEYS = ["hours_text", "contact_text", "pay_text", "unpaid_text",
-  "kakao_url", "service_text", "risk_text", "biz_text", "terms_text", "privacy_text", "mvp_text", "qna_text"];
+  "kakao_url", "service_text", "risk_text", "biz_text", "terms_text", "privacy_text", "mvp_text", "qna_text", "agree_text"];
 const rows = async (stmt) => (await stmt.all()).results;
 
 export async function site(db) {

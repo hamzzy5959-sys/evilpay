@@ -1,17 +1,22 @@
 import { $, el, get, toast, ask, channels, frame } from "./common.js";
 import { label } from "./rules.js";
 import { splitForm, quoteLines } from "./quote.js";
+import { agreeItems, checkApply, applyText } from "./apply-form.js";
 
 let site, pricing, board, date = "", month = "", request = 0;
 
-function savedQuoteText() {
-  if (!pricing) return "";
+// 메인에서 쓴 신청서가 있으면 희망 일시를 넣은 신청서를, 견적만 있으면 견적을 붙인 문의 문구를 만든다
+function slotText(when) {
+  const plain = `${when} 예약 문의드립니다.`;
+  if (!pricing) return plain;
   try {
     const saved = JSON.parse(sessionStorage.quote ?? "null");
     const q = saved && splitForm(pricing.tiers, pricing.cap, saved);
-    return q && !q.error ? quoteLines(q).join("\n") : "";
+    if (!q || q.error) return plain;
+    const a = checkApply(JSON.parse(sessionStorage.apply ?? "null"), q, pricing.cap, agreeItems(site.settings.agree_text));
+    return a.error ? [plain, ...quoteLines(q)].join("\n") : applyText(q, a, when);
   } catch {
-    return "";
+    return plain;
   }
 }
 
@@ -49,8 +54,8 @@ function drawSlots() {
     type: "button",
     className: "cell open",
     onclick: () => {
-      const c = channels(site?.settings ?? {})[0], extra = savedQuoteText();
-      ask(`${label(s.date, s.time)} 예약 문의드립니다.${extra ? `\n${extra}` : ""}`, c?.url, c?.name);
+      const c = channels(site?.settings ?? {})[0];
+      ask(slotText(label(s.date, s.time)), c?.url, c?.name);
     }
   }, el("b", { textContent: s.time }), el("span", { textContent: s.date === date ? "예약 가능" : `새벽 ${+s.date.slice(5, 7)}/${+s.date.slice(8)}` })))
     : [el("p", { className: "empty", textContent: "이 날짜에는 예약 가능한 시간이 없습니다. 다른 날짜를 골라 주세요." })]));

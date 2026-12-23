@@ -3,7 +3,7 @@
 젤리 코드(`evilpay-site-v1.zip`)를 바탕으로 `evilpay-quote-v5.3.md`·`evilpay-quote-v5.3-admin-api.md` 기준(단가 2,600/2,900, 한도 60만, 5등급 목표 금액)과 확정 메뉴 4종을 반영한 테스트 배포판입니다.
 
 ## 구성
-- `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, 견적 설문(목표 등급 → 총 충전 금액·상품권·현금, 만 원 단위 → 예상 금액), 신청방법 4단계(스크롤에 따라 나타남), 푸터에 이용 안내
+- `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, 견적 설문(목표 등급 → 총 충전 금액·상품권·현금, 만 원 단위 → 예상 금액 → 신청서 항목 → 신청서 복사), 신청방법 4단계(스크롤에 따라 나타남), 푸터에 이용 안내
 - `public/notice.html`(+`js/notice.js`): **공지사항** — 목록·상세 사진·팝업('오늘 그만 보기')
 - `public/reservation.html`(+`js/reservation.js`): **예약 현황** — 캘린더(이번 달 + 3개월 말일까지)에서 날짜를 고르면 예약 가능한 시간만 표시. 잔여 수·예약자는 API에서도 내보내지 않음
 - `public/apply.html`, `mvp.html`, `qna.html`(+`js/guide.js`): **신청방법** 드롭다운의 신청방법·MVP혜택·QnA. MVP혜택·QnA는 `/admin` 문구·연결에서 입력
@@ -12,6 +12,7 @@
 - `public/admin.html`(+`js/admin.js`): **/admin** — 예약, 미입금(전용 탭: 필터 없음·목록 복사·CSV·확정/취소), 단가·한도, 시간·정원, 공지·사진, 팝업, 문구·연결
 - `public/privacy.html`, `public/terms.html`: 하단 링크용(관리자 문구 입력)
 - `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `split`, `splitForm`, `quoteLines`, `adminInt`) — 화면·관리자·챗봇 공용
+- `public/js/apply-form.js`: 신청서 항목·검사·복사 문구. 이름·연락처·계정·신분증·바코드는 받지 않고 복사 문구에 빈칸으로만 넣는다. 확인 항목은 `/admin` 문구·연결의 `agree_text`(한 줄에 하나)
 - `public/js/rules.js`: 날짜·시간·이름 가림
 - `functions/api/pricing.js`: 공개 `GET /api/pricing` → `{ tiers, cap }`
 - `functions/api/admin/pricing.js`: `GET·PUT /api/admin/pricing` (5등급+한도 한 번에 저장, 하나라도 잘못되면 전부 거부)

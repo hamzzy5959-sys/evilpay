@@ -1,6 +1,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { makeEnv, handle } from "../dev.mjs";
 import { estimate, quote, split, splitForm, quoteLines, adminInt } from "../public/js/quote.js";
+import { months, agreeItems, checkApply, applyText } from "../public/js/apply-form.js";
 import { lastDate, kst } from "../public/js/rules.js";
 import { accessEmail } from "../functions/_lib/access.js";
 const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
@@ -144,3 +145,18 @@ test("신청방법 메뉴 4개 화면, MVP혜택·QnA 문구 저장", async () =
   for (const p of ["/apply", "/mvp", "/pricing", "/qna"]) { const r = await call("GET", p); assert.equal(r.s, 200); for (const h of ["/apply", "/mvp", "/pricing", "/qna"]) assert.ok(r.t.includes(`href="${h}"`)); }
   assert.equal((await call("PUT", "/api/admin/settings", { mvp_text: "혜택", qna_text: "질문\n답변" })).s, 200);
   const s = (await call("GET", "/api/site")).j.settings; assert.equal(s.mvp_text, "혜택"); assert.equal(s.qna_text, "질문\n답변"); });
+test("신청서: 빠진 항목·상품권 한도 검사, 개인정보는 빈칸으로만", () => { const now = Date.parse("2026-12-23T12:00:00+09:00"), items = agreeItems("가\n\n나");
+  assert.deepEqual(months(now).map(([v]) => v), ["2026-12", "2027-01", "2027-02"]);
+  const q = splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "50", cash: "50" });
+  const f = { month: "2027-01", server: "루나", login: "네이버 로그인", route: "검색", used: { culture: "5", happy: "", nexon: "5" }, agreed: ["가", "나"] };
+  const check = (x) => checkApply({ ...f, ...x }, q, 600000, items, now);
+  for (const [x, field] of [[{ month: "2026-11" }, "month"], [{ server: "" }, "server"], [{ login: "구글" }, "login"], [{ route: "" }, "route"], [{ used: { happy: "1.5" } }, "happy"], [{ used: { culture: "11" } }, "culture"], [{ agreed: ["가"] }, "agree1"]]) assert.equal(check(x).field, field);
+  assert.equal(checkApply(null, q, 600000, items, now).field, "month");
+  const t = applyText(q, check({}), "01/02(토) 20:00");
+  for (const s of ["희망 일시: 01/02(토) 20:00", "예상 금액: 275,000원", "신청 월: 2027년 1월", "컬처 5만 원, 넥슨카드 5만 원", "- 나", "바코드"]) assert.ok(t.includes(s), s);
+  for (const s of ["입금자명(카카오톡 프로필명)", "연락처", "계정 아이디", "계정 비밀번호", "ARS 본인확인(성함/생년월일/통신사/휴대폰번호)"]) assert.ok(t.includes(`\n${s}: \n`), s);
+  const small = applyText(splitForm(TIERS, 600000, { tier: "골드", total: "60", voucher: "0", cash: "60" }), check({ login: "애플 로그인", used: {} }));
+  assert.ok(!/바코드|ARS|희망 일시/.test(small)); assert.match(small, /이미 쓴 상품권: 없음/);
+  assert.ok(agreeItems().length); assert.deepEqual(agreeItems(""), []); });
+test("신청서 확인 항목은 관리자에서 바꾼다", async () => { const { call } = setup();
+  assert.equal((await call("PUT", "/api/admin/settings", { agree_text: "가\n나" })).s, 200); assert.equal((await call("GET", "/api/site")).j.settings.agree_text, "가\n나"); });

@@ -1,8 +1,9 @@
 import { $, el, won, get, toast, ask, channels, frame, popups } from "./common.js";
 import { splitForm, quoteLines } from "./quote.js";
+import { SERVERS, LOGINS, ROUTES, GIFTS, months, agreeItems, checkApply, applyText } from "./apply-form.js";
 
 let site, pricing, step = 1;
-const STEPS = 3, FIELDS = ["total", "voucher", "cash"];
+const STEPS = 5, RESULT = 3, FORM = 4, PICKS = ["month", "server", "login", "route"], FIELDS = ["total", "voucher", "cash"];
 const picked = (n) => $(`input[name=${n}]:checked`)?.value;
 const tiers = () => [...pricing.tiers].sort((a, b) => a.target_amount - b.target_amount);
 const man = (n) => `${(n / 1e4).toLocaleString("ko-KR")}만 원`;
@@ -61,8 +62,31 @@ function drawResult() {
   detail.append(...[row("상품권", q.voucher, q.voucherPrice), row("현금", q.cash, q.cashPrice)].filter(Boolean));
 }
 
+// 신청서(4단계): 개인정보가 아닌 항목만 읽는다
+const applyForm = () => ({ ...Object.fromEntries(PICKS.map((id) => [id, $(`#${id}`).value])),
+  used: Object.fromEntries(GIFTS.map(([id]) => [id, $(`#${id}`).value])),
+  agreed: [...document.querySelectorAll("#agree input:checked")].map((x) => x.value) });
+const applied = () => checkApply(applyForm(), calc(), pricing.cap, agreeItems(site.settings.agree_text));
+
+function drawApply(saved) {
+  const fill = (id, list) => $(`#${id}`).replaceChildren(el("option", { value: "", textContent: "선택" }),
+    ...list.map((x) => { const [value, textContent] = [].concat(x, x); return el("option", { value, textContent }); }));
+  fill("month", months()); fill("server", SERVERS); fill("login", LOGINS); fill("route", ROUTES);
+  $("#gifts").replaceChildren(...GIFTS.map(([id, name]) => el("label", {}, el("span", { textContent: name }),
+    el("input", { id, inputMode: "numeric", autocomplete: "off", maxLength: 5, placeholder: "0" }))));
+  $("#agree").replaceChildren(...agreeItems(site.settings.agree_text).map((text, i) => el("label", {},
+    el("input", { type: "checkbox", id: `agree${i}`, value: text, checked: !!saved?.agreed?.includes(text) }), el("span", { textContent: text }))));
+  PICKS.forEach((id) => { $(`#${id}`).value = saved?.[id] ?? ""; if ($(`#${id}`).selectedIndex < 0) $(`#${id}`).value = ""; });
+  GIFTS.forEach(([id]) => { $(`#${id}`).value = saved?.used?.[id] ?? ""; });
+}
+
+function applyError(a) {
+  $("#applyNote").textContent = a?.error ?? "";
+  [...PICKS, ...GIFTS.map(([id]) => id)].forEach((id) => $(`#${id}`).setAttribute("aria-invalid", a?.field === id));
+}
+
 function remember() {
-  try { sessionStorage.quote = JSON.stringify(form()); }
+  try { sessionStorage.quote = JSON.stringify(form()); if (site) sessionStorage.apply = JSON.stringify(applyForm()); }
   catch { /* 저장이 막힌 브라우저 */ }
 }
 
@@ -73,12 +97,14 @@ function renderStep(next) {
   $("#surveyBar").style.width = `${step / STEPS * 100}%`;
   $("#prevStep").hidden = step === 1;
   $("#nextStep").hidden = step === STEPS;
-  $("#nextStep").textContent = step === STEPS - 1 ? "예상 금액 보기 →" : "다음 →";
+  $("#nextStep").textContent = { 2: "예상 금액 보기 →", 3: "신청서 작성 →", 4: "신청서 만들기 →" }[step] ?? "다음 →";
   $("#resetStep").hidden = step !== STEPS;
   if (!pricing) return;
   if (step === 1) drawTotal();
   if (step === 2) drawSplit();
-  if (step === STEPS) drawResult();
+  if (step === RESULT) drawResult();
+  if (step === FORM) applyError();
+  if (step === STEPS) { $("#applyText").value = applyText(calc(), applied()); $("#sendNote").textContent = ""; }
 }
 
 function drawSite() {
@@ -95,13 +121,22 @@ function drawSite() {
     .filter(([, v]) => v).map(([k, v]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v }))));
   $("#guide").hidden = !$("#rules").children.length;
   const ch = channels(s);
-  $("#ask").replaceChildren(...(ch.length ? ch : [{ name: "", url: "" }]).map((c, i) => el("button", {
+  $("#ask").replaceChildren(...(ch.length ? ch : [{ name: "", url: "" }]).map((c) => el("button", {
     type: "button",
-    className: i ? "btn alt" : "btn",
+    className: "btn alt",
     style: "flex:1",
     textContent: c.name ? `이 견적으로 ${c.name} 문의` : "견적 문구 복사",
     onclick: () => ask(message(), c.url, c.name)
   })));
+  const [talk] = ch;
+  $("#send").replaceChildren(el("button", { type: "button", className: "btn", style: "flex:1", textContent: talk ? `복사하고 ${talk.name} 열기` : "신청서 복사",
+    onclick: async () => {
+      const copied = await ask($("#applyText").value, talk?.url, talk?.name);
+      $("#sendNote").classList.toggle("bad", !copied);
+      $("#sendNote").textContent = copied ? "신청서를 복사했습니다. 카카오톡에 붙여 넣고 빈칸을 채워 주세요." : "자동으로 복사하지 못했습니다. 위 신청서를 길게 눌러 직접 복사해 주세요.";
+      if (!copied) $("#applyText").select();
+    } }));
+  drawApply();
   frame(s);
   renderStep(step);
 }
@@ -129,11 +164,19 @@ function goNext() {
     $(`#${q.field}`)?.focus();
     return;
   }
+  if (step === RESULT && q.error) return;   // 단가가 준비되지 않으면 신청서를 만들지 않는다
+  if (step === FORM) {
+    const a = applied();
+    applyError(a);
+    if (a.error) return $(`#${a.field}`)?.focus();
+  }
   renderStep(step + 1);
+  modal.scrollTop = 0;
 }
 $("#nextStep").addEventListener("click", goNext);
 $("#resetStep").addEventListener("click", () => {
   FIELDS.forEach((id) => { $(`#${id}`).value = ""; });
+  drawApply();
   remember();
   renderStep(1);
 });
@@ -142,7 +185,8 @@ function changed(id) {
   if (!pricing) return;
   if (id === "total" || id === "voucher") fillCash();
   if (step === 1) drawTotal();
-  else drawSplit();
+  if (step === 2) drawSplit();
+  if (step === FORM) applyError();
   remember();
 }
 $("#calc").addEventListener("input", (e) => changed(e.target.id));
@@ -211,6 +255,7 @@ try {
   if (location.hash === "#quote") $("#openSurvey").click(); // 다른 화면의 '견적받기'로 온 경우
   popups(site.popups);
   try {
+    drawApply(JSON.parse(sessionStorage.apply ?? "null"));
     const q = JSON.parse(sessionStorage.quote ?? "null");
     if (q) {
       const t = [...document.querySelectorAll("input[name=tier]")].find((x) => x.value === q.tier);
