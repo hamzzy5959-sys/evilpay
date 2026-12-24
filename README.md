@@ -6,13 +6,14 @@
 - `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, 견적 설문(목표 등급 → 총 충전 금액·상품권·현금, 만 원 단위 → 예상 금액 → 신청서 항목 → 신청서 복사), 신청방법 4단계(스크롤에 따라 나타남)
 - `public/notice.html`(+`js/notice.js`): **공지사항** — 목록·상세 사진·팝업('오늘 그만 보기')
 - `public/reservation.html`(+`js/reservation.js`): **예약 현황** — 캘린더(이번 달 + 3개월 말일까지)에서 날짜를 고르면 예약 가능한 시간만 표시. 잔여 수·예약자는 API에서도 내보내지 않음
-- `public/apply.html`, `mvp.html`, `qna.html`(+`js/guide.js`): **신청방법** 드롭다운의 신청방법·MVP혜택·QnA. MVP혜택·QnA는 `/admin` 문구·연결에서 입력
+- `public/apply.html`, `mvp.html`, `qna.html`(+`js/guide.js`): **신청방법** 드롭다운의 신청방법·MVP혜택·QnA. MVP혜택·QnA는 `/admin` 문구·연결에서 입력(QnA는 질문별 추가·수정·삭제·순서 변경)
 - `public/pricing.html`(+`js/pricing.js`): 신청방법 드롭다운의 **이용 요금** — `/api/pricing` 값으로 등급별 표·한도·운영시간(12:00~익일 06:00) 표시
 - `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡 링크(비어 있으면 버튼 숨김), 이용 안내(운영시간·상담·입금·미입금·유의사항)
 - `public/admin.html`(+`js/admin.js`): **/admin** — 예약, 미입금(전용 탭: 목록 복사·CSV·입금 확인/취소, 입금 기한·기한 지난 자리 처리 설정), 단가·한도, 시간·정원(시간대별 일괄 변경, −/+, 특정 날짜), 공지·사진, 팝업, 문구·연결
 - `public/privacy.html`, `public/terms.html`: 하단 링크용(관리자 문구 입력)
 - `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `split`, `splitForm`, `quoteLines`, `adminInt`) — 화면·관리자·챗봇 공용
 - `public/js/apply-form.js`: 신청서 항목·검사·복사 문구. 이름·연락처·계정·신분증·바코드는 받지 않고 복사 문구에 빈칸으로만 넣는다. 예약현황에서 고른 날짜의 달이 신청 월과 다르면 신청 월과 이미 쓴 상품권을 다시 확인받은 뒤 복사한다. 확인 항목은 `/admin` 문구·연결의 `agree_text`(한 줄에 하나)
+- `public/js/content.js`: 메인 숫자 실적 4칸(`stats_json`)과 QnA(`qna_json`)의 기본값·검사. `PUT /api/admin/settings`로 저장하고 `/api/site`로 내보낸다. `qna_json`이 없으면 예전 `qna_text`, 그것도 없으면 안내 문구로 채운다. 빈 목록(`[]`)은 질문 없음
 - `public/js/rules.js`: 날짜·시간·이름 가림
 - `public/js/capacity.js`: 정원 편집 규칙(영업일 묶기·요약). `PUT /api/admin/overrides`는 `items: [{hour, capacity}]`로 여러 칸을 한 번에 받는다(`capacity: null` = 기본 정원)
 - `functions/api/pricing.js`: 공개 `GET /api/pricing` → `{ tiers, cap }`
@@ -66,5 +67,5 @@ Node 22 이상이면 설치할 패키지 없이 `node dev.mjs` → http://localh
 - 금액 계산은 메인 견적 설문과 같은 `split`을 쓴다. 새 접수는 관리자 채널에 카드 1건으로 알린다.
 
 ## 알려진 동작
-- 공개 API(`/api/site`, `/api/notices`, `/api/status`)는 엣지 캐시 30초 → 변경 반영까지 최대 약 1분.
+- 공개 API(`/api/site`, `/api/notices`, `/api/status`)는 엣지 캐시 30초 → 변경 반영까지 최대 약 1분. 문구·연결을 저장하면 관리자와 가까운 엣지의 `/api/site` 캐시는 바로 지운다.
 - D1의 `meta.changes`는 `audit_log` 트리거 행까지 세므로 `orders.js`의 변경 확인은 `> 0`으로 판정한다.

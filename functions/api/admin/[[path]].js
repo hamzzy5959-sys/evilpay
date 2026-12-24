@@ -1,9 +1,10 @@
-import { json, fail } from "../../_lib/http.js";
+import { json, fail, uncache } from "../../_lib/http.js";
 import { create, confirm, cancel, change, unpaid, csv } from "../../_lib/orders.js";
 import { sendCard } from "../../_lib/discord.js";
 import { newCode } from "../../_lib/kakao.js";
 import { PUBLIC_KEYS } from "../../_lib/public.js";
 import { toSchedule, kst } from "../../../public/js/rules.js";
+import { packContent } from "../../../public/js/content.js";
 import { quote, adminInt } from "../../_lib/quote.js";
 
 const all = async (s) => (await s.all()).results;
@@ -30,9 +31,14 @@ const routes = {
       notices: notices.map((n) => ({ ...n, images: images.filter((i) => i.notice_id === n.id).map((i) => i.r2_key) })) });
   },
   // 단가·목표 금액·월 한도 저장은 functions/api/admin/pricing.js (PUT /api/admin/pricing)
-  "PUT settings": async ({ db, body }) => {
+  "PUT settings": async ({ db, body, request }) => {
     const list = Object.entries(body ?? {});
-    for (const [k, v] of list) {
+    for (const row of list) {
+      const [k, v] = row;
+      if (["stats_json", "qna_json"].includes(k) && typeof v === "string") {   // 숫자 실적·QnA는 형식을 검사하고 정리한 값만 저장한다
+        const r = packContent(k, v); if (r.error) return fail(r.error);
+        row[1] = r.value; continue;
+      }
       if (!KEYS.includes(k) || typeof v !== "string" || v.length > 20000) return fail(`저장할 수 없는 항목입니다: ${k}`);
       if (k.endsWith("_url") && v && !/^https:\/\/[^\s]+$/.test(v)) return fail("카톡 주소는 https://로 시작해야 합니다.");
       if (IDS.includes(k) && v.trim() && !/^\d{17,20}$/.test(v.trim())) return fail("디스코드 ID는 17~20자리 숫자로 입력하세요.");
@@ -40,6 +46,7 @@ const routes = {
       if (k === "release_overdue" && !["0", "1"].includes(v)) return fail("자리 처리 값이 올바르지 않습니다.");
     }
     if (list.length) await db.batch(list.map(([k, v]) => db.prepare("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2").bind(k, v.trim())));
+    await uncache(request, "/api/site");
     return json({ ok: true });
   },
   "PUT slots": async ({ db, body }) => {

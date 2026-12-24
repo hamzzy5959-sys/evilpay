@@ -385,6 +385,9 @@ header.top.landing-header nav a[aria-current="page"]::after {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
+/* 저장된 숫자를 받기 전에 기본값이 잠깐 보였다 바뀌지 않게 한다. 2.5초가 지나면 스크립트가 없어도 보인다 */
+.hero-stats-inner:not(.ready) { animation: stats-wait 2.5s step-end; }
+@keyframes stats-wait { from { opacity: 0; } to { opacity: 1; } }
 .hero-stat {
   display: flex;
   flex-direction: column;
@@ -408,6 +411,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
   line-height: 1.15;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .hero-stat-value em {
   font-style: normal;

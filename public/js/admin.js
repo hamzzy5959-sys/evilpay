@@ -3,9 +3,12 @@ import { label, kst } from "./rules.js";
 import { MAX, PARTS, HOURS, hourName, clampCap, today, slotDate, byDay, summary, dayChange } from "./capacity.js";
 import { AGREE_DEFAULT } from "./apply-form.js";
 import { renderMvp, MVP_TEMPLATE, MVP_MAX } from "./mvp.js";
+import { STAT_MAX, QNA_MAX, checkStats, checkQna, statsOf, qnaOf } from "./content.js";
 let data, tab = "예약";
 // 저장하지 않은 정원은 여기 남겨, 다른 탭에 다녀오거나 다른 항목을 저장해도 사라지지 않는다. 열어 둔 접기 상태도 마찬가지다
 let capDay = today(), capPart = "전체"; const capDraft = {}, opened = {};
+// 저장하지 않은 숫자 실적·QnA도 같은 방식으로 남긴다
+const drafts = {};
 const view = $("#view");
 
 async function api(method, path, body) {
@@ -131,17 +134,76 @@ function mvpEditor(title, ta) {
     el("p", { className: "mvp-help lead", textContent: "예전 텍스트 형식([실버] 30만 캐시 / · 항목 / [모든 등급 공통] / [꼭 확인해 주세요])을 저장하면 등급별 카드로 바꿔 그립니다. HTML(<div>, <ul>, <style> 등)을 직접 쓰면 그 HTML·CSS를 그대로 적용합니다. '시안 기본 템플릿 불러오기'로 카드형 기본본을 넣을 수 있습니다." }),
     box);
 }
+// 숫자 실적·QnA 편집기 공통: 바뀐 것이 있을 때만 저장할 값을 내고, 저장하면 임시본을 지운다
+function draftOf(key, saved) {
+  const before = JSON.stringify(saved); drafts[key] ??= JSON.parse(before);
+  return { list: drafts[key], dirty: () => JSON.stringify(drafts[key]) !== before, reset: () => { delete drafts[key]; draw(); } };
+}
+const draftBar = (d) => {
+  const state = el("span", { className: "cap-state" }), undo = button("변경 취소", () => confirm("저장하지 않은 변경을 모두 취소할까요?") && d.reset(), true); state.setAttribute("role", "status");
+  const paint = () => { const on = d.dirty(); state.textContent = on ? "변경됨 · 아래 '문구·연결 저장'을 눌러야 반영됩니다" : "바뀐 내용이 없습니다"; state.classList.toggle("on", on); undo.disabled = !on; };
+  return { node: el("div", { className: "draft-bar" }, state, undo), paint };
+};
+// 메인 하단 숫자 실적 4칸: 입력하는 대로 메인과 같은 색으로 미리 보인다
+function statsEditor() {
+  const d = draftOf("stats", statsOf(data.settings)), bar = draftBar(d);
+  const cards = d.list.map((s, i) => {
+    const title = el("small"), num = el("strong"), box = (key, name, placeholder) => { const n = input(s[key], "text", { maxLength: STAT_MAX[key], placeholder }); n.oninput = () => { s[key] = n.value; paint(); }; return field(name, n); };
+    const paint = () => { title.textContent = s.label; num.replaceChildren(s.value, el("em", { textContent: s.unit })); bar.paint(); };
+    const node = el("fieldset", { className: "st-card" }, el("legend", { textContent: `${i + 1}번째 칸` }), el("div", { className: "st-view" }, title, num),
+      el("div", { className: "form" }, box("label", "이름", "예: 누적 작업"), box("value", "숫자 (흰색)", "예: 12,800"), box("unit", "단위 (분홍색)", "예: 건+")));
+    paint(); return node;
+  });
+  return { node: el("div", {}, el("div", { className: "st-cards" }, ...cards), bar.node), value: () => {
+    if (!d.dirty()) return undefined;
+    const bad = checkStats(d.list);
+    if (bad) { cards[bad.index]?.closest("details").setAttribute("open", ""); cards[bad.index]?.querySelector("input").focus(); throw new Error(bad.error); }
+    return JSON.stringify(d.list);
+  } };
+}
+// QnA: 질문을 누르면 펼쳐서 고치고, 줄마다 순서 변경·삭제, 맨 아래에서 새 질문을 추가한다
+function qnaEditor() {
+  const d = draftOf("qna", qnaOf(data.settings, +data.settings.voucher_monthly_cap || 0)), bar = draftBar(d), list = d.list, open = new Set();
+  const box = el("div", { className: "qa-list" }), add = button("+ 새 질문 추가", () => {
+    if (list.length >= QNA_MAX.items) return toast(`QnA는 ${QNA_MAX.items}개까지 등록할 수 있습니다.`);
+    const x = { q: "", a: "" }; list.push(x); open.add(x); paint(); focus(x, "input");
+  });
+  const focus = (x, what) => { const n = box.children[list.indexOf(x)]?.querySelector(what); n?.focus(); n?.scrollIntoView({ block: "center" }); };
+  const row = (x, i) => {
+    const name = el("b"), head = el("button", { type: "button", className: "qa-open" }, el("span", { textContent: `${i + 1}` }), name);
+    const paintName = () => { name.textContent = x.q.trim() || "(새 질문)"; };
+    const q = input(x.q, "text", { maxLength: QNA_MAX.q, placeholder: "예: 예약 시간을 바꿀 수 있나요?" }), a = area(x.a); a.maxLength = QNA_MAX.a; a.placeholder = "답변을 적어 주세요. 줄을 바꾸면 그대로 보입니다.";
+    q.oninput = () => { x.q = q.value; paintName(); bar.paint(); }; a.oninput = () => { x.a = a.value; bar.paint(); };
+    const body = el("div", { className: "form qa-body" }, field("질문", q, true), field("답변", a, true));
+    const show = (on) => { on ? open.add(x) : open.delete(x); body.hidden = !on; head.setAttribute("aria-expanded", on); };
+    head.onclick = () => show(body.hidden);
+    const move = (sign, step, word) => { const b = chip(sign, null, () => { list.splice(i, 1); list.splice(i + step, 0, x); paint(); const n = box.children[i + step], again = n.querySelector(`.qa-${word}`); (again.disabled ? n.querySelector(".qa-open") : again).focus(); });
+      b.classList.add(`qa-${word}`); b.disabled = !list[i + step]; b.setAttribute("aria-label", `${i + 1}번 질문 ${word === "up" ? "위로" : "아래로"} 옮기기`); return b; };
+    const del = chip("삭제", null, () => { if ((x.q.trim() || x.a.trim()) && !confirm(`'${x.q.trim() || "새 질문"}' 질문을 삭제할까요? 저장을 눌러야 손님 화면에서 사라집니다.`)) return; list.splice(i, 1); open.delete(x); paint(); (box.children[Math.min(i, list.length - 1)]?.querySelector(".qa-open") ?? add).focus(); });
+    del.setAttribute("aria-label", `${i + 1}번 질문 삭제`);
+    paintName(); show(open.has(x));
+    return el("div", { className: "qa-item" }, el("div", { className: "qa-head" }, head, el("div", { className: "qa-tools" }, move("▲", -1, "up"), move("▼", 1, "down"), del)), body);
+  };
+  const paint = () => { box.replaceChildren(...(list.length ? list.map(row) : [el("p", { className: "empty", textContent: "등록한 질문이 없습니다. 이대로 저장하면 QnA 화면에 '아직 등록된 질문이 없습니다'라고 나옵니다." })])); bar.paint(); };
+  paint();
+  return { count: list.length, node: el("div", {}, box, el("div", { className: "qa-add" }, add), bar.node), value: () => {
+    if (!d.dirty()) return undefined;
+    const bad = checkQna(list);
+    if (bad) { const x = list[bad.index]; if (x) { box.closest("details").open = true; open.add(x); paint(); focus(x, x.q.trim() ? "textarea" : "input"); } throw new Error(bad.error); }
+    return JSON.stringify(list);
+  } };
+}
 const steps = (list) => el("ol", { className: "howto" }, ...list.map((t) => el("li", { textContent: t })));
 // 탭을 하는 일에 따라 묶고, 탭을 열면 맨 위에 무엇을 하는 곳인지 먼저 보여 준다
 const GROUPS = [["매일 확인", ["예약", "미입금"]], ["예약 규칙", ["단가", "시간·정원"]], ["손님 화면", ["공지", "팝업", "문구·연결"]]];
 const ABOUT = {
   예약: "카톡 상담으로 받은 예약을 직접 등록하고, 들어온 예약의 날짜·금액을 바꾸거나 취소하는 곳입니다. 입금 여부만 빠르게 볼 때는 미입금 탭을 쓰세요.",
-  미입금: "아직 입금하지 않은 예약만 모아 보고, 입금이 들어오면 확정하는 곳입니다. 입금을 몇 시간 기다릴지는 아래 '입금 기한 설정'에서 정합니다. 받을 금액은 단가 탭에서 바꿉니다.",
+  미입금: "아직 입금하지 않은 예약만 모아 보고, 입금이 들어오면 확정하는 곳입니다. 입금을 몇 시간 기다릴지는 아래 '입금 기한 설정'에서 정합니다. 받을 금액의 기준은 단가 탭에서 바꾸며, 바꾼 단가는 저장한 뒤 새로 내는 견적과 예약부터 적용됩니다. 이 목록에 이미 있는 예약의 금액은 그대로입니다.",
   단가: "견적 금액을 계산하는 기준을 정하는 곳입니다. 저장하면 손님 견적과 가격안내에 반영되고, 이미 접수된 예약의 입금할 금액은 바뀌지 않습니다.",
   "시간·정원": "한 시간에 예약을 몇 건까지 받을지 정하는 곳입니다. 위는 매일 쓰는 기본 정원, 아래는 특정 날짜만 다르게 받거나 쉬는 설정입니다.",
   공지: "공지사항 메뉴에 올라가는 글과 사진을 관리하는 곳입니다. '노출'을 끄면 손님에게 보이지 않습니다.",
   팝업: "손님이 사이트에 들어오면 바로 뜨는 안내 창을 관리하는 곳입니다. '노출' 상태인 팝업만 뜹니다.",
-  "문구·연결": "사이트 곳곳에 보이는 안내 문구와 카카오톡·디스코드 연결을 바꾸는 곳입니다. 여기 문구를 바꿔도 단가나 입금 기한 같은 실제 설정은 바뀌지 않습니다.",
+  "문구·연결": "메인 화면의 숫자 실적, QnA, 사이트 곳곳에 보이는 안내 문구와 카카오톡·디스코드 연결을 바꾸는 곳입니다. 여기 내용을 바꿔도 단가나 입금 기한 같은 실제 설정은 바뀌지 않습니다.",
 };
 const TABS = {
   예약: () => [fold("예약 직접 등록", "전화·카톡으로 받은 예약을 넣을 때", false, orderForm()), h("예약 목록"), table(["일시", "예약자", "등급", "신청 금액", "입금할 금액", "상태", "출처", ""], data.orders.filter((o) => o.status !== "canceled").map((o) =>
@@ -181,21 +243,23 @@ const TABS = {
     const item = (key, title, i, note, node) => { inputs.push([key, i]); return node ?? field(title, i, true, note); };
     const text = (key, title, note) => item(key, title, area(key === "agree_text" ? s[key] ?? AGREE_DEFAULT : s[key]), note);
     const id = (key, title) => item(key, title, input(s[key], "text", { inputMode: "numeric", maxLength: 20 }), "17~20자리 숫자");
-    const mvp = area(s.mvp_text), form = (...kids) => el("div", { className: "form" }, ...kids);
+    const stats = statsEditor(), qna = qnaEditor(), mvp = area(s.mvp_text), form = (...kids) => el("div", { className: "form" }, ...kids);
     const filled = (...keys) => { const n = keys.filter((k) => s[k]?.trim()).length; return n === keys.length ? "모두 입력됨" : `${keys.length}개 중 ${n}개 입력됨`; };
     return [h("문구·연결"), help("제목을 누르면 펼쳐집니다. 접어 둔 항목도 아래 저장 버튼 하나로 함께 저장됩니다."),
+      fold("메인 숫자 실적", "메인 화면 하단 4칸", false, help("메인 화면 아래쪽에 나오는 숫자 4칸입니다. 실제 실적과 맞는 값만 적어 주세요."), stats.node),
+      fold("QnA", `질문 ${qna.count}개`, false, help("질문을 누르면 펼쳐서 고칠 수 있습니다. ▲▼로 순서를 바꾸고, 맨 아래에서 새 질문을 추가합니다."), qna.node),
       fold("카카오톡", filled("kakao_url"), true, form(
         item("kakao_url", "카톡 채널 주소", input(s.kakao_url, "url", { placeholder: "https://" }), "비우면 손님 화면의 카카오톡 버튼이 사라집니다."))),
       fold("이용 안내 문구", filled("hours_text", "contact_text", "pay_text", "unpaid_text", "risk_text"), false, help("이용 요금과 문의 화면에 나옵니다. 비워 두면 그 항목은 표시하지 않습니다."), form(
         text("hours_text", "작업 진행 시간"), text("contact_text", "상담 및 문의"), text("pay_text", "입금 안내", "손님에게 보이는 문구입니다."), text("unpaid_text", "미입금 주문 안내", "손님에게 보이는 문구입니다. 실제 입금 기한은 미입금 탭에서 정합니다."), text("risk_text", "이용 전 확인 사항"), text("service_text", "서비스 소개", "지금은 손님 화면에 표시되지 않는 문구입니다."))),
       fold("MVP혜택", filled("mvp_text"), false, item("mvp_text", "", mvp, "", mvpEditor("신청방법 메뉴의 MVP혜택 (텍스트 또는 HTML·CSS 직접 작성)", mvp))),
-      fold("QnA · 신청서 확인 항목", filled("qna_text", "agree_text"), false, form(
-        text("qna_text", "신청방법 메뉴의 QnA", "첫 줄은 질문, 다음 줄부터 답변입니다. 질문 사이는 빈 줄로 나눕니다. 비우면 이용 안내 문구로 채웁니다."),
+      fold("신청서 확인 항목", filled("agree_text"), false, form(
         text("agree_text", "신청서 확인 항목", "한 줄에 하나씩 적습니다. 손님이 모두 체크해야 신청서를 복사할 수 있습니다."))),
       fold("사업자 정보 · 약관", filled("biz_text", "terms_text", "privacy_text"), false, form(text("biz_text", "사업자 정보", "모든 손님 화면 맨 아래에 나옵니다."), text("terms_text", "이용약관"), text("privacy_text", "개인정보 처리방침"))),
       fold("디스코드 (직원 전용)", filled("discord_guild_id", "discord_admin_channel_id", "discord_admin_role_id"), false, help("예약 알림과 /예약, /미입금 명령에만 씁니다. 손님 화면에는 나오지 않습니다."), form(
         id("discord_guild_id", "서버 ID"), id("discord_admin_channel_id", "관리자 채널 ID"), id("discord_admin_role_id", "직원 역할 ID"))),
-      el("div", { className: "act stick" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => Object.fromEntries(inputs.map(([k, i]) => [k, i.value])), "문구와 연결을 저장했습니다.")))]; },
+      el("div", { className: "act stick" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => Object.fromEntries([...inputs.map(([k, i]) => [k, i.value]), ["stats_json", stats.value()], ["qna_json", qna.value()]].filter(([, v]) => v !== undefined)), "문구와 연결을 저장했습니다.",
+        () => { delete drafts.stats; delete drafts.qna; fetch("/api/site", { cache: "reload" }).catch(() => {}); })))]; },
 };
 function draw() {
   const tabButton = (t) => { const b = el("button", { type: "button", textContent: t === "미입금" && data.unpaid.length ? `미입금 ${data.unpaid.length}` : t, onclick: () => { tab = t; draw(); } }); b.role = "tab"; b.setAttribute("aria-selected", t === tab); return b; };
