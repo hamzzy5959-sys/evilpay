@@ -50,6 +50,11 @@ export function label(date, time) {
   return `${date.slice(5, 7)}/${date.slice(8)}(${w}) ${time}${night}`;
 }
 
+// 새벽 칸(00~05시)인지. 손님 예약 현황은 달력 날짜 기준이라 전날 영업분 대신 "새벽"으로 적는다(#T-10)
+export const isDawn = (time) => time < "06:00";
+// "12/25(금) 새벽 01:00"
+export const slotLabel = (date, time) => `${date.slice(5, 7)}/${date.slice(8)}(${"일월화수목금토"[new Date(date).getUTCDay()]}) ${isDawn(time) ? "새벽 " : ""}${time}`;
+
 // 견적 계산은 v5.3부터 public/js/quote.js(quote, need, estimate, adminInt)가 맡는다
 
 export const mask = (name) => [...name][0] + "**"; // 글자 수도 드러내지 않는다
