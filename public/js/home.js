@@ -117,9 +117,6 @@ function drawSite() {
   $("#capText").textContent = cap ? `(최대 ${man(cap)})` : "(지금은 사용할 수 없습니다)";
   $("#voucher").disabled = !cap;
   if (!cap) $("#voucher").value = "";
-  $("#rules").replaceChildren(...[["운영시간", s.hours_text], ["상담 및 문의", s.contact_text], ["입금", s.pay_text], ["미입금 주문", s.unpaid_text], ["꼭 확인하세요", s.risk_text]]
-    .filter(([, v]) => v).map(([k, v]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v }))));
-  $("#guide").hidden = !$("#rules").children.length;
   const ch = channels(s);
   $("#ask").replaceChildren(...(ch.length ? ch : [{ name: "", url: "" }]).map((c) => el("button", {
     type: "button",
