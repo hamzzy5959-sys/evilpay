@@ -3,12 +3,12 @@
 젤리 코드(`evilpay-site-v1.zip`)를 바탕으로 `evilpay-quote-v5.3.md`·`evilpay-quote-v5.3-admin-api.md` 기준(단가 2,600/2,900, 한도 60만, 5등급 목표 금액)과 확정 메뉴 4종을 반영한 테스트 배포판입니다.
 
 ## 구성
-- `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, 견적 설문(목표 등급 → 총 충전 금액·상품권·현금, 만 원 단위 → 예상 금액 → 신청서 항목 → 신청서 복사), 신청방법 4단계(스크롤에 따라 나타남), 푸터에 이용 안내
+- `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, 견적 설문(목표 등급 → 총 충전 금액·상품권·현금, 만 원 단위 → 예상 금액 → 신청서 항목 → 신청서 복사), 신청방법 4단계(스크롤에 따라 나타남)
 - `public/notice.html`(+`js/notice.js`): **공지사항** — 목록·상세 사진·팝업('오늘 그만 보기')
 - `public/reservation.html`(+`js/reservation.js`): **예약 현황** — 캘린더(이번 달 + 3개월 말일까지)에서 날짜를 고르면 예약 가능한 시간만 표시. 잔여 수·예약자는 API에서도 내보내지 않음
 - `public/apply.html`, `mvp.html`, `qna.html`(+`js/guide.js`): **신청방법** 드롭다운의 신청방법·MVP혜택·QnA. MVP혜택·QnA는 `/admin` 문구·연결에서 입력
 - `public/pricing.html`(+`js/pricing.js`): 신청방법 드롭다운의 **이용 요금** — `/api/pricing` 값으로 등급별 표·한도·운영시간(12:00~익일 06:00) 표시
-- `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡 링크(비어 있으면 버튼 숨김)
+- `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡 링크(비어 있으면 버튼 숨김), 이용 안내(운영시간·상담·입금·미입금·유의사항)
 - `public/admin.html`(+`js/admin.js`): **/admin** — 예약, 미입금(전용 탭: 필터 없음·목록 복사·CSV·확정/취소), 단가·한도, 시간·정원, 공지·사진, 팝업, 문구·연결
 - `public/privacy.html`, `public/terms.html`: 하단 링크용(관리자 문구 입력)
 - `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `split`, `splitForm`, `quoteLines`, `adminInt`) — 화면·관리자·챗봇 공용

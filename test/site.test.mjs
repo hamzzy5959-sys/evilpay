@@ -192,6 +192,11 @@ test("모든 손님 페이지 헤더·푸터가 메인과 같다", async () => {
     assert.ok(r.t.includes('href="/css/home.css"') && !r.t.includes("header-brand-row"), p);
     assert.ok(h.includes(`<a href="${cur[p] ?? "/none"}" aria-current="page">`) === !!cur[p], p + " 현재 메뉴");
     assert.ok(h.includes(`<a href="/apply"`) && h.includes(`<a href="/mvp"`) && h.includes(`<a href="/pricing"`) && h.includes(`<a href="/qna"`), p + " 드롭다운 4개");
-    assert.ok(f.includes('id="guide"') && f.includes('<dl id="rules">'), p + " 이용 안내 푸터");
+    assert.ok(!/이용 ?안내|id="guide"|id="rules"/.test(f), p + " 푸터에 이용 안내 없음");
+    assert.equal(r.t.includes('id="guide"'), p === "/contact", p + " 이용 안내는 문의 화면에만");
   }
+  assert.ok(!/id="guide"|id="rules"/.test((await call("GET", "/")).t), "메인에 이용 안내 없음");
+  for (const p of ["/js/common.js", "/js/home.js"]) assert.ok(!/#rules|#guide/.test((await call("GET", p)).t), p);
+  const cj = (await call("GET", "/js/contact.js")).t;
+  for (const k of ["hours_text", "contact_text", "pay_text", "unpaid_text", "risk_text"]) assert.ok(cj.includes(k), "문의 화면 " + k);
 });
