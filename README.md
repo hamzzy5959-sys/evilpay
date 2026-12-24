@@ -9,7 +9,7 @@
 - `public/apply.html`, `mvp.html`, `qna.html`(+`js/guide.js`): **신청방법** 드롭다운의 신청방법·MVP혜택·QnA. MVP혜택·QnA는 `/admin` 문구·연결에서 입력
 - `public/pricing.html`(+`js/pricing.js`): 신청방법 드롭다운의 **이용 요금** — `/api/pricing` 값으로 등급별 표·한도·운영시간(12:00~익일 06:00) 표시
 - `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡 링크(비어 있으면 버튼 숨김), 이용 안내(운영시간·상담·입금·미입금·유의사항)
-- `public/admin.html`(+`js/admin.js`): **/admin** — 예약, 미입금(전용 탭: 필터 없음·목록 복사·CSV·확정/취소), 단가·한도, 시간·정원(시간대별 일괄 변경, −/+, 특정 날짜), 공지·사진, 팝업, 문구·연결
+- `public/admin.html`(+`js/admin.js`): **/admin** — 예약, 미입금(전용 탭: 목록 복사·CSV·입금 확인/취소, 입금 기한·기한 지난 자리 처리 설정), 단가·한도, 시간·정원(시간대별 일괄 변경, −/+, 특정 날짜), 공지·사진, 팝업, 문구·연결
 - `public/privacy.html`, `public/terms.html`: 하단 링크용(관리자 문구 입력)
 - `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `split`, `splitForm`, `quoteLines`, `adminInt`) — 화면·관리자·챗봇 공용
 - `public/js/apply-form.js`: 신청서 항목·검사·복사 문구. 이름·연락처·계정·신분증·바코드는 받지 않고 복사 문구에 빈칸으로만 넣는다. 예약현황에서 고른 날짜의 달이 신청 월과 다르면 신청 월과 이미 쓴 상품권을 다시 확인받은 뒤 복사한다. 확인 항목은 `/admin` 문구·연결의 `agree_text`(한 줄에 하나)
