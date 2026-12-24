@@ -118,9 +118,9 @@ header.top.landing-header nav a[aria-current="page"]::after {
   overflow: hidden;
   isolation: isolate;
   background:
-    radial-gradient(820px 560px at 76% 48%, rgba(122, 62, 214, 0.3), transparent 70%),
-    radial-gradient(520px 420px at 90% 88%, rgba(226, 58, 150, 0.14), transparent 72%),
-    linear-gradient(160deg, #0a0614 0%, #0d0717 34%, #110a1f 66%, #160b26 100%);
+    radial-gradient(680px 460px at 78% 46%, rgba(86, 40, 150, 0.16), transparent 72%),
+    radial-gradient(460px 340px at 92% 84%, rgba(150, 40, 110, 0.07), transparent 74%),
+    linear-gradient(160deg, #090612 0%, #0b0716 36%, #0d0819 68%, #12081f 100%);
 }
 
 /* 오르카 뒤 은은한 보라 글로우 */
@@ -130,7 +130,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
   width: 74%; height: 96%;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(closest-side, rgba(140, 70, 230, 0.26) 0%, rgba(88, 32, 168, 0.14) 52%, transparent 100%);
+  background: radial-gradient(closest-side, rgba(110, 52, 188, 0.16) 0%, rgba(66, 24, 126, 0.08) 52%, transparent 100%);
   filter: blur(8px);
   transform: translate3d(0, calc(var(--sp) * -26px), 0);
 }
@@ -142,53 +142,57 @@ header.top.landing-header nav a[aria-current="page"]::after {
   z-index: 1;
 }
 
-/* 장미 꽃잎 (보라·핑크빛) — 오르카 주변~배경을 천천히 살랑이며 떨어진다.
-   z-index 4: 오르카(z2)·그라데이션(z3) 위, 카피(z6)·실적 바(z7) 아래라 글자를 가리지 않는다 */
+/* 장미 꽃잎 — 오르카 일러스트 컨테이너(.hero-visual) 안에서만 흐른다.
+   overflow:hidden으로 잘려 모바일에서도 배지·타이틀·버튼 영역으로 떨어지지 않는다.
+   z-index 1: 오르카 이미지 위, 카피(z6)·실적 바(z7) 아래.
+   모양·색감은 일러스트 속 보라 장미 꽃잎(#5e2154·#7d306d·#9a4385·#461840)과 맞춘 장미 꽃잎 실루엣 */
 .hero-petals {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 1;
   pointer-events: none;
   overflow: hidden;
 }
 .petal {
   position: absolute;
-  top: 0;
-  left: var(--x, 70%);
-  width: var(--w, 14px);
-  height: calc(var(--w, 14px) * 1.32);
-  border-radius: 86% 14% 86% 14% / 68% 32% 68% 32%;
-  background: linear-gradient(140deg, var(--c1, #e6b6fa) 0%, var(--c2, #a35be0) 46%, var(--c3, #55208f) 100%);
-  box-shadow: inset -2px -3px 5px rgba(38, 8, 78, 0.35), 0 0 6px rgba(170, 90, 235, 0.22);
+  top: -14%;
+  left: var(--x, 80%);
+  width: var(--w, 12px);
+  height: calc(var(--w, 12px) * 1.25);
+  background:
+    radial-gradient(55% 42% at 36% 26%, rgba(255, 216, 242, 0.26), transparent 72%),
+    linear-gradient(104deg, transparent 44%, rgba(26, 4, 30, 0.34) 50%, transparent 57%),
+    linear-gradient(152deg, var(--c1, #a04a8c) 0%, var(--c2, #7d306d) 46%, var(--c3, #4a1842) 100%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cpath fill='%23fff' d='M16 2.4 C 12.6 0.3 7.6 0.7 4.6 4.4 C 0.9 8.9 -0.1 15.7 2.1 22.2 C 4.2 28.4 9 33.7 13.5 37.5 C 15 38.8 15.7 39.6 16 40 C 16.3 39.6 17 38.8 18.5 37.5 C 23 33.7 27.8 28.4 29.9 22.2 C 32.1 15.7 31.1 8.9 27.4 4.4 C 24.4 0.7 19.4 0.3 16 2.4 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cpath fill='%23fff' d='M16 2.4 C 12.6 0.3 7.6 0.7 4.6 4.4 C 0.9 8.9 -0.1 15.7 2.1 22.2 C 4.2 28.4 9 33.7 13.5 37.5 C 15 38.8 15.7 39.6 16 40 C 16.3 39.6 17 38.8 18.5 37.5 C 23 33.7 27.8 28.4 29.9 22.2 C 32.1 15.7 31.1 8.9 27.4 4.4 C 24.4 0.7 19.4 0.3 16 2.4 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
   opacity: 0;
-  transform-origin: 50% 44%;
-  animation: lp-petal-fall var(--dur, 18s) linear var(--delay, 0s) infinite;
-  will-change: transform, opacity;
+  transform-origin: 50% 46%;
+  animation: lp-petal-fall var(--dur, 20s) linear var(--delay, 0s) infinite;
+  will-change: transform, top, opacity;
 }
-.petal:nth-child(3n) { filter: blur(0.5px); }
-.petal:nth-child(4n + 1) { filter: blur(1px); }
-.petal:nth-child(1)  { --x: 46%; --w: 15px; --dur: 17s; --delay: -3s;  --sway: 70px;  --r0: 20deg;  --o: 0.74; --c1: #e8bdfa; --c2: #a55be2; --c3: #5a2496; }
-.petal:nth-child(2)  { --x: 58%; --w: 11px; --dur: 21s; --delay: -11s; --sway: -56px; --r0: -35deg; --o: 0.6;  --c1: #c78ff0; --c2: #8542cc; --c3: #47197d; }
-.petal:nth-child(3)  { --x: 67%; --w: 17px; --dur: 19s; --delay: -6s;  --sway: 84px;  --r0: 55deg;  --o: 0.78; --c1: #efc4fb; --c2: #b566ea; --c3: #6128a2; }
-.petal:nth-child(4)  { --x: 74%; --w: 12px; --dur: 23s; --delay: -16s; --sway: -64px; --r0: -10deg; --o: 0.58; --c1: #b77ce8; --c2: #7a38c0; --c3: #3f1672; }
-.petal:nth-child(5)  { --x: 81%; --w: 16px; --dur: 18s; --delay: -8s;  --sway: 62px;  --r0: 120deg; --o: 0.76; --c1: #f2b6e6; --c2: #c164cf; --c3: #6c2a9c; }
-.petal:nth-child(6)  { --x: 88%; --w: 13px; --dur: 22s; --delay: -1s;  --sway: -70px; --r0: 35deg;  --o: 0.66; --c1: #d49cf4; --c2: #9450d8; --c3: #4d1d86; }
-.petal:nth-child(7)  { --x: 94%; --w: 15px; --dur: 20s; --delay: -13s; --sway: 52px;  --r0: -60deg; --o: 0.7;  --c1: #c488ee; --c2: #8440c8; --c3: #45187a; }
-.petal:nth-child(8)  { --x: 35%; --w: 12px; --dur: 24s; --delay: -18s; --sway: 58px;  --r0: 80deg;  --o: 0.5;  --c1: #b77ce8; --c2: #7a38c0; --c3: #3f1672; }
-.petal:nth-child(9)  { --x: 52%; --w: 10px; --dur: 26s; --delay: -9s;  --sway: -44px; --r0: -20deg; --o: 0.54; --c1: #ab6fe2; --c2: #6f30b5; --c3: #391369; }
-.petal:nth-child(10) { --x: 71%; --w: 14px; --dur: 20s; --delay: -14s; --sway: 66px;  --r0: 200deg; --o: 0.7;  --c1: #edb8f8; --c2: #ad5fe6; --c3: #5e259c; }
-.petal:nth-child(11) { --x: 84%; --w: 11px; --dur: 25s; --delay: -5s;  --sway: -50px; --r0: -90deg; --o: 0.58; --c1: #e9a8e2; --c2: #b256c8; --c3: #622490; }
-.petal:nth-child(12) { --x: 62%; --w: 13px; --dur: 19s; --delay: -2s;  --sway: 60px;  --r0: 150deg; --o: 0.66; --c1: #dba4f4; --c2: #9a55da; --c3: #52208c; }
-.petal:nth-child(13) { --x: 27%; --w: 10px; --dur: 27s; --delay: -12s; --sway: 48px;  --r0: 45deg;  --o: 0.4;  --c1: #a76ce0; --c2: #6c2eb2; --c3: #361266; }
-.petal:nth-child(14) { --x: 97%; --w: 16px; --dur: 18s; --delay: -7s;  --sway: -60px; --r0: 10deg;  --o: 0.72; --c1: #ecc0fb; --c2: #ae62e8; --c3: #5b2399; }
+/* 좌우 가장자리(왼쪽 5~22% · 오른쪽 75~93%) 경로로만 떨어져 얼굴·눈·토끼핀 가운데를 비운다 */
+.petal:nth-child(1)  { --x: 5%;  --w: 12px; --dur: 19s; --delay: -3s;  --sway: 26px;  --r0: 18deg;  --o: 0.82; --c1: #a8549a; --c2: #7d306d; --c3: #4a1842; }
+.petal:nth-child(2)  { --x: 11%; --w: 10px; --dur: 23s; --delay: -12s; --sway: -20px; --r0: -32deg; --o: 0.68; --c1: #8c3e7e; --c2: #64265b; --c3: #3d1439; }
+.petal:nth-child(3)  { --x: 17%; --w: 11px; --dur: 21s; --delay: -7s;  --sway: 22px;  --r0: 62deg;  --o: 0.78; --c1: #9a4385; --c2: #74306a; --c3: #461840; }
+.petal:nth-child(4)  { --x: 22%; --w: 9px;  --dur: 25s; --delay: -16s; --sway: -16px; --r0: -12deg; --o: 0.6;  --c1: #7d306d; --c2: #5e2154; --c3: #381236; }
+.petal:nth-child(5)  { --x: 75%; --w: 12px; --dur: 20s; --delay: -9s;  --sway: 20px;  --r0: 122deg; --o: 0.8;  --c1: #a54b8f; --c2: #7d306d; --c3: #461840; }
+.petal:nth-child(6)  { --x: 81%; --w: 10px; --dur: 24s; --delay: -2s;  --sway: -24px; --r0: 38deg;  --o: 0.66; --c1: #9a4385; --c2: #6f2c65; --c3: #41163b; }
+.petal:nth-child(7)  { --x: 87%; --w: 12px; --dur: 22s; --delay: -14s; --sway: 18px;  --r0: -58deg; --o: 0.74; --c1: #8c3e7e; --c2: #64265b; --c3: #3d1439; }
+.petal:nth-child(8)  { --x: 92%; --w: 9px;  --dur: 26s; --delay: -20s; --sway: 14px;  --r0: 82deg;  --o: 0.56; --c1: #7d306d; --c2: #5e2154; --c3: #381236; }
+.petal:nth-child(9)  { --x: 8%;  --w: 9px;  --dur: 27s; --delay: -10s; --sway: -14px; --r0: -22deg; --o: 0.55; --c1: #7d306d; --c2: #5e2154; --c3: #381236; }
+.petal:nth-child(10) { --x: 78%; --w: 11px; --dur: 21s; --delay: -15s; --sway: 24px;  --r0: 200deg; --o: 0.72; --c1: #9a4385; --c2: #74306a; --c3: #461840; }
+.petal:nth-child(11) { --x: 14%; --w: 10px; --dur: 24s; --delay: -5s;  --sway: 16px;  --r0: -88deg; --o: 0.6;  --c1: #9a4385; --c2: #74306a; --c3: #461840; }
+.petal:nth-child(12) { --x: 84%; --w: 10px; --dur: 20s; --delay: -4s;  --sway: -18px; --r0: 150deg; --o: 0.7;  --c1: #a8549a; --c2: #7d306d; --c3: #4a1842; }
+.petal:nth-child(13) { --x: 20%; --w: 8px;  --dur: 28s; --delay: -19s; --sway: 12px;  --r0: 44deg;  --o: 0.5;  --c1: #8c3e7e; --c2: #64265b; --c3: #3d1439; }
+.petal:nth-child(14) { --x: 93%; --w: 10px; --dur: 19s; --delay: -8s;  --sway: -12px; --r0: 10deg;  --o: 0.7;  --c1: #9a4385; --c2: #74306a; --c3: #461840; }
 @keyframes lp-petal-fall {
-  0%   { transform: translate3d(0, -14vh, 0) rotate(var(--r0, 0deg)) rotateY(0deg); opacity: 0; }
-  8%   { opacity: var(--o, 0.7); }
-  25%  { transform: translate3d(calc(var(--sway, 40px) * 0.55), 16vh, 0) rotate(calc(var(--r0, 0deg) + 95deg)) rotateY(60deg); opacity: var(--o, 0.7); }
-  50%  { transform: translate3d(calc(var(--sway, 40px) * -0.25), 48vh, 0) rotate(calc(var(--r0, 0deg) + 185deg)) rotateY(-55deg); opacity: var(--o, 0.7); }
-  75%  { transform: translate3d(calc(var(--sway, 40px) * 0.7), 80vh, 0) rotate(calc(var(--r0, 0deg) + 280deg)) rotateY(40deg); opacity: calc(var(--o, 0.7) * 0.85); }
-  92%  { opacity: calc(var(--o, 0.7) * 0.5); }
-  100% { transform: translate3d(var(--sway, 40px), 118vh, 0) rotate(calc(var(--r0, 0deg) + 360deg)) rotateY(10deg); opacity: 0; }
+  0%   { top: -14%; transform: translate3d(0, 0, 0) rotate(var(--r0, 0deg)) rotateY(0deg); opacity: 0; }
+  9%   { opacity: var(--o, 0.7); }
+  25%  { top: 12%; transform: translate3d(calc(var(--sway, 20px) * 0.55), 0, 0) rotate(calc(var(--r0, 0deg) + 95deg)) rotateY(58deg); opacity: var(--o, 0.7); }
+  50%  { top: 42%; transform: translate3d(calc(var(--sway, 20px) * -0.35), 0, 0) rotate(calc(var(--r0, 0deg) + 185deg)) rotateY(-52deg); opacity: var(--o, 0.7); }
+  75%  { top: 73%; transform: translate3d(calc(var(--sway, 20px) * 0.7), 0, 0) rotate(calc(var(--r0, 0deg) + 280deg)) rotateY(40deg); opacity: calc(var(--o, 0.7) * 0.9); }
+  90%  { opacity: calc(var(--o, 0.7) * 0.55); }
+  100% { top: 112%; transform: translate3d(calc(var(--sway, 20px) * 0.15), 0, 0) rotate(calc(var(--r0, 0deg) + 360deg)) rotateY(10deg); opacity: 0; }
 }
 
 /* 우측 비주얼: 오르카 일러스트 (스크롤 패럴랙스) */
@@ -234,9 +238,9 @@ header.top.landing-header nav a[aria-current="page"]::after {
   z-index: 3;
   pointer-events: none;
   background:
-    linear-gradient(90deg, #0a0714 0%, rgba(10, 7, 20, 0.94) 18%, rgba(10, 7, 20, 0.62) 30%, rgba(10, 7, 20, 0.2) 38%, rgba(10, 7, 20, 0) 46%),
-    linear-gradient(180deg, rgba(10, 7, 20, 0.5) 0%, rgba(10, 7, 20, 0) 10%),
-    linear-gradient(180deg, rgba(10, 7, 20, 0) 86%, rgba(10, 7, 20, 0.45) 100%);
+    linear-gradient(90deg, #090612 0%, rgba(9, 6, 18, 0.94) 18%, rgba(9, 6, 18, 0.62) 30%, rgba(9, 6, 18, 0.2) 38%, rgba(9, 6, 18, 0) 46%),
+    linear-gradient(180deg, rgba(9, 6, 18, 0.5) 0%, rgba(9, 6, 18, 0) 10%),
+    linear-gradient(180deg, rgba(9, 6, 18, 0) 86%, rgba(9, 6, 18, 0.45) 100%);
 }
 
 /* 좌측 카피 · CTA */
@@ -294,9 +298,9 @@ header.top.landing-header nav a[aria-current="page"]::after {
   position: absolute;
   display: block;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #ffe6fb 38%, rgba(255, 170, 230, 0.9) 62%, rgba(255, 140, 220, 0) 100%);
+  background: radial-gradient(circle at 50% 50%, #fff8fd 0%, #f6dff6 40%, rgba(233, 178, 230, 0.85) 62%, rgba(233, 170, 225, 0) 100%);
   clip-path: polygon(50% 0%, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0% 50%, 41% 41%);
-  filter: drop-shadow(0 0 6px rgba(255, 170, 235, 0.95)) drop-shadow(0 0 14px rgba(255, 100, 200, 0.7));
+  filter: drop-shadow(0 0 5px rgba(244, 196, 240, 0.6)) drop-shadow(0 0 12px rgba(214, 120, 200, 0.35));
   -webkit-text-fill-color: initial;
   animation: lp-spark-twinkle 3.4s ease-in-out infinite;
 }
@@ -437,6 +441,11 @@ header.top.landing-header nav a[aria-current="page"]::after {
     padding: 6px 0 22px;
     row-gap: 10px;
   }
+  .hero {
+    background:
+      radial-gradient(460px 300px at 50% 22%, rgba(86, 40, 150, 0.14), transparent 72%),
+      linear-gradient(180deg, #090612 0%, #0a0716 28%, #0b0719 56%, #0c071b 80%, #0a0614 100%);
+  }
   .hero-glow { right: -20%; top: 0; width: 120%; height: 58%; }
   .hero-visual {
     position: relative;
@@ -467,10 +476,10 @@ header.top.landing-header nav a[aria-current="page"]::after {
   }
   .hero-shade {
     background: linear-gradient(180deg,
-      rgba(10, 7, 20, 0.5) 0%,
-      rgba(10, 7, 20, 0) 10%,
-      rgba(10, 7, 20, 0) 76%,
-      rgba(10, 7, 20, 0.82) 100%);
+      rgba(9, 6, 18, 0.5) 0%,
+      rgba(9, 6, 18, 0) 10%,
+      rgba(9, 6, 18, 0) 78%,
+      rgba(9, 6, 18, 0.6) 100%);
   }
   .hero-copy {
     position: relative;
@@ -574,9 +583,14 @@ header.top.landing-header nav a[aria-current="page"]::after {
   .hero-btn.primary { flex: 0 0 auto; }
   .hero-btn.ghost { flex: 1 1 auto; min-width: 0; }
 
-  /* 모바일 꽃잎: 개수를 줄여 가볍게 */
+  /* 모바일 꽃잎: 오르카 영역 안에서만, 개수 줄이고 조금 작고 빠르게 */
   .hero-petals .petal:nth-child(n + 11) { display: none; }
   .hero-petals .petal:nth-child(n + 8):nth-child(-n + 10) { --w: 10px; }
+  .petal {
+    width: calc(var(--w, 12px) * 0.9);
+    height: calc(var(--w, 12px) * 0.9 * 1.25);
+    animation-duration: calc(var(--dur, 20s) * 0.62);
+  }
 
   .hero-stats-inner {
     width: calc(100% - 32px);
