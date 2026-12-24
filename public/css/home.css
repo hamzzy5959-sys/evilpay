@@ -1,14 +1,16 @@
 /* ==========================================================================
    악녀페이 메인 랜딩 리뉴얼 (index.html 전용)
-   - 딥블랙(#07060a) 100vh 히어로 + 핑크 오로라 모션 + 오르카 비주얼
-   - 스크롤 진행도(--sp: 0~1)에 따라 비주얼·카피·오로라가 반응 (home.js)
+   - 딥 퍼플(#0d0717 ~ #160b26) 히어로 + 장미 꽃잎 모션 + 오르카 비주얼
+   - 스크롤 진행도(--sp: 0~1)에 따라 비주얼·카피가 반응 (home.js)
    ========================================================================== */
 :root {
-  --lp-bg: #07060a;
+  --lp-bg: #090614;
+  --lp-bg-deep: #0a0714;
   --lp-pink: #ff3d97;
   --lp-pink-hot: #ff2e8b;
-  --lp-pink-text: #ff74b4;
-  --lp-accent: #e8448c;
+  --lp-pink-text: #ff8fdc;
+  --lp-accent: #f968b7;
+  --lp-violet: #8a4bd6;
   --lp-header-h: 72px;
 }
 
@@ -25,7 +27,7 @@ header.top.landing-header {
   top: 0; left: 0; right: 0;
   height: var(--lp-header-h);
   z-index: 30;
-  background: linear-gradient(180deg, rgba(7, 6, 10, 0.94), rgba(7, 6, 10, 0.78));
+  background: linear-gradient(180deg, rgba(9, 6, 20, 0.92), rgba(9, 6, 20, 0.72));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 0;
@@ -34,12 +36,12 @@ header.top.landing-header {
 header.top.landing-header::after {
   content: "";
   position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-  background: linear-gradient(90deg, rgba(255, 46, 136, 0.14) 0%, rgba(255, 72, 152, 0.72) 50%, rgba(255, 46, 136, 0.14) 100%);
-  box-shadow: 0 0 16px rgba(255, 46, 136, 0.35);
+  background: linear-gradient(90deg, rgba(222, 154, 238, 0.12) 0%, rgba(238, 132, 214, 0.5) 50%, rgba(222, 154, 238, 0.12) 100%);
+  box-shadow: 0 0 14px rgba(228, 92, 176, 0.3);
   pointer-events: none;
 }
 html.is-scrolled header.top.landing-header {
-  background: rgba(7, 6, 10, 0.96);
+  background: rgba(9, 6, 20, 0.96);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 .lh-inner {
@@ -57,9 +59,9 @@ html.is-scrolled header.top.landing-header {
   flex: 0 0 auto;
 }
 .lh-brand img {
-  height: 38px;
+  height: 54px;
   width: auto;
-  filter: drop-shadow(0 0 12px rgba(255, 42, 133, 0.5));
+  filter: drop-shadow(0 0 10px rgba(255, 42, 133, 0.45));
 }
 header.top.landing-header nav {
   position: absolute;
@@ -102,7 +104,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
 }
 
 /* --------------------------------------------------------------------------
-   히어로 — 100vh 풀스크린
+   히어로 — 딥 퍼플 풀스크린 (헤더 + 히어로 + 하단 실적 바)
    -------------------------------------------------------------------------- */
 .hero {
   --sp: 0;
@@ -116,102 +118,21 @@ header.top.landing-header nav a[aria-current="page"]::after {
   overflow: hidden;
   isolation: isolate;
   background:
-    radial-gradient(900px 620px at 78% 36%, rgba(92, 10, 46, 0.4), transparent 70%),
-    radial-gradient(700px 520px at 20% 10%, rgba(36, 8, 28, 0.45), transparent 72%),
-    var(--lp-bg);
+    radial-gradient(820px 560px at 76% 48%, rgba(122, 62, 214, 0.3), transparent 70%),
+    radial-gradient(520px 420px at 90% 88%, rgba(226, 58, 150, 0.14), transparent 72%),
+    linear-gradient(160deg, #0a0614 0%, #0d0717 34%, #110a1f 66%, #160b26 100%);
 }
 
-/* 핑크 오로라 일렁임 (CSS 전용 · 오르카 위를 screen 블렌드로 지나가는 빛줄기) */
-.hero-aurora {
+/* 오르카 뒤 은은한 보라 글로우 */
+.hero-glow {
   position: absolute;
-  inset: 0;
-  z-index: 4;
+  right: -8%; top: 2%;
+  width: 74%; height: 96%;
+  z-index: 0;
   pointer-events: none;
-  overflow: hidden;
-  mix-blend-mode: screen;
-  transform: translate3d(0, calc(var(--sp) * -28px), 0);
-  will-change: transform;
-}
-.hero-aurora::before,
-.hero-aurora::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(26px);
-  mix-blend-mode: screen;
-  will-change: transform, opacity;
-}
-.hero-aurora::before {
-  right: -12%; top: -2%;
-  width: 76%; height: 27%;
-  background: linear-gradient(100deg, transparent 6%, rgba(255, 60, 150, 0.08) 20%, rgba(255, 86, 168, 0.46) 40%, rgba(255, 156, 210, 0.34) 52%, rgba(255, 42, 136, 0.32) 68%, transparent 92%);
-  transform: rotate(-16deg);
-  opacity: 0.78;
-  animation: lp-aurora-wave-a 7s ease-in-out infinite;
-}
-.hero-aurora::after {
-  right: 2%; top: 21%;
-  width: 62%; height: 15%;
-  background: linear-gradient(96deg, transparent 5%, rgba(255, 46, 136, 0.3) 32%, rgba(255, 120, 186, 0.42) 54%, rgba(255, 38, 110, 0.22) 72%, transparent 90%);
-  transform: rotate(-8deg);
-  opacity: 0.62;
-  animation: lp-aurora-wave-b 8s ease-in-out infinite;
-}
-.aurora-glow {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(54px);
-  mix-blend-mode: screen;
-  will-change: transform, opacity;
-}
-.aurora-glow.ag1 {
-  right: -6%; top: 4%;
-  width: 64%; height: 86%;
-  background: radial-gradient(ellipse at 55% 45%, rgba(255, 56, 148, 0.14), rgba(198, 28, 112, 0.06) 46%, transparent 74%);
-  animation: lp-aurora-a 7s ease-in-out infinite;
-}
-.aurora-glow.ag2 {
-  right: 14%; top: 20%;
-  width: 46%; height: 64%;
-  background: radial-gradient(ellipse at 50% 50%, rgba(255, 132, 194, 0.11), rgba(170, 40, 190, 0.05) 50%, transparent 76%);
-  animation: lp-aurora-b 8s ease-in-out infinite;
-}
-.aurora-rays {
-  position: absolute;
-  right: -6%; top: -10%;
-  width: 74%; height: 112%;
-  background: repeating-conic-gradient(from 196deg at 66% 42%, transparent 0deg, rgba(255, 104, 176, 0.12) 5deg, transparent 12deg, rgba(255, 40, 130, 0.2) 18deg, transparent 26deg);
-  filter: blur(5px);
-  -webkit-mask-image: radial-gradient(ellipse 70% 72% at 62% 45%, #000 12%, transparent 72%);
-  mask-image: radial-gradient(ellipse 70% 72% at 62% 45%, #000 12%, transparent 72%);
-  opacity: 0.8;
-  animation: lp-aurora-rays 6s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-@keyframes lp-aurora-a {
-  0% { transform: translate3d(-4%, 3%, 0) scale(1.02) rotate(-3deg); opacity: 0.78; }
-  50% { transform: translate3d(4%, -4%, 0) scale(1.14) rotate(3deg); opacity: 1; }
-  100% { transform: translate3d(-2%, 3%, 0) scale(1.06) rotate(-2deg); opacity: 0.86; }
-}
-@keyframes lp-aurora-b {
-  0% { transform: translate3d(-3%, 2%, 0) scale(1.1) rotate(2deg); opacity: 0.6; }
-  50% { transform: translate3d(5%, -4%, 0) scale(0.94) rotate(-3deg); opacity: 0.96; }
-  100% { transform: translate3d(-2%, 3%, 0) scale(1.12) rotate(2deg); opacity: 0.7; }
-}
-@keyframes lp-aurora-rays {
-  0% { transform: rotate(-5deg) scale(1.02); opacity: 0.6; }
-  50% { transform: rotate(5deg) scale(1.08); opacity: 0.95; }
-  100% { transform: rotate(-5deg) scale(1.02); opacity: 0.65; }
-}
-@keyframes lp-aurora-wave-a {
-  0% { transform: translate3d(-4%, 3%, 0) rotate(-16deg) scaleX(1); opacity: 0.62; }
-  50% { transform: translate3d(5%, -4%, 0) rotate(-12deg) scaleX(1.12); opacity: 0.95; }
-  100% { transform: translate3d(-3%, 5%, 0) rotate(-19deg) scaleX(0.96); opacity: 0.7; }
-}
-@keyframes lp-aurora-wave-b {
-  0% { transform: translate3d(4%, -2%, 0) rotate(-8deg) scaleX(0.96); opacity: 0.52; }
-  50% { transform: translate3d(-5%, 4%, 0) rotate(-3deg) scaleX(1.12); opacity: 0.88; }
-  100% { transform: translate3d(3%, 2%, 0) rotate(-11deg) scaleX(1.02); opacity: 0.6; }
+  background: radial-gradient(closest-side, rgba(140, 70, 230, 0.26) 0%, rgba(88, 32, 168, 0.14) 52%, transparent 100%);
+  filter: blur(8px);
+  transform: translate3d(0, calc(var(--sp) * -26px), 0);
 }
 
 .hero-stage {
@@ -221,59 +142,64 @@ header.top.landing-header nav a[aria-current="page"]::after {
   z-index: 1;
 }
 
-/* 핑크/레드 불티(Ember) 파티클 — CSS 전용, 아래에서 위로 천천히 떠오르며 반짝임 */
-.hero-embers {
+/* 장미 꽃잎 (보라·핑크빛) — 오르카 주변~배경을 천천히 살랑이며 떨어진다.
+   z-index 4: 오르카(z2)·그라데이션(z3) 위, 카피(z6)·실적 바(z7) 아래라 글자를 가리지 않는다 */
+.hero-petals {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
   overflow: hidden;
-  mix-blend-mode: screen;
 }
-.ember {
+.petal {
   position: absolute;
-  bottom: -4%;
-  left: var(--x, 50%);
-  width: var(--s, 4px);
-  height: var(--s, 4px);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 228, 240, 0.96) 0%, rgba(255, 108, 172, 0.92) 36%, rgba(255, 42, 110, 0.6) 62%, transparent 78%);
-  box-shadow: 0 0 8px rgba(255, 64, 148, 0.78), 0 0 20px rgba(255, 36, 88, 0.46);
+  top: 0;
+  left: var(--x, 70%);
+  width: var(--w, 14px);
+  height: calc(var(--w, 14px) * 1.32);
+  border-radius: 86% 14% 86% 14% / 68% 32% 68% 32%;
+  background: linear-gradient(140deg, var(--c1, #e6b6fa) 0%, var(--c2, #a35be0) 46%, var(--c3, #55208f) 100%);
+  box-shadow: inset -2px -3px 5px rgba(38, 8, 78, 0.35), 0 0 6px rgba(170, 90, 235, 0.22);
   opacity: 0;
-  transform: translate3d(0, 0, 0) scale(0.5);
-  animation: lp-ember-rise var(--dur, 11s) linear var(--delay, 0s) infinite;
+  transform-origin: 50% 44%;
+  animation: lp-petal-fall var(--dur, 18s) linear var(--delay, 0s) infinite;
   will-change: transform, opacity;
 }
-.ember:nth-child(1)  { --x: 7%;  --s: 4px; --dur: 11s; --delay: -2.1s; --dx: 26px; }
-.ember:nth-child(2)  { --x: 15%; --s: 3px; --dur: 13s; --delay: -7.4s; --dx: -22px; }
-.ember:nth-child(3)  { --x: 23%; --s: 5px; --dur: 12s; --delay: -4.8s; --dx: 18px; }
-.ember:nth-child(4)  { --x: 31%; --s: 3px; --dur: 14s; --delay: -10.2s; --dx: -30px; }
-.ember:nth-child(5)  { --x: 40%; --s: 4px; --dur: 10s; --delay: -1.2s; --dx: 24px; }
-.ember:nth-child(6)  { --x: 49%; --s: 3px; --dur: 12s; --delay: -6.6s; --dx: -18px; }
-.ember:nth-child(7)  { --x: 57%; --s: 5px; --dur: 13s; --delay: -3.5s; --dx: 28px; }
-.ember:nth-child(8)  { --x: 65%; --s: 4px; --dur: 11s; --delay: -8.9s; --dx: -24px; }
-.ember:nth-child(9)  { --x: 73%; --s: 3px; --dur: 15s; --delay: -5.2s; --dx: 22px; }
-.ember:nth-child(10) { --x: 81%; --s: 5px; --dur: 12s; --delay: -9.6s; --dx: -26px; }
-.ember:nth-child(11) { --x: 89%; --s: 4px; --dur: 10s; --delay: -0.8s; --dx: 20px; }
-.ember:nth-child(12) { --x: 95%; --s: 3px; --dur: 14s; --delay: -6.1s; --dx: -16px; }
-@keyframes lp-ember-rise {
-  0% { transform: translate3d(0, 0, 0) scale(0.45); opacity: 0; }
-  8% { opacity: 0.88; }
-  30% { transform: translate3d(calc(var(--dx, 18px) * 0.35), -26vh, 0) scale(1); opacity: 0.42; }
-  48% { opacity: 0.92; }
-  72% { transform: translate3d(calc(var(--dx, 18px) * 0.8), -66vh, 0) scale(0.82); opacity: 0.34; }
-  100% { transform: translate3d(var(--dx, 18px), -100vh, 0) scale(0.5); opacity: 0; }
+.petal:nth-child(3n) { filter: blur(0.5px); }
+.petal:nth-child(4n + 1) { filter: blur(1px); }
+.petal:nth-child(1)  { --x: 46%; --w: 15px; --dur: 17s; --delay: -3s;  --sway: 70px;  --r0: 20deg;  --o: 0.74; --c1: #e8bdfa; --c2: #a55be2; --c3: #5a2496; }
+.petal:nth-child(2)  { --x: 58%; --w: 11px; --dur: 21s; --delay: -11s; --sway: -56px; --r0: -35deg; --o: 0.6;  --c1: #c78ff0; --c2: #8542cc; --c3: #47197d; }
+.petal:nth-child(3)  { --x: 67%; --w: 17px; --dur: 19s; --delay: -6s;  --sway: 84px;  --r0: 55deg;  --o: 0.78; --c1: #efc4fb; --c2: #b566ea; --c3: #6128a2; }
+.petal:nth-child(4)  { --x: 74%; --w: 12px; --dur: 23s; --delay: -16s; --sway: -64px; --r0: -10deg; --o: 0.58; --c1: #b77ce8; --c2: #7a38c0; --c3: #3f1672; }
+.petal:nth-child(5)  { --x: 81%; --w: 16px; --dur: 18s; --delay: -8s;  --sway: 62px;  --r0: 120deg; --o: 0.76; --c1: #f2b6e6; --c2: #c164cf; --c3: #6c2a9c; }
+.petal:nth-child(6)  { --x: 88%; --w: 13px; --dur: 22s; --delay: -1s;  --sway: -70px; --r0: 35deg;  --o: 0.66; --c1: #d49cf4; --c2: #9450d8; --c3: #4d1d86; }
+.petal:nth-child(7)  { --x: 94%; --w: 15px; --dur: 20s; --delay: -13s; --sway: 52px;  --r0: -60deg; --o: 0.7;  --c1: #c488ee; --c2: #8440c8; --c3: #45187a; }
+.petal:nth-child(8)  { --x: 35%; --w: 12px; --dur: 24s; --delay: -18s; --sway: 58px;  --r0: 80deg;  --o: 0.5;  --c1: #b77ce8; --c2: #7a38c0; --c3: #3f1672; }
+.petal:nth-child(9)  { --x: 52%; --w: 10px; --dur: 26s; --delay: -9s;  --sway: -44px; --r0: -20deg; --o: 0.54; --c1: #ab6fe2; --c2: #6f30b5; --c3: #391369; }
+.petal:nth-child(10) { --x: 71%; --w: 14px; --dur: 20s; --delay: -14s; --sway: 66px;  --r0: 200deg; --o: 0.7;  --c1: #edb8f8; --c2: #ad5fe6; --c3: #5e259c; }
+.petal:nth-child(11) { --x: 84%; --w: 11px; --dur: 25s; --delay: -5s;  --sway: -50px; --r0: -90deg; --o: 0.58; --c1: #e9a8e2; --c2: #b256c8; --c3: #622490; }
+.petal:nth-child(12) { --x: 62%; --w: 13px; --dur: 19s; --delay: -2s;  --sway: 60px;  --r0: 150deg; --o: 0.66; --c1: #dba4f4; --c2: #9a55da; --c3: #52208c; }
+.petal:nth-child(13) { --x: 27%; --w: 10px; --dur: 27s; --delay: -12s; --sway: 48px;  --r0: 45deg;  --o: 0.4;  --c1: #a76ce0; --c2: #6c2eb2; --c3: #361266; }
+.petal:nth-child(14) { --x: 97%; --w: 16px; --dur: 18s; --delay: -7s;  --sway: -60px; --r0: 10deg;  --o: 0.72; --c1: #ecc0fb; --c2: #ae62e8; --c3: #5b2399; }
+@keyframes lp-petal-fall {
+  0%   { transform: translate3d(0, -14vh, 0) rotate(var(--r0, 0deg)) rotateY(0deg); opacity: 0; }
+  8%   { opacity: var(--o, 0.7); }
+  25%  { transform: translate3d(calc(var(--sway, 40px) * 0.55), 16vh, 0) rotate(calc(var(--r0, 0deg) + 95deg)) rotateY(60deg); opacity: var(--o, 0.7); }
+  50%  { transform: translate3d(calc(var(--sway, 40px) * -0.25), 48vh, 0) rotate(calc(var(--r0, 0deg) + 185deg)) rotateY(-55deg); opacity: var(--o, 0.7); }
+  75%  { transform: translate3d(calc(var(--sway, 40px) * 0.7), 80vh, 0) rotate(calc(var(--r0, 0deg) + 280deg)) rotateY(40deg); opacity: calc(var(--o, 0.7) * 0.85); }
+  92%  { opacity: calc(var(--o, 0.7) * 0.5); }
+  100% { transform: translate3d(var(--sway, 40px), 118vh, 0) rotate(calc(var(--r0, 0deg) + 360deg)) rotateY(10deg); opacity: 0; }
 }
 
-/* 우측 비주얼: 검은 마법사 + 붉은 사슬 + 메이플 오르카 (스크롤 패럴랙스) */
+/* 우측 비주얼: 오르카 일러스트 (스크롤 패럴랙스) */
 .hero-visual {
   position: absolute;
   right: 0; bottom: 0;
-  height: 100%;
+  height: 94%;
   z-index: 2;
   pointer-events: none;
   transform-origin: 100% 100%;
-  transform: translate3d(0, calc(var(--sp) * 52px), 0) scale(calc(1 + var(--sp) * 0.08));
+  transform: translate3d(0, calc(var(--sp) * 44px), 0) scale(calc(1 + var(--sp) * 0.06));
   will-change: transform;
 }
 .hero-orca {
@@ -283,73 +209,119 @@ header.top.landing-header nav a[aria-current="page"]::after {
   display: block;
   user-select: none;
   -webkit-user-drag: none;
-  transform-origin: 50% 72%;
-  animation: lp-orca-float 5s ease-in-out infinite, lp-orca-glow 5s ease-in-out infinite;
-  will-change: transform, filter;
+  /* 왼쪽·위쪽 가장자리를 투명하게 페이드해 히어로 배경과 경계 없이 이어 붙인다 */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 2.5%, #000 7%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.4) 1.2%, #000 4%);
+  mask-image:
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 2.5%, #000 7%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.4) 1.2%, #000 4%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transform-origin: 50% 78%;
+  animation: lp-orca-float 6s ease-in-out infinite;
+  will-change: transform;
 }
 @keyframes lp-orca-float {
-  0%, 100% { transform: translate3d(0, -6px, 0) scale(1); }
-  50% { transform: translate3d(0, 6px, 0) scale(1.012); }
-}
-@keyframes lp-orca-glow {
-  0%, 100% { filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 16px rgba(255, 46, 136, 0.28)); }
-  50% { filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 36px rgba(255, 46, 136, 0.62)); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
 }
 
-/* 좌측·하단 딥블랙 그라데이션 페이드 */
+/* 좌측 텍스트 존을 딥 퍼플 배경으로 자연스럽게 페이드 */
 .hero-shade {
   position: absolute;
   inset: 0;
   z-index: 3;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(7, 6, 10, 0.98) 0%, rgba(7, 6, 10, 0.92) 22%, rgba(7, 6, 10, 0.42) 42%, rgba(7, 6, 10, 0) 60%),
-    linear-gradient(180deg, rgba(7, 6, 10, 0.55) 0%, rgba(7, 6, 10, 0) 16%, rgba(7, 6, 10, 0) 74%, rgba(7, 6, 10, 0.82) 100%);
+    linear-gradient(90deg, #0a0714 0%, rgba(10, 7, 20, 0.94) 18%, rgba(10, 7, 20, 0.62) 30%, rgba(10, 7, 20, 0.2) 38%, rgba(10, 7, 20, 0) 46%),
+    linear-gradient(180deg, rgba(10, 7, 20, 0.5) 0%, rgba(10, 7, 20, 0) 10%),
+    linear-gradient(180deg, rgba(10, 7, 20, 0) 86%, rgba(10, 7, 20, 0.45) 100%);
 }
 
 /* 좌측 카피 · CTA */
 .hero-copy {
   position: absolute;
-  left: 7.6%;
-  top: 50%;
-  z-index: 5;
+  left: 8.2%;
+  top: 49.5%;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  transform: translate3d(0, calc(-50% + var(--sp) * 64px), 0);
+  transform: translate3d(0, calc(-50% + var(--sp) * 56px), 0);
   opacity: calc(1 - var(--sp) * 1.15);
   will-change: transform, opacity;
 }
 .hero-badge {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 16px 7px 13px;
+  gap: 8px;
+  padding: 8px 18px 8px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 74, 150, 0.55);
-  background: rgba(255, 46, 136, 0.1);
+  border: 1px solid rgba(188, 118, 232, 0.52);
+  background: linear-gradient(180deg, rgba(104, 40, 132, 0.36), rgba(52, 20, 78, 0.36));
   color: var(--lp-pink-text);
   font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.4;
   letter-spacing: -0.01em;
-  box-shadow: 0 0 22px rgba(255, 46, 136, 0.18), inset 0 0 12px rgba(255, 46, 136, 0.08);
+  box-shadow: 0 0 20px rgba(170, 70, 220, 0.16), inset 0 0 14px rgba(170, 70, 220, 0.1);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .hero-badge span { font-size: 14px; line-height: 1; }
 .hero-title {
-  margin-top: 26px;
-  font-weight: 800;
-  font-size: clamp(46px, 4.85vw, 70px);
-  line-height: 1.14;
-  letter-spacing: -0.035em;
-  color: #ffffff;
-  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.55);
+  position: relative;
+  margin-top: 20px;
+  font-weight: 900;
+  font-size: clamp(48px, 5vw, 72px);
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+  color: transparent;
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 36%, #ffe4f5 52%, #ff9fd9 76%, #ff74c6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 1px 1px rgba(112, 12, 88, 0.85))
+    drop-shadow(0 0 3px rgba(255, 86, 198, 0.95))
+    drop-shadow(0 0 16px rgba(240, 44, 160, 0.5))
+    drop-shadow(0 0 36px rgba(160, 52, 230, 0.32));
+  padding-right: 3px;
+}
+.hero-spark {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #ffe6fb 38%, rgba(255, 170, 230, 0.9) 62%, rgba(255, 140, 220, 0) 100%);
+  clip-path: polygon(50% 0%, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0% 50%, 41% 41%);
+  filter: drop-shadow(0 0 6px rgba(255, 170, 235, 0.95)) drop-shadow(0 0 14px rgba(255, 100, 200, 0.7));
+  -webkit-text-fill-color: initial;
+  animation: lp-spark-twinkle 3.4s ease-in-out infinite;
+}
+.hero-spark.spark-1 { width: 26px; height: 26px; left: -16px; top: -6px; }
+.hero-spark.spark-2 { width: 22px; height: 22px; right: -14px; top: 4px; animation-delay: -1.2s; }
+.hero-spark.spark-3 { width: 18px; height: 18px; left: -12px; top: 56%; animation-delay: -2.1s; }
+@keyframes lp-spark-twinkle {
+  0%, 100% { opacity: 0.95; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.55; transform: scale(0.82) rotate(12deg); }
+}
+.hero-sub {
+  margin-top: 6px;
+  font-size: 18.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
 }
 .hero-cta {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 40px;
+  align-items: center;
+  gap: 16px;
+  margin-top: 26px;
 }
 .hero-btn {
   display: inline-flex;
@@ -369,35 +341,38 @@ header.top.landing-header nav a[aria-current="page"]::after {
 }
 .hero-btn.primary {
   color: #ffffff;
-  background: linear-gradient(135deg, #ff4aa2 0%, #ff2e8b 55%, #ee1b74 100%);
-  border: 1px solid rgba(255, 130, 185, 0.55);
-  box-shadow: 0 0 30px rgba(255, 46, 136, 0.55), 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  background: linear-gradient(180deg, #ff45b8 0%, #fb2aa0 48%, #ef1a8f 100%);
+  border: 1px solid rgba(255, 150, 214, 0.5);
+  box-shadow: 0 0 30px rgba(255, 42, 160, 0.5), 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .hero-btn.primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 0 42px rgba(255, 46, 136, 0.72), 0 14px 34px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 40px rgba(255, 46, 160, 0.68), 0 14px 30px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 .hero-btn.ghost {
-  color: #ffe3ef;
-  background: rgba(18, 9, 16, 0.62);
-  border: 1px solid rgba(255, 63, 154, 0.52);
+  color: #f6f0fb;
+  background: rgba(18, 13, 34, 0.72);
+  border: 1px solid rgba(140, 104, 196, 0.62);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  box-shadow: inset 0 0 18px rgba(255, 46, 136, 0.1);
+  box-shadow: inset 0 0 18px rgba(130, 70, 210, 0.12);
 }
 .hero-btn.ghost:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 90, 170, 0.85);
-  background: rgba(255, 46, 136, 0.16);
+  border-color: rgba(190, 150, 240, 0.9);
+  background: rgba(48, 28, 82, 0.78);
 }
 
-/* 하단 풀폭 실적 바 */
+/* 하단 풀폭 실적 바 (히어로 뒤 오르카가 은은히 비치는 반투명 딥 퍼플) */
 .hero-stats {
   position: relative;
-  z-index: 6;
+  z-index: 7;
   flex: 0 0 auto;
-  background: rgba(7, 6, 10, 0.94);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(24, 14, 44, 0.82) 0%, rgba(15, 9, 28, 0.94) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(205, 150, 240, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .hero-stats-inner {
   width: min(1220px, 100% - 64px);
@@ -417,13 +392,13 @@ header.top.landing-header nav a[aria-current="page"]::after {
   padding-left: 26px;
 }
 .hero-stat-label {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(216, 205, 232, 0.66);
 }
 .hero-stat-value {
-  font-size: clamp(22px, 2vw, 28px);
+  font-size: clamp(24px, 2.1vw, 30px);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -435,61 +410,83 @@ header.top.landing-header nav a[aria-current="page"]::after {
   color: var(--lp-accent);
 }
 
-/* 스크롤 상태 변화: 히어로를 지나가는 동안 오로라·비주얼 강조 */
-.hero[data-scroll-state="moving"] .hero-aurora { opacity: 0.92; }
-.hero[data-scroll-state="out"] .hero-aurora { opacity: 0.6; }
-
 /* --------------------------------------------------------------------------
    태블릿 (768 ~ 1023)
    -------------------------------------------------------------------------- */
 @media (max-width: 1023px) and (min-width: 768px) {
   .lh-inner { padding-inline: 28px; }
+  .lh-brand img { height: 46px; }
   header.top.landing-header nav { gap: 24px; }
   header.top.landing-header nav a, header.top.landing-header nav .drop-btn { font-size: 14px; }
   .hero-copy { left: 6%; }
-  .hero-visual { height: 94%; }
-  .hero-title { font-size: clamp(40px, 5.4vw, 54px); }
+  .hero-title { font-size: clamp(42px, 5.4vw, 56px); }
 }
 
 /* --------------------------------------------------------------------------
-   좁은 화면(<= 899) — 비주얼 상단, 카피 하단 중앙 정렬 (세로형 배치)
+   좁은 화면(<= 899) — 오르카 위, 카피 아래 세로 스택 (중앙 정렬)
    -------------------------------------------------------------------------- */
 @media (max-width: 899px) {
+  .hero { height: auto; min-height: 100svh; }
   .hero-stage {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: center;
+    align-items: stretch;
+    min-height: calc(100svh - var(--lp-header-h));
+    padding: 6px 0 22px;
+    row-gap: 10px;
   }
+  .hero-glow { right: -20%; top: 0; width: 120%; height: 58%; }
   .hero-visual {
-    top: 0; bottom: auto; right: auto; left: 50%;
-    height: auto;
-    width: min(118%, 760px);
+    position: relative;
+    top: auto; right: auto; bottom: auto; left: auto;
+    width: 100%;
+    height: clamp(240px, 42svh, 420px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
     transform-origin: 50% 0;
-    transform: translate3d(calc(-47% + 0px), calc(var(--sp) * 26px), 0) scale(calc(1 + var(--sp) * 0.05));
+    transform: translate3d(0, calc(var(--sp) * 22px), 0) scale(calc(1 + var(--sp) * 0.04));
   }
-  .hero-orca { width: 100%; height: auto; }
-  .aurora-glow.ag1 { right: -20%; top: -6%; width: 120%; height: 58%; }
-  .aurora-glow.ag2 { right: -4%; top: 4%; width: 90%; height: 44%; }
-  .aurora-rays { right: -30%; top: -8%; width: 160%; height: 72%; }
-  .hero-aurora::before { right: -26%; top: -4%; width: 148%; height: 22%; }
-  .hero-aurora::after { right: -18%; top: 12%; width: 128%; height: 14%; }
+  .hero-orca {
+    width: 100%;
+    height: 100%;
+    max-width: 760px;
+    object-fit: cover;
+    object-position: 50% 12%;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, #000 6%, #000 86%, transparent 100%);
+    mask-image:
+      linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, #000 6%, #000 86%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
   .hero-shade {
-    background:
-      linear-gradient(180deg, rgba(7, 6, 10, 0.18) 0%, rgba(7, 6, 10, 0) 14%, rgba(7, 6, 10, 0.28) 38%, rgba(7, 6, 10, 0.8) 52%, rgba(7, 6, 10, 0.97) 64%, rgba(7, 6, 10, 1) 100%);
+    background: linear-gradient(180deg,
+      rgba(10, 7, 20, 0.5) 0%,
+      rgba(10, 7, 20, 0) 10%,
+      rgba(10, 7, 20, 0) 76%,
+      rgba(10, 7, 20, 0.82) 100%);
   }
   .hero-copy {
     position: relative;
     left: auto; top: auto;
     align-items: center;
     text-align: center;
-    padding: 0 20px 16px;
-    transform: translate3d(0, calc(var(--sp) * 22px), 0);
+    padding: 0 20px;
+    transform: translate3d(0, calc(var(--sp) * 18px), 0);
+    opacity: calc(1 - var(--sp) * 1.3);
   }
-  .hero-title { font-size: clamp(34px, 6.4vw, 46px); }
+  .hero-title { font-size: clamp(38px, 6.8vw, 56px); }
+  .hero-sub { font-size: 15.5px; }
 }
 
 /* --------------------------------------------------------------------------
-   모바일 (<= 767) — 로고/메뉴 2행 헤더, 비주얼 상단 + 카피 하단, 실적 2×2
+   모바일 (<= 767) — 로고/메뉴 2행 헤더, 오르카 상단 + 카피 하단, 실적 2×2
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   :root { --lp-header-h: 96px; }
@@ -506,7 +503,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
     height: 52px;
     justify-content: center;
   }
-  .lh-brand img { height: 30px; }
+  .lh-brand img { height: 34px; }
   header.top.landing-header nav {
     position: static;
     transform: none;
@@ -527,16 +524,16 @@ header.top.landing-header nav a[aria-current="page"]::after {
   header.top.landing-header nav .drop-btn { font-size: 13.5px; padding: 13px 0 11px; }
   header.top.landing-header nav a[aria-current="page"]::after { bottom: 2px; }
 
-  /* 히어로: 인앱 브라우저처럼 세로가 짧은 화면에서도 비주얼(.hero-visual)과
+  /* 히어로: 인앱 브라우저처럼 세로가 짧은 화면에서도 오르카(.hero-visual)와
      카피(.hero-copy)가 겹치지 않도록 위아래 세로 흐름으로 배치한다.
      첫 화면(헤더 + 오르카 + 타이틀/CTA)이 화면을 채우고, 실적 바(.hero-stats)는
      그 아래(첫 화면 밖)로 이어져 스크롤할 때 보인다. */
   .hero {
-    --m-pad-top: clamp(6px, 1.4svh, 16px);
-    --m-gap: clamp(20px, 3svh, 28px);
-    --m-copy-h: 206px;
-    --m-talk: 76px;
-    --m-vis: clamp(180px, calc(100svh - var(--lp-header-h) - var(--m-talk) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top) - 6px), 360px);
+    --m-pad-top: clamp(4px, 1.2svh, 12px);
+    --m-gap: clamp(8px, 1.8svh, 18px);
+    --m-copy-h: 258px;
+    --m-talk: 72px;
+    --m-vis: clamp(150px, calc(100svh - var(--lp-header-h) - var(--m-talk) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top) - 4px), 330px);
     height: auto;
     min-height: 100svh;
   }
@@ -544,72 +541,50 @@ header.top.landing-header nav a[aria-current="page"]::after {
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    justify-content: center;
     align-items: stretch;
     min-height: calc(100svh - var(--lp-header-h));
     padding: var(--m-pad-top) 0 var(--m-talk);
     row-gap: var(--m-gap);
   }
   .hero-visual {
-    position: relative;
-    top: auto; right: auto; bottom: auto; left: auto;
-    width: 100%;
+    flex: 0 0 auto;
     height: var(--m-vis);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transform-origin: 50% 0;
-    transform: translate3d(0, calc(var(--sp) * 26px), 0) scale(calc(1 + var(--sp) * 0.05));
   }
-  .hero-orca {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 10%;
-  }
-  .hero-shade {
-    background: linear-gradient(180deg,
-      rgba(7, 6, 10, 0) 0%,
-      rgba(7, 6, 10, 0) calc(var(--m-pad-top) + var(--m-vis) * 0.46),
-      rgba(7, 6, 10, 0.42) calc(var(--m-pad-top) + var(--m-vis) * 0.72),
-      rgba(7, 6, 10, 0.9) calc(var(--m-pad-top) + var(--m-vis) + var(--m-gap) * 0.45),
-      #07060a calc(var(--m-pad-top) + var(--m-vis) + var(--m-gap) + 24px),
-      #07060a 100%);
-  }
-  .hero-copy {
-    padding: 0 20px 4px;
-  }
-  .hero-copy .hero-title {
-    margin-top: 12px;
-    margin-bottom: 0;
-  }
-  .hero-badge { font-size: 12.5px; padding: 6px 14px 6px 11px; }
+  .hero-copy { padding: 0 18px 2px; }
+  .hero-badge { font-size: 12.5px; padding: 7px 15px 7px 12px; gap: 6px; }
+  .hero-badge span { font-size: 13px; }
   .hero-title {
     margin-top: 12px;
-    font-size: clamp(34px, 9.6vw, 44px);
+    font-size: clamp(34px, 9.4vw, 44px);
     line-height: 1.14;
   }
+  .hero-spark.spark-1 { width: 18px; height: 18px; left: -10px; top: -3px; }
+  .hero-spark.spark-2 { width: 16px; height: 16px; right: -9px; top: 3px; }
+  .hero-spark.spark-3 { width: 13px; height: 13px; left: -8px; top: 56%; }
+  .hero-sub { margin-top: 10px; font-size: clamp(13.5px, 3.7vw, 15px); }
   .hero-cta {
-    margin-top: 20px;
+    margin-top: 18px;
     width: 100%;
-    gap: 10px;
+    gap: 8px;
     flex-direction: row;
-    flex-wrap: nowrap;
+    justify-content: center;
   }
-  .hero-btn {
-    flex: 1 1 0;
-    height: 50px;
-    padding: 0 12px;
-    font-size: 15px;
-  }
-  .hero-btn.ghost { flex: 0 0 auto; }
+  .hero-btn { height: 48px; padding: 0 16px; font-size: 14.5px; }
+  .hero-btn.primary { flex: 0 0 auto; }
+  .hero-btn.ghost { flex: 1 1 auto; min-width: 0; }
+
+  /* 모바일 꽃잎: 개수를 줄여 가볍게 */
+  .hero-petals .petal:nth-child(n + 11) { display: none; }
+  .hero-petals .petal:nth-child(n + 8):nth-child(-n + 10) { --w: 10px; }
+
   .hero-stats-inner {
     width: calc(100% - 32px);
     grid-template-columns: repeat(2, 1fr);
-    padding: 14px 0 15px;
+    padding: 12px 0 13px;
     row-gap: 0;
   }
-  .hero-stat { padding: 11px 0 11px 0; }
+  .hero-stat { padding: 11px 0; }
   .hero-stat + .hero-stat {
     border-left: 0;
     padding-left: 0;
@@ -625,24 +600,29 @@ header.top.landing-header nav a[aria-current="page"]::after {
   .hero-stat-value { font-size: 21px; }
 }
 
-/* 아주 좁은 화면: 긴 예약 버튼이 화면 밖으로 나가지 않게 줄인다 */
+/* 아주 좁은 화면: 버튼 글자가 화면 밖으로 나가지 않게 줄인다 */
 @media (max-width: 379px) {
-  .hero-cta { gap: 8px; }
-  .hero-btn { padding: 0 8px; font-size: 14px; }
+  .hero-cta { gap: 6px; }
+  .hero-btn { padding: 0 12px; font-size: 14px; }
+  .hero-sub { font-size: 13px; }
 }
 @media (max-width: 339px) {
+  .hero { --m-copy-h: 280px; }
   .hero-cta { flex-wrap: wrap; }
   .hero-btn, .hero-btn.ghost { flex: 1 1 100%; }
 }
 /* 초소형 화면(폭 360px 미만): 버튼이 두 줄로 쌓여도 카톡 플로팅 버튼에 가리지 않게 비주얼 높이·간격을 줄인다 */
 @media (max-width: 359px) {
   .hero {
-    --m-gap: 10px;
-    --m-vis: clamp(145px, calc(100svh - var(--lp-header-h) - var(--m-talk) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top) - 60px), 360px);
+    --m-gap: 8px;
+    --m-vis: clamp(104px, calc(100svh - var(--lp-header-h) - var(--m-talk) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top)), 330px);
   }
-  .hero-copy .hero-title { margin-top: 8px; }
-  .hero-cta { margin-top: 12px; gap: 6px; }
-  .hero-btn { height: 44px; }
+  .hero-title { margin-top: 8px; }
+  .hero-sub { margin-top: 8px; }
+  .hero-cta { margin-top: 10px; }
+  .hero-btn { height: 42px; }
+  .hero-spark.spark-3 { display: none; }
+  .hero-orca { object-position: 50% 40%; }
 }
 
 /* 신청방법: 세로선을 따라 단계가 나타난다 (.motion은 home.js가 붙인다) */
@@ -665,9 +645,8 @@ header.top.landing-header nav a[aria-current="page"]::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora-glow, .aurora-rays, .hero-aurora::before, .hero-aurora::after,
-  .hero-orca, .ember { animation: none !important; }
-  .hero-visual, .hero-copy, .hero-aurora { transform: none !important; opacity: 1 !important; }
-  .hero-orca { filter: drop-shadow(0 0 20px rgba(255, 46, 136, 0.32)) !important; }
-  .ember { display: none; }
+  .hero-glow, .hero-orca, .hero-spark, .petal { animation: none !important; }
+  .petal { display: none !important; }
+  .hero-visual, .hero-copy { transform: none !important; opacity: 1 !important; }
+  .hero-orca { filter: drop-shadow(0 0 20px rgba(160, 90, 230, 0.35)) !important; }
 }
