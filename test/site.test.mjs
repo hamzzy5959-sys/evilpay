@@ -326,3 +326,6 @@ test("문구·연결 저장: 가까운 엣지의 /api/site 캐시를 지운다",
   try { await call("PUT", "/api/admin/settings", { hours_text: "12시" }); assert.deepEqual(gone, [O + "/api/site"]); }
   finally { if (had) Object.defineProperty(globalThis, "caches", had); else delete globalThis.caches; }
 });
+test("이용 요금 화면에는 운영시간이 없고 문의 화면에는 남아 있다", async () => { const { call } = setup();
+  assert.ok(!(await call("GET", "/pricing")).t.includes("운영시간")); assert.ok(!(await call("GET", "/js/pricing.js")).t.includes("#hours")); assert.ok((await call("GET", "/js/contact.js")).t.includes("hours_text"));
+});

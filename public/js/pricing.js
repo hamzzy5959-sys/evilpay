@@ -14,7 +14,6 @@ try {
     ? `상품권 월 한도 ${won(cap)}: 한도까지는 상품권 단가가 적용되고, 한도를 넘는 금액은 현금 단가로 계산됩니다.`
     : "상품권은 현재 사용할 수 없습니다. (월 한도 0원)";
   const s = site.settings;
-  $("#hours").textContent = s.hours_text || "12:00 ~ 익일 06:00";
   $("#pricingRules").replaceChildren(...[["상담 및 문의", s.contact_text], ["입금", s.pay_text], ["미입금 주문", s.unpaid_text], ["꼭 확인하세요", s.risk_text]]
     .filter(([, v]) => v).map(([k, v]) => el("details", { open: k === "꼭 확인하세요" }, el("summary", { textContent: k }), el("p", { textContent: v }))));
   $("#pricingRules").closest("section").hidden = !$("#pricingRules").children.length;
