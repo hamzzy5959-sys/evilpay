@@ -20,7 +20,7 @@ const routes = {
     const [tiers, settings, slots, overrides, orders, waiting, notices, images, popups] = await Promise.all([
       all(db.prepare("SELECT name,sort,active,target_amount,voucher_per_10k,cash_per_10k FROM tiers ORDER BY sort")),
       all(db.prepare("SELECT key,value FROM settings")),
-      all(db.prepare("SELECT * FROM time_slots")), all(db.prepare("SELECT * FROM slot_overrides WHERE date>=?1 ORDER BY date,hour").bind(kst().slice(0, 10))),
+      all(db.prepare("SELECT * FROM time_slots")), all(db.prepare("SELECT * FROM slot_overrides WHERE date>=?1 ORDER BY date,hour").bind(kst(Date.now() - 6 * 3600e3).slice(0, 10))), // 새벽 6시까지는 전날 영업일
       all(db.prepare("SELECT code,name,status,slot_date,reserve_time,tier,pay_type,amount,quoted_price,source FROM orders WHERE slot_date>=?1 ORDER BY slot_date,reserve_time LIMIT 500")
         .bind(kst(Date.now() - 864e5).slice(0, 10))),
       unpaid(db), all(db.prepare("SELECT * FROM notices ORDER BY pinned DESC,id DESC")),
@@ -47,15 +47,15 @@ const routes = {
     await db.batch(body.map((s) => db.prepare("UPDATE time_slots SET capacity=?2 WHERE hour=?1").bind(s.hour, s.capacity)));
     return json({ ok: true });
   },
-  // 특정 영업일 전체 또는 한 칸. capacity null = 기본 정원으로 되돌리기
+  // 특정 영업일 전체 또는 한 칸, 또는 items: [{ hour, capacity }]로 여러 칸을 한 번에. capacity null = 기본 정원으로 되돌리기
   "PUT overrides": async ({ db, body }) => {
-    const { date, hour, capacity } = body ?? {};
-    if (!isDate(date) || (capacity !== null && !int(capacity, 0, 50)) || (hour != null && !(int(hour, 12, 23) || int(hour, 0, 5)))) return fail("날짜와 정원을 확인하세요.");
+    const { date, hour, capacity, items } = body ?? {}, open = (h) => int(h, 12, 23) || int(h, 0, 5), cap = (c) => c === null || int(c, 0, 50);
+    if (!isDate(date) || (items !== undefined ? !Array.isArray(items) || !items.length || items.length > 18 || !items.every((i) => i && open(i.hour) && cap(i.capacity)) : !cap(capacity) || (hour != null && !open(hour)))) return fail("날짜와 정원을 확인하세요.");
     const next = new Date(Date.parse(date) + 864e5).toISOString().slice(0, 10);
-    const hours = hour != null ? [hour] : [12,13,14,15,16,17,18,19,20,21,22,23,0,1,2,3,4,5];
-    await db.batch(hours.map((h) => { const d = h >= 12 ? date : next; return capacity === null
+    const list = items ?? (hour != null ? [hour] : [12,13,14,15,16,17,18,19,20,21,22,23,0,1,2,3,4,5]).map((h) => ({ hour: h, capacity }));
+    await db.batch(list.map(({ hour: h, capacity: c }) => { const d = h >= 12 ? date : next; return c === null
       ? db.prepare("DELETE FROM slot_overrides WHERE date=?1 AND hour=?2").bind(d, h)
-      : db.prepare("INSERT INTO slot_overrides VALUES(?1,?2,?3) ON CONFLICT(date,hour) DO UPDATE SET capacity=?3").bind(d, h, capacity); }));
+      : db.prepare("INSERT INTO slot_overrides VALUES(?1,?2,?3) ON CONFLICT(date,hour) DO UPDATE SET capacity=?3").bind(d, h, c); }));
     return json({ ok: true });
   },
   "POST orders": async ({ db, env, body, actor, waitUntil }) => {

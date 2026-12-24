@@ -1,8 +1,11 @@
 import { $, el, won, day, toast } from "./common.js";
 import { label, kst } from "./rules.js";
+import { MAX, PARTS, HOURS, hourName, clampCap, today, slotDate, byDay, summary, dayChange } from "./capacity.js";
 import { AGREE_DEFAULT } from "./apply-form.js";
 import { renderMvp, MVP_TEMPLATE, MVP_MAX } from "./mvp.js";
 let data, tab = "예약";
+// 저장하지 않은 정원은 여기 남겨, 다른 탭에 다녀오거나 다른 항목을 저장해도 사라지지 않는다. 열어 둔 접기 상태도 마찬가지다
+let capDay = today(), capPart = "전체"; const capDraft = {}, opened = {};
 const view = $("#view");
 
 async function api(method, path, body) {
@@ -11,20 +14,25 @@ async function api(method, path, body) {
   if (r.type === "opaqueredirect" || r.status === 403) throw new Error("로그인이 끝났습니다. 새 탭에서 /admin을 열어 로그인한 뒤 다시 저장하세요.");
   const d = await r.json(); if (!r.ok) throw new Error(d.error); return d;
 }
-// 저장에 실패하면 화면을 다시 그리지 않아 작성 중인 내용이 남는다
-async function save(btn, method, path, body, done) {
+// after는 저장에 성공했을 때만, 다시 그리기 전에 부른다. 저장에 실패하면 화면을 다시 그리지 않아 작성 중인 내용이 남는다
+async function save(btn, method, path, body, done, after) {
   btn.disabled = true;
-  try { await api(method, path, typeof body === "function" ? await body() : body); data = await api("GET", "all"); draw(); toast(done); }
+  try { await api(method, path, typeof body === "function" ? await body() : body); after?.(); data = await api("GET", "all"); draw(); toast(done); }
   catch (e) { toast(e.message); } finally { btn.disabled = false; }
 }
 const button = (text, onclick, alt) => { const b = el("button", { type: "button", className: `btn${alt ? " alt" : ""}`, textContent: text }); b.onclick = () => onclick(b); return b; };
-const field = (name, input, full) => el("label", { className: full ? "full" : "" }, el("span", { textContent: name }), input);
+const field = (name, input, full, note) => el("label", { className: full ? "full" : "" }, el("span", { textContent: name }), input, note ? el("small", { textContent: note }) : null);
+const help = (text) => el("p", { className: "lead help", textContent: text });
+// 접기: 제목 옆에 요약을 붙이고, 열고 닫은 상태는 다시 그려도 유지한다
+const fold = (title, note, open, ...kids) => { const d = el("details", { className: "fold", open: opened[title] ?? open }, el("summary", {}, el("b", { textContent: title }), note ? el("span", { textContent: note }) : null), el("div", { className: "fold-body" }, ...kids)); d.addEventListener("toggle", () => { opened[title] = d.open; }); return d; };
 const input = (value = "", type = "text", more = {}) => el("input", { type, value: value ?? "", ...more });
 const area = (value = "") => el("textarea", { value: value ?? "" });
 const check = (text, on) => { const i = el("input", { type: "checkbox", checked: !!on }); return { i, node: el("label", {}, i, text) }; };
 const select = (list, value) => el("select", {}, ...list.map(([v, t]) => el("option", { value: v, textContent: t, selected: v === (value ?? "") })));
-const table = (heads, rows, none) => rows.length ? el("div", { className: "scroll" }, el("table", { className: "grid" }, el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { textContent: h })))),
-  el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c) => el("td", {}, ...[].concat(c ?? "-")))))))) : el("p", { className: "empty", textContent: none });
+// 좁은 화면에서는 줄마다 카드로 바뀐다(admin.css). 칸 이름은 data-label로, 표 구조는 role로 남긴다
+const role = (n, name) => { n.setAttribute("role", name); return n; };
+const table = (heads, rows, none) => rows.length ? el("div", { className: "scroll" }, role(el("table", { className: "grid" }, role(el("thead", {}, role(el("tr", {}, ...heads.map((t) => role(el("th", { textContent: t }), "columnheader"))), "row")), "rowgroup"),
+  role(el("tbody", {}, ...rows.map((r) => role(el("tr", {}, ...r.map((c, i) => { const td = role(el("td", {}, ...[].concat(c ?? "-")), "cell"); td.dataset.label = heads[i]; return td; })), "row"))), "rowgroup")), "table")) : el("p", { className: "empty", textContent: none });
 const h = (t) => el("h2", { textContent: t });
 const STATUS = { pending_payment: "입금확인중", confirmed: "예약확정", canceled: "취소" }, SRC = { kakao: "챗봇", discord: "디스코드", admin: "관리자" };
 
@@ -66,6 +74,47 @@ function popupForm(p) {
   view.replaceChildren(h(p ? "팝업 수정" : "팝업 등록"), el("div", { className: "form" }, field("제목", title, true), field("내용", body, true), pics.node, el("p", { className: "full lead", textContent: "사진은 마지막에 올린 1장만 씁니다." }), el("div", { className: "full" }, on.node),
     el("div", { className: "full btns" }, button("저장", (b) => save(b, p ? "PUT" : "POST", "popups", () => ({ id: p?.id, title: title.value, body: body.value, visible: on.i.checked, image: pics.list.at(-1) }), "팝업을 저장했습니다.")), button("닫기", draw, true))));
 }
+const chip = (text, on, onclick) => { const b = el("button", { type: "button", className: "chip", textContent: text, onclick }); if (on !== null) b.setAttribute("aria-pressed", on); return b; };
+const dayName = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}(${"일월화수목금토"[new Date(d).getUTCDay()]})`;
+// 정원 편집기: 범위를 고르고 숫자를 누르면 한 번에 바뀌고, 칸마다 −/+로도 바꾼다. 저장 전까지는 capDraft에만 있다
+function capEditor(key, saved, own, text, submit) {
+  const draft = (capDraft[key] ??= {}), cells = {}, value = (hour) => draft[hour] ?? saved[hour] ?? 0;
+  const set = (hour, n) => { const c = clampCap(n); if (c === (saved[hour] ?? 0)) delete draft[hour]; else draft[hour] = c; };
+  const hours = () => PARTS.find(([name]) => name === capPart)?.[2] ?? HOURS;
+  const bulk = (fn) => () => { hours().forEach((hour) => set(hour, fn(value(hour)))); paint(); };
+  const state = el("span", { className: "cap-state" }), parts = el("div", { className: "chips" });
+  state.setAttribute("role", "status");
+  const ok = button(text, (b) => submit(b, { ...draft }, () => { delete capDraft[key]; })), undo = button("변경 취소", () => { Object.keys(draft).forEach((k) => delete draft[k]); paint(); }, true);
+  const bar = el("div", { className: "cap-save" }, state, ok, undo);
+  const cell = (hour) => {
+    const name = hourName(hour), i = input("", "number", { min: 0, max: MAX, inputMode: "numeric" }), note = el("small");
+    i.setAttribute("aria-label", `${name} 정원`);
+    i.oninput = () => { if (i.value !== "") { set(hour, i.value); paint(i); } };
+    i.onchange = () => paint(); i.onfocus = () => i.select();
+    const step = (sign, n, word) => { const b = el("button", { type: "button", textContent: sign, onclick: () => { set(hour, value(hour) + n); paint(); } }); b.setAttribute("aria-label", `${name} 정원 ${word}`); return b; };
+    const less = step("−", -1, "줄이기"), more = step("+", 1, "늘리기"), node = el("div", { className: "cap" }, el("div", { className: "cap-name" }, el("b", { textContent: name }), note), el("div", { className: "stepper" }, less, i, more));
+    cells[hour] = { i, note, less, more, node }; return node;
+  };
+  // 입력 중인 칸(typing)은 숫자를 건드리지 않는다
+  function paint(typing) {
+    for (const [hour, c] of Object.entries(cells)) {
+      const v = value(hour), changed = hour in draft;
+      if (c.i !== typing) c.i.value = v;
+      c.less.disabled = v <= 0; c.more.disabled = v >= MAX;
+      c.node.classList.toggle("changed", changed); c.node.classList.toggle("off", v === 0);
+      c.note.textContent = [v === 0 ? "휴무" : "", changed ? `${saved[hour] ?? 0}→${v}` : hour in own ? "이 날만" : ""].filter(Boolean).join(" · ");
+    }
+    const n = Object.keys(draft).length;
+    state.textContent = n ? `${n}개 시간 변경됨 · 아직 저장 전` : "바뀐 정원이 없습니다";
+    ok.disabled = undo.disabled = !n; bar.classList.toggle("on", !!n);
+  }
+  const paintParts = () => parts.replaceChildren(...[["전체", ""], ...PARTS].map(([name, range]) => { const b = chip(range ? `${name} ${range}` : name, capPart === name, () => { capPart = name; document.querySelectorAll(".cap-edit").forEach((n) => n.dispatchEvent(new Event("part"))); [...parts.children].find((x) => x.getAttribute("aria-pressed") === "true")?.focus(); }); return b; }));
+  const node = el("div", { className: "cap-edit" }, el("div", { className: "cap-bulk" }, el("b", { textContent: "한 번에 바꾸기" }), el("span", { textContent: "① 시간대" }), parts, el("span", { textContent: "② 정원" }),
+    el("div", { className: "chips" }, ...[0, 1, 2, 3, 5].map((n) => chip(n ? `${n}명` : "휴무", null, bulk(() => n))), chip("−1", null, bulk((v) => v - 1)), chip("+1", null, bulk((v) => v + 1)))),
+  ...PARTS.map(([name, range, list]) => el("div", { className: "cap-part" }, el("h3", { textContent: `${name} ${range}` }), el("div", { className: "caps" }, ...list.map(cell)))), bar);
+  node.addEventListener("part", paintParts); paintParts(); paint();
+  return node;
+}
 // MVP혜택 편집기: 예전 텍스트 형식도, 직접 쓴 HTML·CSS도 저장할 수 있고 저장 전에 카드 모양을 실시간으로 보여 준다
 function mvpEditor(title, ta) {
   ta.classList.add("mvp-src"); ta.spellcheck = false;
@@ -83,36 +132,54 @@ function mvpEditor(title, ta) {
     box);
 }
 const TABS = {
-  예약: () => [h("예약 등록"), orderForm(), h("예약 목록"), table(["일시", "예약자", "등급", "신청 금액", "입금할 금액", "상태", "출처", ""], data.orders.filter((o) => o.status !== "canceled").map((o) =>
-    [label(o.slot_date, o.reserve_time), o.name, o.tier, won(o.amount), o.quoted_price ? won(o.quoted_price) : "미입력", STATUS[o.status], SRC[o.source], act(o)]), "예정된 예약이 없습니다. 위에서 등록하세요.")],
+  예약: () => [fold("예약 직접 등록", "전화·카톡으로 받은 예약을 넣을 때", false, orderForm()), h("예약 목록"), help("어제부터 앞으로의 예약입니다. 입금을 확인했으면 '확정'을 누르세요."), table(["일시", "예약자", "등급", "신청 금액", "입금할 금액", "상태", "출처", ""], data.orders.filter((o) => o.status !== "canceled").map((o) =>
+    [label(o.slot_date, o.reserve_time), o.name, o.tier, won(o.amount), o.quoted_price ? won(o.quoted_price) : "미입력", STATUS[o.status], SRC[o.source], act(o)]), "예정된 예약이 없습니다. 위의 '예약 직접 등록'에서 넣을 수 있습니다.")],
   미입금: () => { const line = (o) => `${o.code} / ${o.name} / ${label(o.slot_date, o.reserve_time)} / ${o.quoted_price ? won(o.quoted_price) : "금액 미입력"}${o.overdue ? " / 3시간 경과" : ""}`;
-    return [h(`미입금 ${data.unpaid.length}건`), el("div", { className: "btns", style: "margin-bottom:16px" }, button("목록 복사", async () => { try { await navigator.clipboard.writeText(data.unpaid.map(line).join("\n")); toast("미입금 목록을 복사했습니다."); } catch { toast("복사하지 못했습니다. 엑셀로 내려받으세요."); } }), el("a", { className: "btn alt", href: "/api/admin/unpaid.csv", textContent: "엑셀 내려받기" })),
+    return [h(`미입금 ${data.unpaid.length}건`), help("입금을 기다리는 예약입니다. 입금이 확인되면 '확정'을 누르세요. 입금 기한은 문구·연결에서 바꿉니다."), el("div", { className: "btns", style: "margin-bottom:16px" }, button("목록 복사", async () => { try { await navigator.clipboard.writeText(data.unpaid.map(line).join("\n")); toast("미입금 목록을 복사했습니다."); } catch { toast("복사하지 못했습니다. 엑셀로 내려받으세요."); } }), el("a", { className: "btn alt", href: "/api/admin/unpaid.csv", textContent: "엑셀 내려받기" })),
       table(["접수번호", "예약자", "일시", "입금할 금액", "기한", ""], data.unpaid.map((o) => [o.code, o.name, label(o.slot_date, o.reserve_time), o.quoted_price ? won(o.quoted_price) : "미입력", o.overdue ? el("span", { className: "late", textContent: "기한 지남" }) : "기한 전", act({ ...data.orders.find((x) => x.code === o.code), ...o, status: "pending_payment" })]), "미입금 예약이 없습니다.")]; },
   단가: () => { const rows = data.tiers.map((t) => ({ t, target: input(t.target_amount / 1e4, "number", { min: 1, step: 1 }), vr: input(t.voucher_per_10k, "number", { min: 1, max: 10000 }), cr: input(t.cash_per_10k, "number", { min: 1, max: 10000 }) }));
     const cap = input(data.settings.voucher_monthly_cap ? data.settings.voucher_monthly_cap / 1e4 : "", "number", { min: 0, placeholder: "0 = 상품권 받지 않음" });
-    return [h("등급별 단가 · 필요 충전 금액"), el("p", { className: "lead", textContent: "필요 충전 금액은 만원 단위, 단가는 1만원당 금액(1~10,000원)입니다. 잘못된 값이 하나라도 있으면 저장되지 않습니다." }),
+    return [h("등급별 단가 · 필요 충전 금액"), el("p", { className: "lead help", textContent: "필요 충전 금액은 만원 단위, 단가는 1만원당 금액(1~10,000원)입니다. 잘못된 값이 하나라도 있으면 저장되지 않습니다." }),
       table(["등급", "필요 충전 (만원)", "상품권 단가 (원/만원)", "현금 단가 (원/만원)"], rows.map((r) => [r.t.name, r.target, r.vr, r.cr]), ""),
       el("div", { className: "form", style: "margin-top:16px" }, field("상품권 월 한도 (만원 · 0 = 상품권 받지 않음)", cap)),
       el("div", { className: "act" }, button("단가·한도 저장", (b) => save(b, "PUT", "pricing", () => ({
         tiers: rows.map((r) => ({ name: r.t.name, target_amount: Math.round(r.target.value) * 1e4, voucher_per_10k: +r.vr.value, cash_per_10k: +r.cr.value })),
         cap: cap.value === "" ? "" : Math.round(+cap.value * 1e4) }), "단가와 한도를 저장했습니다.")))];
   },
-  "시간·정원": () => { const order = [...data.slots].sort((a, b) => (a.hour + 12) % 24 - (b.hour + 12) % 24), caps = order.map((s) => ({ s, i: input(s.capacity, "number", { min: 0, max: 50 }) }));
-    const date = input(kst().slice(0, 10), "date"), hour = select([["", "하루 전체"], ...order.map((s) => [String(s.hour), `${s.hour < 6 ? "새벽 " : ""}${s.hour}시`])]), cap = input(0, "number", { min: 0, max: 50 });
-    const put = (b, capacity, msg) => save(b, "PUT", "overrides", () => ({ date: date.value, hour: hour.value === "" ? null : +hour.value, capacity }), msg);
-    return [h("시간당 정원"), el("p", { className: "lead", textContent: "0으로 두면 그 시간은 예약을 받지 않습니다." }), el("div", { className: "caps" }, ...caps.map((c) => field(`${c.s.hour < 6 ? "새벽 " : ""}${c.s.hour}시`, c.i))),
-      el("div", { className: "act" }, button("정원 저장", (b) => save(b, "PUT", "slots", () => caps.map((c) => ({ hour: c.s.hour, capacity: c.i.value === "" ? -1 : +c.i.value })), "정원을 저장했습니다."))),
-      h("특정 날짜만 바꾸기"), el("p", { className: "lead", textContent: "영업일 기준입니다. 24일 하루 전체는 24일 12시부터 25일 새벽 5시까지입니다." }), el("div", { className: "form" }, field("영업일", date), field("시간", hour), field("정원 (0 = 휴무)", cap),
-        el("div", { className: "btns full" }, button("이 날짜에 적용", (b) => put(b, cap.value === "" ? -1 : +cap.value, "날짜별 정원을 적용했습니다.")), button("기본 정원으로 되돌리기", (b) => put(b, null, "기본 정원으로 되돌렸습니다."), true))),
-      table(["달력 날짜", "시간", "정원"], data.overrides.map((o) => [o.date, `${o.hour}시`, o.capacity || "휴무"]), "따로 바꾼 날짜가 없습니다.")]; },
-  공지: () => [h("공지사항"), button("공지 등록", () => noticeForm()), table(["제목", "등록일", "상태", ""], data.notices.map((n) => [n.title, day(n.created_at), [n.published ? "노출" : "숨김", n.pinned ? ", 고정" : ""], [button("수정", () => noticeForm(n), true), button("삭제", (b) => confirm(`'${n.title}' 공지와 사진을 삭제할까요?`) && save(b, "DELETE", "notices", { id: n.id }, "공지를 삭제했습니다."), true)]]), "등록한 공지가 없습니다.")],
-  팝업: () => [h("공지 팝업"), button("팝업 등록", () => popupForm()), table(["제목", "상태", ""], data.popups.map((p) => [p.title, p.visible ? "노출" : "숨김", [button(p.visible ? "숨기기" : "노출하기", (b) => save(b, "PUT", "popups", { id: p.id, title: p.title, body: p.body, image: p.r2_key, visible: !p.visible }, p.visible ? "팝업을 숨겼습니다." : "팝업을 노출했습니다."), true), button("수정", () => popupForm(p), true), button("삭제", (b) => confirm(`'${p.title}' 팝업을 삭제할까요?`) && save(b, "DELETE", "popups", { id: p.id }, "팝업을 삭제했습니다."), true)]]), "등록한 팝업이 없습니다.")],
-  "문구·연결": () => { const s = data.settings, long = [["hours_text", "작업 진행 시간"], ["contact_text", "상담 및 문의"], ["pay_text", "입금 안내"], ["unpaid_text", "미입금 주문 안내"], ["service_text", "서비스 소개"], ["risk_text", "이용 전 확인 사항"], ["mvp_text", "신청방법 메뉴의 MVP혜택 (텍스트 또는 HTML·CSS 직접 작성)"], ["qna_text", "신청방법 메뉴의 QnA (첫 줄 질문, 다음 줄부터 답변, 질문 사이는 빈 줄)"], ["agree_text", "신청서 확인 항목 (한 줄에 하나, 손님이 모두 체크해야 합니다)"], ["biz_text", "사업자 정보 (화면 맨 아래)"], ["terms_text", "이용약관"], ["privacy_text", "개인정보 처리방침"]].map(([k, t]) => [k, t, area(k === "agree_text" ? s[k] ?? AGREE_DEFAULT : s[k])]);
-    const url = [["kakao_url", "카톡 채널 주소"]].map(([k, t]) => [k, t, input(s[k], "url", { placeholder: "https://" })]),
-      ids = [["discord_guild_id", "서버 ID"], ["discord_admin_channel_id", "관리자 채널 ID"], ["discord_admin_role_id", "직원 역할 ID"]].map(([k, t]) => [k, t, input(s[k], "text", { inputMode: "numeric", maxLength: 20 })]), hours = input(s.pay_due_hours, "number", { min: 1, max: 72 }), rel = select([["0", "자리를 계속 잡아 둠"], ["1", "자리만 풀고 목록에는 남김"]], s.release_overdue);
-    return [h("연결"), el("div", { className: "form" }, ...url.map(([, t, i]) => field(t, i, true)), field("입금 기한 (시간)", hours), field("기한이 지난 미입금 예약", rel)),
-      h("디스코드 (직원 전용)"), el("p", { className: "lead", textContent: "예약 알림과 /예약, /미입금 명령에만 씁니다. 손님 화면에는 나오지 않습니다." }), el("div", { className: "form" }, ...ids.map(([, t, i]) => field(t, i))), h("안내 문구"), el("p", { className: "lead", textContent: "비워 두면 사이트에 표시하지 않습니다." }), el("div", { className: "form" }, ...long.map(([k, t, i]) => k === "mvp_text" ? mvpEditor(t, i) : field(t, i, true))),
-      el("div", { className: "act" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => ({ ...Object.fromEntries([...url, ...ids, ...long].map(([k, , i]) => [k, i.value])), pay_due_hours: hours.value, release_overdue: rel.value }), "문구와 연결을 저장했습니다.")))]; },
+  "시간·정원": () => {
+    const base = Object.fromEntries(data.slots.map((s) => [s.hour, s.capacity])), days = byDay(data.overrides), own = days[capDay] ?? {};
+    const date = input(capDay, "date", { min: today(), required: true }); date.onchange = () => { if (date.value) { capDay = date.value; draw(); } };
+    const reset = (d, b) => confirm(`${dayName(d)} 영업일의 날짜별 정원을 지우고 기본 정원으로 되돌릴까요?`) && save(b, "PUT", "overrides", { date: d, hour: null, capacity: null }, "기본 정원으로 되돌렸습니다.", () => { delete capDraft[d]; });
+    return [h("시간당 정원 (매일 기본)"), help("한 시간에 받을 예약 수입니다. 정원을 줄여도 이미 받은 예약은 취소되지 않습니다."),
+      capEditor("base", base, {}, "기본 정원 저장", (b, changed, done) => save(b, "PUT", "slots", Object.entries(changed).map(([hour, capacity]) => ({ hour: +hour, capacity })), "기본 정원을 저장했습니다.", done)),
+      h("특정 날짜만 바꾸기"), fold("날짜 골라 정원 바꾸기", "임시 휴무 · 바쁜 날", false, help("고른 날짜에만 적용하고 매일 기본 정원은 그대로 둡니다."),
+      el("div", { className: "cap-days" }, field("영업일", date), el("div", { className: "chips" }, ...["오늘", "내일", "모레"].map((t, i) => chip(t, today(Date.now(), i) === capDay, () => { capDay = today(Date.now(), i); draw(); })))),
+      el("p", { className: "cap-range", textContent: `적용 시간: ${dayName(capDay)} 12시 ~ ${dayName(slotDate(capDay, 0))} 새벽 5시` }),
+      capEditor(capDay, { ...base, ...own }, own, "이 날짜에 저장", (b, changed, done) => save(b, "PUT", "overrides", dayChange(capDay, base, own, changed), `${dayName(capDay)} 정원을 저장했습니다.`, done))),
+      el("h3", { textContent: "따로 바꾼 날짜" }), table(["영업일", "바꾼 정원", ""], Object.entries(days).map(([d, caps]) => [dayName(d), summary(caps), [button("수정", () => { capDay = d; opened["날짜 골라 정원 바꾸기"] = true; draw(); $(".cap-days").scrollIntoView({ block: "center" }); }, true), button("되돌리기", (b) => reset(d, b), true)]]), "따로 바꾼 날짜가 없습니다. 모든 날짜에 기본 정원을 씁니다.")]; },
+  공지: () => [h("공지사항"), help("'고정'한 공지는 목록 맨 위에 나옵니다. '숨김'은 손님에게 보이지 않습니다."), button("공지 등록", () => noticeForm()), table(["제목", "등록일", "상태", ""], data.notices.map((n) => [n.title, day(n.created_at), [n.published ? "노출" : "숨김", n.pinned ? ", 고정" : ""], [button("수정", () => noticeForm(n), true), button("삭제", (b) => confirm(`'${n.title}' 공지와 사진을 삭제할까요?`) && save(b, "DELETE", "notices", { id: n.id }, "공지를 삭제했습니다."), true)]]), "등록한 공지가 없습니다.")],
+  팝업: () => [h("공지 팝업"), help("손님이 메인이나 공지사항을 열 때 뜨는 창입니다. 노출 중인 팝업은 최근 3개까지 보입니다."), button("팝업 등록", () => popupForm()), table(["제목", "상태", ""], data.popups.map((p) => [p.title, p.visible ? "노출" : "숨김", [button(p.visible ? "숨기기" : "노출하기", (b) => save(b, "PUT", "popups", { id: p.id, title: p.title, body: p.body, image: p.r2_key, visible: !p.visible }, p.visible ? "팝업을 숨겼습니다." : "팝업을 노출했습니다."), true), button("수정", () => popupForm(p), true), button("삭제", (b) => confirm(`'${p.title}' 팝업을 삭제할까요?`) && save(b, "DELETE", "popups", { id: p.id }, "팝업을 삭제했습니다."), true)]]), "등록한 팝업이 없습니다.")],
+  "문구·연결": () => { const s = data.settings, inputs = [];
+    const item = (key, title, i, note, node) => { inputs.push([key, i]); return node ?? field(title, i, true, note); };
+    const text = (key, title, note) => item(key, title, area(key === "agree_text" ? s[key] ?? AGREE_DEFAULT : s[key]), note);
+    const id = (key, title) => item(key, title, input(s[key], "text", { inputMode: "numeric", maxLength: 20 }), "17~20자리 숫자");
+    const mvp = area(s.mvp_text), form = (...kids) => el("div", { className: "form" }, ...kids);
+    const filled = (...keys) => { const n = keys.filter((k) => s[k]?.trim()).length; return n === keys.length ? "모두 입력됨" : `${keys.length}개 중 ${n}개 입력됨`; };
+    return [h("문구·연결"), help("제목을 누르면 펼쳐집니다. 접어 둔 항목도 아래 저장 버튼 하나로 함께 저장됩니다."),
+      fold("카카오톡 · 입금 기한", filled("kakao_url", "pay_due_hours"), true, form(
+        item("kakao_url", "카톡 채널 주소", input(s.kakao_url, "url", { placeholder: "https://" }), "비우면 손님 화면의 카카오톡 버튼이 사라집니다."),
+        item("pay_due_hours", "입금 기한 (시간)", input(s.pay_due_hours, "number", { min: 1, max: 72 }), "접수 후 이 시간이 지나면 '기한 지남'으로 표시합니다. (1~72)"),
+        item("release_overdue", "기한이 지난 미입금 예약", select([["0", "자리를 계속 잡아 둠"], ["1", "자리만 풀고 목록에는 남김"]], s.release_overdue), "자리를 풀면 다른 손님이 그 시간을 예약할 수 있습니다."))),
+      fold("이용 안내 문구", filled("hours_text", "contact_text", "pay_text", "unpaid_text", "risk_text"), false, help("이용 요금과 문의 화면에 나옵니다. 비워 두면 그 항목은 표시하지 않습니다."), form(
+        text("hours_text", "작업 진행 시간"), text("contact_text", "상담 및 문의"), text("pay_text", "입금 안내"), text("unpaid_text", "미입금 주문 안내"), text("risk_text", "이용 전 확인 사항"), text("service_text", "서비스 소개", "지금은 손님 화면에 표시되지 않는 문구입니다."))),
+      fold("MVP혜택", filled("mvp_text"), false, item("mvp_text", "", mvp, "", mvpEditor("신청방법 메뉴의 MVP혜택 (텍스트 또는 HTML·CSS 직접 작성)", mvp))),
+      fold("QnA · 신청서 확인 항목", filled("qna_text", "agree_text"), false, form(
+        text("qna_text", "신청방법 메뉴의 QnA", "첫 줄은 질문, 다음 줄부터 답변입니다. 질문 사이는 빈 줄로 나눕니다. 비우면 이용 안내 문구로 채웁니다."),
+        text("agree_text", "신청서 확인 항목", "한 줄에 하나씩 적습니다. 손님이 모두 체크해야 신청서를 복사할 수 있습니다."))),
+      fold("사업자 정보 · 약관", filled("biz_text", "terms_text", "privacy_text"), false, form(text("biz_text", "사업자 정보", "모든 손님 화면 맨 아래에 나옵니다."), text("terms_text", "이용약관"), text("privacy_text", "개인정보 처리방침"))),
+      fold("디스코드 (직원 전용)", filled("discord_guild_id", "discord_admin_channel_id", "discord_admin_role_id"), false, help("예약 알림과 /예약, /미입금 명령에만 씁니다. 손님 화면에는 나오지 않습니다."), form(
+        id("discord_guild_id", "서버 ID"), id("discord_admin_channel_id", "관리자 채널 ID"), id("discord_admin_role_id", "직원 역할 ID"))),
+      el("div", { className: "act stick" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => Object.fromEntries(inputs.map(([k, i]) => [k, i.value])), "문구와 연결을 저장했습니다.")))]; },
 };
 function draw() {
   $("#tabs").replaceChildren(...Object.keys(TABS).map((t) => { const b = el("button", { type: "button", textContent: t === "미입금" && data.unpaid.length ? `미입금 ${data.unpaid.length}` : t, onclick: () => { tab = t; draw(); } }); b.role = "tab"; b.setAttribute("aria-selected", t === tab); return b; }));

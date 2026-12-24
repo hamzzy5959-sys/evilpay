@@ -3,6 +3,7 @@ import { makeEnv, handle } from "../dev.mjs";
 import { estimate, quote, split, splitForm, quoteLines, adminInt } from "../public/js/quote.js";
 import { months, agreeItems, checkApply, moveMonth, applyText } from "../public/js/apply-form.js";
 import { lastDate, kst, slotLabel } from "../public/js/rules.js";
+import { HOURS, today, slotDate, businessDay, byDay, summary, clampCap, dayChange } from "../public/js/capacity.js";
 import { status } from "../functions/_lib/public.js";
 import { accessEmail } from "../functions/_lib/access.js";
 import { MVP_TEMPLATE, parseMvp, mvpToHtml, renderMvp, sanitizeMvpHtml, isMvpHtml, MVP_MAX, MVP_QUOTE_HREF, MVP_CONTACT_HREF } from "../public/js/mvp.js";
@@ -270,4 +271,29 @@ test("MVP혜택 저장: HTML 템플릿·CSS도 PUT settings로 저장되고 /mvp
   assert.ok(admin.includes('./mvp.js') && admin.includes("MVP_TEMPLATE") && admin.includes("mvpPreview"), "admin.js에 템플릿·미리보기");
   assert.ok(adminPage.includes('href="/css/mvp.css"'));
   assert.equal((await call("GET", "/js/mvp.js")).s, 200); assert.equal((await call("GET", "/css/mvp.css")).s, 200);
+});
+
+test("정원 규칙: 영업일 묶기, 새벽 6시 전은 전날 영업일, 요약 문구, 0~50", () => {
+  assert.equal(HOURS.length, 18); assert.equal(today(Date.parse("2026-12-25T05:59:00+09:00")), "2026-12-24"); assert.equal(today(Date.parse("2026-12-25T06:00:00+09:00")), "2026-12-25");
+  assert.equal(slotDate("2026-12-31", 3), "2027-01-01"); assert.equal(slotDate("2026-12-31", 23), "2026-12-31"); assert.equal(businessDay("2027-01-01", 3), "2026-12-31");
+  assert.deepEqual(byDay([{ date: "2026-12-25", hour: 1, capacity: 0 }, { date: "2026-12-24", hour: 12, capacity: 2 }]), { "2026-12-24": { 1: 0, 12: 2 } });
+  assert.equal(summary(Object.fromEntries(HOURS.map((h) => [h, 0]))), "하루 전체 휴무");
+  assert.equal(summary({ 12: 0, 13: 0, 15: 0, 20: 3, 23: 1, 0: 1, 1: 1 }), "휴무 12~13시, 15시 / 정원 3 20시 / 정원 1 23시, 새벽 0~1시");
+  const base = { ...Object.fromEntries(HOURS.map((h) => [h, 1])), 5: 0 }, off = Object.fromEntries(HOURS.filter((h) => h !== 5).map((h) => [h, 0]));
+  assert.deepEqual(dayChange(D, base, {}, off), { date: D, hour: null, capacity: 0 }, "하루 휴무는 기본이 0인 칸도 고정");
+  assert.deepEqual(dayChange(D, base, { 12: 3 }, { 12: 1, 13: 2 }), { date: D, items: [{ hour: 12, capacity: null }, { hour: 13, capacity: 2 }] });
+  assert.deepEqual([-1, 51, 2.4, "7", ""].map(clampCap), [0, 50, 2, 7, 0]);
+});
+test("날짜별 정원 여러 칸을 한 번에: 섞어서 저장·되돌리기, 하나라도 잘못되면 전부 거부", async () => { const { call } = setup(), N = day(3), put = (items) => call("PUT", "/api/admin/overrides", { date: D, items });
+  const over = async () => (await call("GET", "/api/admin/all")).j.overrides;
+  assert.equal((await put([{ hour: 12, capacity: 0 }, { hour: 20, capacity: 4 }, { hour: 1, capacity: 2 }])).s, 200);
+  assert.deepEqual(await over(), [{ date: D, hour: 12, capacity: 0 }, { date: D, hour: 20, capacity: 4 }, { date: N, hour: 1, capacity: 2 }]);
+  await put([{ hour: 12, capacity: null }, { hour: 20, capacity: 5 }]); assert.deepEqual(await over(), [{ date: D, hour: 20, capacity: 5 }, { date: N, hour: 1, capacity: 2 }]);
+  for (const bad of [[], [null], "x", null, [{ hour: 8, capacity: 1 }], [{ hour: 13, capacity: 1 }, { hour: 14, capacity: 51 }], [{ hour: 13 }]]) assert.equal((await put(bad)).s, 400, JSON.stringify(bad));
+  assert.equal((await over()).length, 2);
+});
+test("모바일 가로 스크롤 없음: 요금표·관리자 표는 칸 이름을 붙여 카드로 바꾼다", async () => { const { call } = setup(), t = async (p) => (await call("GET", p)).t;
+  const css = await t("/css/site.css"); assert.ok(!/\.price-table\s*\{[^}]*min-width:\s*\d{3}/.test(css) && css.includes("content: attr(data-label)"));
+  assert.ok((await t("/js/pricing.js")).includes("dataset.label") && (await t("/js/admin.js")).includes("dataset.label") && (await t("/css/admin.css")).includes("content:attr(data-label)"));
+  for (const p of ["/contact", "/pricing", "/reservation", "/qna", "/notice"]) assert.ok(!(await t(p)).includes("/admin"), p + " 손님 화면에 관리자 안내 없음");
 });
