@@ -1,5 +1,5 @@
 import { $, el, get, toast, ask, channels, frame } from "./common.js";
-import { label } from "./rules.js";
+import { kst, isDawn, slotLabel } from "./rules.js";
 import { splitForm, quoteLines } from "./quote.js";
 import { GIFTS, months, agreeItems, checkApply, moveMonth, applyText } from "./apply-form.js";
 
@@ -8,7 +8,7 @@ let site, pricing, board, date = "", month = "", request = 0;
 // 시간을 누르면 문의 문구를 복사한다. 메인에서 쓴 신청서가 있으면 희망 일시를 넣은 신청서, 견적만 있으면 견적을 붙인 문구다.
 // 신청 월과 고른 날짜의 달이 다르면 복사하지 않고 신청 월부터 고치게 한다
 function pick(slot) {
-  const when = label(slot.date, slot.time), plain = `${when} 예약 문의드립니다.`;
+  const when = slotLabel(slot.date, slot.time), plain = `${when} 예약 문의드립니다.`;
   let text = plain;
   try {
     const saved = pricing && JSON.parse(sessionStorage.quote ?? "null");
@@ -103,7 +103,7 @@ function drawSlots() {
     type: "button",
     className: "cell open",
     onclick: () => pick(s)
-  }, el("b", { textContent: s.time }), el("span", { textContent: s.date === date ? "예약 가능" : `새벽 ${+s.date.slice(5, 7)}/${+s.date.slice(8)}` })))
+  }, el("b", { textContent: s.time }), el("span", { textContent: isDawn(s.time) ? "새벽" : "예약 가능" })))
     : [el("p", { className: "empty", textContent: "이 날짜에는 예약 가능한 시간이 없습니다. 다른 날짜를 골라 주세요." })]));
 }
 
@@ -126,4 +126,5 @@ loadBoard().catch(() => {
   $("#inv").replaceChildren(el("p", { className: "empty", textContent: "예약 현황을 불러오지 못했습니다. 새로고침해 주세요." }));
 });
 
-setInterval(() => { if (!document.hidden) loadBoard().catch(() => {}); }, 30e3);
+// 자정이 지나 고른 날짜가 어제가 되면 오늘로 넘어간다
+setInterval(() => { if (!document.hidden) loadBoard(date < kst().slice(0, 10) ? "" : date).catch(() => {}); }, 30e3);
