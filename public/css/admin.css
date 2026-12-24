@@ -67,5 +67,5 @@
 /* 입력칸은 한 줄에 하나. 아이폰의 날짜·시간 칸은 기본 모양을 꺼야 폭을 지킨다 */
 .form{grid-template-columns:minmax(0,1fr)}.admin input[type=date],.admin input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-height:48px;text-align:left}
 .caps{grid-template-columns:repeat(2,minmax(0,1fr))}.cap-bulk{grid-template-columns:1fr;padding:14px;gap:8px}
-.fold-body{padding:14px}.mvp-preview{padding:12px}.admin textarea.mvp-src{white-space:pre-wrap}
+.cap-state{flex:1 0 100%}.fold-body{padding:14px}.mvp-preview{padding:12px}.admin textarea.mvp-src{white-space:pre-wrap}
 }
