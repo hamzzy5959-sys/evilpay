@@ -6,6 +6,7 @@ import { lastDate, kst, slotLabel } from "../public/js/rules.js";
 import { HOURS, today, slotDate, businessDay, byDay, summary, clampCap, dayChange } from "../public/js/capacity.js";
 import { status } from "../functions/_lib/public.js";
 import { accessEmail } from "../functions/_lib/access.js";
+import { STATS, statsOf, qnaOf } from "../public/js/content.js";
 import { MVP_TEMPLATE, parseMvp, mvpToHtml, renderMvp, sanitizeMvpHtml, isMvpHtml, MVP_MAX, MVP_QUOTE_HREF, MVP_CONTACT_HREF } from "../public/js/mvp.js";
 const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
 const TIERS = [
@@ -296,4 +297,35 @@ test("모바일 가로 스크롤 없음: 요금표·관리자 표는 칸 이름�
   const css = await t("/css/site.css"); assert.ok(!/\.price-table\s*\{[^}]*min-width:\s*\d{3}/.test(css) && css.includes("content: attr(data-label)"));
   assert.ok((await t("/js/pricing.js")).includes("dataset.label") && (await t("/js/admin.js")).includes("dataset.label") && (await t("/css/admin.css")).includes("content:attr(data-label)"));
   for (const p of ["/contact", "/pricing", "/reservation", "/qna", "/notice"]) assert.ok(!(await t(p)).includes("/admin"), p + " 손님 화면에 관리자 안내 없음");
+});
+test("메인 숫자 실적: 기본값은 index.html과 같고, 저장하면 /api/site로 나가며 잘못된 값은 거부", async () => { const { call } = setup(), put = (v) => call("PUT", "/api/admin/settings", { stats_json: typeof v === "string" ? v : JSON.stringify(v) });
+  const html = (await call("GET", "/")).t, shown = [...html.matchAll(/hero-stat-label">([^<]*)<\/span>\s*<strong class="hero-stat-value">([^<]*)(?:<em>([^<]*)<\/em>)?/g)].map(([, label, value, unit = ""]) => ({ label, value, unit }));
+  assert.deepEqual(shown, STATS); assert.deepEqual(statsOf({}), STATS); assert.deepEqual(statsOf({ stats_json: "{깨진 값" }), STATS);
+  const next = STATS.map((s, i) => (i ? s : { label: " 누적 건수 ", value: "15,000", unit: "건", extra: 1 }));
+  assert.equal((await put(next)).s, 200);
+  const saved = (await call("GET", "/api/site")).j.settings; assert.deepEqual(statsOf(saved)[0], { label: "누적 건수", value: "15,000", unit: "건" });
+  for (const bad of ["x", "null", [], next.slice(1), next.map((s) => ({ ...s, label: "" })), next.map((s) => ({ ...s, value: "", unit: " " })), next.map((s) => ({ ...s, value: "1".repeat(13) })), [null, null, null, null]]) assert.equal((await put(bad)).s, 400, JSON.stringify(bad));
+  assert.deepEqual((await call("GET", "/api/site")).j.settings, saved);
+  assert.equal((await put("")).s, 200); assert.deepEqual(statsOf((await call("GET", "/api/site")).j.settings), STATS);
+});
+test("QnA: 추가·수정·순서·삭제 저장, 전부 지우면 빈 목록, 예전 문구는 그대로 읽는다", async () => { const { call } = setup(), put = (v) => call("PUT", "/api/admin/settings", { qna_json: JSON.stringify(v) });
+  const shown = async () => { const { settings, cap } = (await call("GET", "/api/site")).j; return qnaOf(settings, cap); };
+  const first = await shown(); assert.equal(first.length, 5); assert.ok(first[4].a.includes("600,000원"));
+  await call("PUT", "/api/admin/settings", { qna_text: "질문1\n답1\n답2\n\n질문2\n답" }); assert.deepEqual(await shown(), [{ q: "질문1", a: "답1\n답2" }, { q: "질문2", a: "답" }]);
+  const list = [{ q: "새 질문", a: "첫 문단\n\n둘째 문단 <b>" }, { q: "질문1", a: "고친 답" }];
+  assert.equal((await put(list)).s, 200); assert.deepEqual(await shown(), list);
+  await put([...list].reverse()); assert.equal((await shown())[0].q, "질문1");
+  for (const bad of [{}, null, [{ q: "", a: "답" }], [{ q: "질문", a: " " }], [null], Array(51).fill(list[0]), Array(30).fill({ q: "q", a: "가".repeat(2000) }), [{ q: "q", a: "가".repeat(2001) }]]) assert.equal((await put(bad)).s, 400);
+  assert.equal((await shown()).length, 2);
+  assert.equal((await put(Array(20).fill({ q: "q", a: "가".repeat(1500) }))).s, 200, "2만 자가 넘어도 저장된다");
+  await put([]); assert.deepEqual(await shown(), []);
+});
+test("문구·연결 저장: 가까운 엣지의 /api/site 캐시를 지운다", async () => { const { call } = setup(), gone = [];
+  const had = Object.getOwnPropertyDescriptor(globalThis, "caches");
+  Object.defineProperty(globalThis, "caches", { configurable: true, value: { default: { delete: async (r) => gone.push(r.url) } } });
+  try { await call("PUT", "/api/admin/settings", { hours_text: "12시" }); assert.deepEqual(gone, [O + "/api/site"]); }
+  finally { if (had) Object.defineProperty(globalThis, "caches", had); else delete globalThis.caches; }
+});
+test("이용 요금 화면에는 운영시간이 없고 문의 화면에는 남아 있다", async () => { const { call } = setup();
+  assert.ok(!(await call("GET", "/pricing")).t.includes("운영시간")); assert.ok(!(await call("GET", "/js/pricing.js")).t.includes("#hours")); assert.ok((await call("GET", "/js/contact.js")).t.includes("hours_text"));
 });

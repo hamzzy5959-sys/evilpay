@@ -1,6 +1,7 @@
 import { $, el, won, get, toast, ask, channels, frame, popups } from "./common.js";
 import { splitForm, quoteLines } from "./quote.js";
 import { SERVERS, LOGINS, ROUTES, GIFTS, months, agreeItems, checkApply, applyText } from "./apply-form.js";
+import { statsOf } from "./content.js";
 
 let site, pricing, step = 1;
 const STEPS = 5, RESULT = 3, FORM = 4, PICKS = ["month", "server", "login", "route"], FIELDS = ["total", "voucher", "cash"];
@@ -197,8 +198,18 @@ document.querySelectorAll("[data-add]").forEach((b) => {
   };
 });
 
+// 하단 숫자 실적 4칸(/admin 문구·연결에서 바꾼다). 불러오지 못하면 index.html에 적힌 기본값을 보여 준다
+function drawStats(settings) {
+  const box = $("#heroStats");
+  if (settings) box.replaceChildren(...statsOf(settings).map((s) => el("div", { className: "hero-stat" },
+    el("span", { className: "hero-stat-label", textContent: s.label }),
+    el("strong", { className: "hero-stat-value" }, s.value || null, s.unit ? el("em", { textContent: s.unit }) : null))));
+  box.classList.add("ready");
+}
+
 async function loadSite() {
-  const [s, p] = await Promise.all([get("/api/site"), get("/api/pricing")]);
+  const siteLoad = get("/api/site").then((x) => { drawStats(x.settings); return x; }, (e) => { drawStats(); throw e; });
+  const [s, p] = await Promise.all([siteLoad, get("/api/pricing")]);
   site = s;
   pricing = p;
   drawSite();

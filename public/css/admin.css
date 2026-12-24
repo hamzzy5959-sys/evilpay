@@ -35,6 +35,16 @@
 .fold[open]>summary{border-bottom:1px solid var(--line)}.fold[open]>summary::after{margin-top:-2px;transform:rotate(225deg)}.fold-body{padding:18px}
 .stick{position:sticky;bottom:0;z-index:5;padding:12px 0;background:var(--black)}
 
+/* 메인 숫자 실적, QnA */
+.draft-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}.cap-state.on{color:var(--gold);font-weight:700}.draft-bar .btn:disabled{opacity:.4;cursor:not-allowed}
+.st-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.st-card{min-width:0;margin:0;padding:12px 14px 14px;border:1px solid var(--line);border-radius:var(--radius-sm)}.st-card legend{padding:0 6px;color:var(--dim);font-size:13.5px}
+.st-card .form{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.st-card .form label>span{font-size:13.5px}
+.st-view{margin-bottom:12px;padding:10px 14px;background:var(--black);border-radius:8px}.st-view small{display:block;min-height:20px;color:var(--dim);font-size:13px}.st-view strong{display:block;min-height:34px;font-size:24px;overflow-wrap:anywhere}.st-view em{font-style:normal;color:var(--pink)}
+.qa-item{border:1px solid var(--line);border-radius:var(--radius-sm)}.qa-item+.qa-item{margin-top:8px}
+.qa-head{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 4px}.qa-open{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;padding:6px 10px;border:0;background:none;text-align:left;cursor:pointer}
+.qa-open span{color:var(--pink);font-weight:700}.qa-open b{min-width:0;overflow-wrap:anywhere;font-weight:600}.qa-tools{display:flex;gap:6px}.qa-tools .chip:disabled{opacity:.35;cursor:not-allowed}
+.qa-body{padding:6px 14px 14px;max-width:none}.qa-body[hidden]{display:none}.qa-add{margin-top:12px}
+
 /* 시간·정원 */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:44px;min-width:44px;padding:8px 14px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface-2);font-size:15px;font-weight:600;cursor:pointer}
@@ -67,5 +77,5 @@
 /* 입력칸은 한 줄에 하나. 아이폰의 날짜·시간 칸은 기본 모양을 꺼야 폭을 지킨다 */
 .form{grid-template-columns:minmax(0,1fr)}.admin input[type=date],.admin input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-height:48px;text-align:left}
 .caps{grid-template-columns:repeat(2,minmax(0,1fr))}.cap-bulk{grid-template-columns:1fr;padding:14px;gap:8px}
-.cap-state{flex:1 0 100%}.fold-body{padding:14px}.mvp-preview{padding:12px}.admin textarea.mvp-src{white-space:pre-wrap}
+.cap-state{flex:1 0 100%}.st-cards{grid-template-columns:minmax(0,1fr)}.qa-head{flex-wrap:wrap}.qa-open{flex:1 0 100%}.qa-tools{margin-left:auto}.qa-add .btn{width:100%}.fold-body{padding:14px}.mvp-preview{padding:12px}.admin textarea.mvp-src{white-space:pre-wrap}
 }
