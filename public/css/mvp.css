@@ -1,0 +1,90 @@
+/* ==========================================================================
+   MVP혜택 카드형 화면 — /mvp 및 /admin 실시간 미리보기 공용 (2026-12-24 시안)
+   악녀페이 토큰(--pink-lady, --surface-*, --line, --creamy)에 맞춘 딥 블랙·핑크 포인트
+   ========================================================================== */
+.mvp-body { margin-top: 20px; color: var(--white); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.mvp-body section { padding-block: 0; }
+.mvp-body p { margin: 0; }
+.mvp-body .mvp-lead { margin-top: 8px; color: var(--ink-muted); font-size: 15px; line-height: 1.6; }
+.mvp-body .mvp-lead + .mvp-lead { margin-top: 2px; }
+
+/* 추천 요약 3카드 */
+.mvp-body .mvp-rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
+.mvp-body .mvp-rec-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+  border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+}
+.mvp-body .mvp-rec-tag { font-size: 12px; color: var(--pink-lady); font-weight: 700; }
+.mvp-body .mvp-rec-title { font-size: 17px; font-weight: 800; margin-top: 4px; }
+.mvp-body .mvp-rec-desc { font-size: 13px; color: var(--ink-muted); margin-top: 4px; }
+
+/* 등급별 카드 */
+.mvp-body .mvp-tier-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 24px; }
+.mvp-body .mvp-tier-card {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px;
+  padding: 22px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden;
+}
+.mvp-body .mvp-tier-card.is-black {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, #160c24 0%, #1c0f2b 55%, #231032 100%);
+  border-color: rgba(239, 168, 193, 0.45);
+  box-shadow: 0 10px 32px rgba(239, 168, 193, 0.12);
+}
+.mvp-body .mvp-tier-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mvp-body .mvp-tier-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; }
+.mvp-body .mvp-tier-badge .mvp-cash { font-size: 14px; font-weight: 700; color: var(--creamy); }
+.mvp-body .mvp-pill {
+  font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08); color: #eee; white-space: nowrap;
+}
+.mvp-body .mvp-tier-card.is-black .mvp-pill { background: rgba(239, 168, 193, 0.25); color: #ffd6ec; }
+.mvp-body .mvp-tier-sub { font-size: 13px; color: var(--ink-muted); margin-top: -6px; }
+.mvp-body .mvp-cols { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.mvp-body .mvp-tier-card.is-black .mvp-cols { grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.mvp-body .mvp-grp-title {
+  font-size: 12px; font-weight: 700; color: var(--pink-lady); letter-spacing: 0.02em;
+  margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.mvp-body .mvp-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: #e9e4f2; }
+.mvp-body .mvp-list li { padding-left: 14px; position: relative; }
+.mvp-body .mvp-list li::before { content: "•"; position: absolute; left: 0; color: var(--pink-lady); }
+.mvp-body .mvp-list strong { color: var(--white); font-weight: 800; }
+
+.mvp-body .mvp-t-silver { color: #cbd5e1; }
+.mvp-body .mvp-t-gold { color: #fbbf24; }
+.mvp-body .mvp-t-diamond { color: #67e8f9; }
+.mvp-body .mvp-t-red { color: #fb7185; }
+.mvp-body .mvp-t-black { color: #f472b6; }
+.mvp-body .mvp-t-soft { color: var(--pink-lady); }
+
+/* 모든 등급 공통 + 꼭 확인해 주세요 */
+.mvp-body .mvp-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+.mvp-body .mvp-info-box {
+  background: rgba(255, 255, 255, 0.025); border: 1px solid var(--line); border-radius: 16px; padding: 20px;
+}
+.mvp-body .mvp-info-box h3 { font-size: 15px; font-weight: 700; margin: 0 0 10px; color: var(--white); letter-spacing: -0.01em; }
+
+/* 기준 안내 줄 + CTA */
+.mvp-body .mvp-note-foot {
+  margin-top: 18px; padding: 14px 18px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line);
+  font-size: 12.5px; color: var(--ink-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.mvp-body .mvp-cta-lead { margin-top: 18px; font-size: 13.5px; color: var(--ink-muted); }
+.mvp-body .mvp-cta-row { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+.mvp-body .mvp-btn-p, .mvp-body .mvp-btn-g {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; padding: 12px 24px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.mvp-body .mvp-btn-p { background: var(--pink-lady); color: var(--black); font-weight: 700; }
+.mvp-body .mvp-btn-p:hover { background: var(--light-pink); }
+.mvp-body .mvp-btn-g { border-color: var(--line-strong); color: var(--white); font-weight: 600; background: rgba(255, 255, 255, 0.03); }
+.mvp-body .mvp-btn-g:hover { border-color: var(--pink-lady); color: var(--pink-lady); }
+
+@media (max-width: 760px) {
+  .mvp-body .mvp-rec-grid, .mvp-body .mvp-tier-grid, .mvp-body .mvp-info-grid, .mvp-body .mvp-tier-card.is-black .mvp-cols { grid-template-columns: 1fr; }
+  .mvp-body .mvp-tier-card.is-black { grid-column: auto; }
+  .mvp-body .mvp-tier-card { padding: 18px; }
+  .mvp-body .mvp-rec-card, .mvp-body .mvp-info-box { padding: 16px; }
+}

@@ -1,6 +1,7 @@
 import { $, el, won, day, toast } from "./common.js";
 import { label, kst } from "./rules.js";
 import { AGREE_DEFAULT } from "./apply-form.js";
+import { renderMvp, MVP_TEMPLATE, MVP_MAX } from "./mvp.js";
 let data, tab = "예약";
 const view = $("#view");
 
@@ -65,6 +66,22 @@ function popupForm(p) {
   view.replaceChildren(h(p ? "팝업 수정" : "팝업 등록"), el("div", { className: "form" }, field("제목", title, true), field("내용", body, true), pics.node, el("p", { className: "full lead", textContent: "사진은 마지막에 올린 1장만 씁니다." }), el("div", { className: "full" }, on.node),
     el("div", { className: "full btns" }, button("저장", (b) => save(b, p ? "PUT" : "POST", "popups", () => ({ id: p?.id, title: title.value, body: body.value, visible: on.i.checked, image: pics.list.at(-1) }), "팝업을 저장했습니다.")), button("닫기", draw, true))));
 }
+// MVP혜택 편집기: 예전 텍스트 형식도, 직접 쓴 HTML·CSS도 저장할 수 있고 저장 전에 카드 모양을 실시간으로 보여 준다
+function mvpEditor(title, ta) {
+  ta.classList.add("mvp-src"); ta.spellcheck = false;
+  const box = el("div", { className: "mvp-body mvp-preview", id: "mvpPreview" }), count = el("span", { className: "mvp-count" });
+  const live = el("input", { type: "checkbox", checked: true, id: "mvpLive" }), liveLabel = el("label", { className: "mvp-live", htmlFor: "mvpLive" }, live, "실시간 미리보기");
+  const tally = () => { count.textContent = `${ta.value.length.toLocaleString("ko-KR")} / ${MVP_MAX.toLocaleString("ko-KR")}자`; count.classList.toggle("over", ta.value.length > MVP_MAX); };
+  const paint = () => { tally(); box.innerHTML = renderMvp(ta.value) || '<p class="mvp-lead">미리보기에 표시할 내용이 없습니다.</p>'; };
+  let timer; ta.addEventListener("input", () => { tally(); if (!live.checked) return; clearTimeout(timer); timer = setTimeout(paint, 200); });
+  const loadTemplate = () => { if (!ta.value.trim() || ta.value.trim() === MVP_TEMPLATE.trim() || confirm("입력 중인 MVP혜택 문구를 시안 기본 템플릿으로 바꿀까요?")) { ta.value = MVP_TEMPLATE; paint(); } };
+  paint();
+  return el("div", { className: "full mvp-edit" },
+    el("label", { className: "mvp-label" }, el("span", { textContent: title }), ta),
+    el("div", { className: "mvp-tools" }, button("시안 기본 템플릿 불러오기", loadTemplate), button("미리보기", paint, true), liveLabel, count),
+    el("p", { className: "mvp-help lead", textContent: "예전 텍스트 형식([실버] 30만 캐시 / · 항목 / [모든 등급 공통] / [꼭 확인해 주세요])을 저장하면 등급별 카드로 바꿔 그립니다. HTML(<div>, <ul>, <style> 등)을 직접 쓰면 그 HTML·CSS를 그대로 적용합니다. '시안 기본 템플릿 불러오기'로 카드형 기본본을 넣을 수 있습니다." }),
+    box);
+}
 const TABS = {
   예약: () => [h("예약 등록"), orderForm(), h("예약 목록"), table(["일시", "예약자", "등급", "신청 금액", "입금할 금액", "상태", "출처", ""], data.orders.filter((o) => o.status !== "canceled").map((o) =>
     [label(o.slot_date, o.reserve_time), o.name, o.tier, won(o.amount), o.quoted_price ? won(o.quoted_price) : "미입력", STATUS[o.status], SRC[o.source], act(o)]), "예정된 예약이 없습니다. 위에서 등록하세요.")],
@@ -90,11 +107,11 @@ const TABS = {
       table(["달력 날짜", "시간", "정원"], data.overrides.map((o) => [o.date, `${o.hour}시`, o.capacity || "휴무"]), "따로 바꾼 날짜가 없습니다.")]; },
   공지: () => [h("공지사항"), button("공지 등록", () => noticeForm()), table(["제목", "등록일", "상태", ""], data.notices.map((n) => [n.title, day(n.created_at), [n.published ? "노출" : "숨김", n.pinned ? ", 고정" : ""], [button("수정", () => noticeForm(n), true), button("삭제", (b) => confirm(`'${n.title}' 공지와 사진을 삭제할까요?`) && save(b, "DELETE", "notices", { id: n.id }, "공지를 삭제했습니다."), true)]]), "등록한 공지가 없습니다.")],
   팝업: () => [h("공지 팝업"), button("팝업 등록", () => popupForm()), table(["제목", "상태", ""], data.popups.map((p) => [p.title, p.visible ? "노출" : "숨김", [button(p.visible ? "숨기기" : "노출하기", (b) => save(b, "PUT", "popups", { id: p.id, title: p.title, body: p.body, image: p.r2_key, visible: !p.visible }, p.visible ? "팝업을 숨겼습니다." : "팝업을 노출했습니다."), true), button("수정", () => popupForm(p), true), button("삭제", (b) => confirm(`'${p.title}' 팝업을 삭제할까요?`) && save(b, "DELETE", "popups", { id: p.id }, "팝업을 삭제했습니다."), true)]]), "등록한 팝업이 없습니다.")],
-  "문구·연결": () => { const s = data.settings, long = [["hours_text", "작업 진행 시간"], ["contact_text", "상담 및 문의"], ["pay_text", "입금 안내"], ["unpaid_text", "미입금 주문 안내"], ["service_text", "서비스 소개"], ["risk_text", "이용 전 확인 사항"], ["mvp_text", "신청방법 메뉴의 MVP혜택"], ["qna_text", "신청방법 메뉴의 QnA (첫 줄 질문, 다음 줄부터 답변, 질문 사이는 빈 줄)"], ["agree_text", "신청서 확인 항목 (한 줄에 하나, 손님이 모두 체크해야 합니다)"], ["biz_text", "사업자 정보 (화면 맨 아래)"], ["terms_text", "이용약관"], ["privacy_text", "개인정보 처리방침"]].map(([k, t]) => [k, t, area(k === "agree_text" ? s[k] ?? AGREE_DEFAULT : s[k])]);
+  "문구·연결": () => { const s = data.settings, long = [["hours_text", "작업 진행 시간"], ["contact_text", "상담 및 문의"], ["pay_text", "입금 안내"], ["unpaid_text", "미입금 주문 안내"], ["service_text", "서비스 소개"], ["risk_text", "이용 전 확인 사항"], ["mvp_text", "신청방법 메뉴의 MVP혜택 (텍스트 또는 HTML·CSS 직접 작성)"], ["qna_text", "신청방법 메뉴의 QnA (첫 줄 질문, 다음 줄부터 답변, 질문 사이는 빈 줄)"], ["agree_text", "신청서 확인 항목 (한 줄에 하나, 손님이 모두 체크해야 합니다)"], ["biz_text", "사업자 정보 (화면 맨 아래)"], ["terms_text", "이용약관"], ["privacy_text", "개인정보 처리방침"]].map(([k, t]) => [k, t, area(k === "agree_text" ? s[k] ?? AGREE_DEFAULT : s[k])]);
     const url = [["kakao_url", "카톡 채널 주소"]].map(([k, t]) => [k, t, input(s[k], "url", { placeholder: "https://" })]),
       ids = [["discord_guild_id", "서버 ID"], ["discord_admin_channel_id", "관리자 채널 ID"], ["discord_admin_role_id", "직원 역할 ID"]].map(([k, t]) => [k, t, input(s[k], "text", { inputMode: "numeric", maxLength: 20 })]), hours = input(s.pay_due_hours, "number", { min: 1, max: 72 }), rel = select([["0", "자리를 계속 잡아 둠"], ["1", "자리만 풀고 목록에는 남김"]], s.release_overdue);
     return [h("연결"), el("div", { className: "form" }, ...url.map(([, t, i]) => field(t, i, true)), field("입금 기한 (시간)", hours), field("기한이 지난 미입금 예약", rel)),
-      h("디스코드 (직원 전용)"), el("p", { className: "lead", textContent: "예약 알림과 /예약, /미입금 명령에만 씁니다. 손님 화면에는 나오지 않습니다." }), el("div", { className: "form" }, ...ids.map(([, t, i]) => field(t, i))), h("안내 문구"), el("p", { className: "lead", textContent: "비워 두면 사이트에 표시하지 않습니다." }), el("div", { className: "form" }, ...long.map(([, t, i]) => field(t, i, true))),
+      h("디스코드 (직원 전용)"), el("p", { className: "lead", textContent: "예약 알림과 /예약, /미입금 명령에만 씁니다. 손님 화면에는 나오지 않습니다." }), el("div", { className: "form" }, ...ids.map(([, t, i]) => field(t, i))), h("안내 문구"), el("p", { className: "lead", textContent: "비워 두면 사이트에 표시하지 않습니다." }), el("div", { className: "form" }, ...long.map(([k, t, i]) => k === "mvp_text" ? mvpEditor(t, i) : field(t, i, true))),
       el("div", { className: "act" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => ({ ...Object.fromEntries([...url, ...ids, ...long].map(([k, , i]) => [k, i.value])), pay_due_hours: hours.value, release_overdue: rel.value }), "문구와 연결을 저장했습니다.")))]; },
 };
 function draw() {

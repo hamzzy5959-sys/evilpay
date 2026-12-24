@@ -1,4 +1,5 @@
 import { $, el, won, get, frame } from "./common.js";
+import { renderMvp } from "./mvp.js";
 // 신청방법·MVP혜택·QnA 화면. MVP혜택과 QnA 내용은 /admin 문구·연결에서 바꾼다
 const mvp = $("#mvpText"), qna = $("#qnaList");
 // 빈 줄로 나눈 묶음마다 첫 줄은 질문, 나머지는 답변
@@ -9,7 +10,8 @@ const basic = (s, cap) => [["운영시간이 어떻게 되나요?", s.hours_text
 try {
   const { settings: s, cap } = await get("/api/site");
   frame(s);
-  if (mvp) mvp.textContent = s.mvp_text || "MVP 혜택 안내를 준비하고 있습니다. 궁금한 점은 카카오톡으로 문의해 주세요.";
+  // MVP혜택: 저장된 문구가 HTML이면 그대로, 예전 텍스트 형식이면 카드 레이아웃으로 그린다 (mvp.js)
+  if (mvp) mvp.innerHTML = renderMvp(s.mvp_text) || '<p class="mvp-lead">MVP 혜택 안내를 준비하고 있습니다. 궁금한 점은 카카오톡으로 문의해 주세요.</p>';
   if (qna) {
     const list = s.qna_text ? parse(s.qna_text) : basic(s, cap);
     qna.replaceChildren(...(list.length ? list.map(([q, a]) => el("details", {}, el("summary", { textContent: q }), el("p", { textContent: a })))

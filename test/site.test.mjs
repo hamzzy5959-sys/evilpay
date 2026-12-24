@@ -5,6 +5,7 @@ import { months, agreeItems, checkApply, moveMonth, applyText } from "../public/
 import { lastDate, kst, slotLabel } from "../public/js/rules.js";
 import { status } from "../functions/_lib/public.js";
 import { accessEmail } from "../functions/_lib/access.js";
+import { MVP_TEMPLATE, parseMvp, mvpToHtml, renderMvp, sanitizeMvpHtml, isMvpHtml, MVP_MAX, MVP_QUOTE_HREF, MVP_CONTACT_HREF } from "../public/js/mvp.js";
 const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
 const TIERS = [
   { name: "실버", sort: 1, active: 1, target_amount: 300000, voucher_per_10k: 2600, cash_per_10k: 2900 },
@@ -199,4 +200,74 @@ test("모든 손님 페이지 헤더·푸터가 메인과 같다", async () => {
   for (const p of ["/js/common.js", "/js/home.js"]) assert.ok(!/#rules|#guide/.test((await call("GET", p)).t), p);
   const cj = (await call("GET", "/js/contact.js")).t;
   for (const k of ["hours_text", "contact_text", "pay_text", "unpaid_text", "risk_text"]) assert.ok(cj.includes(k), "문의 화면 " + k);
+});
+
+test("MVP혜택 시안 템플릿: 카드 구성·금지 문구 없음·저장 상한 이내", () => {
+  const t = MVP_TEMPLATE;
+  assert.equal((t.match(/class="mvp-rec-card"/g) || []).length, 3);
+  assert.equal((t.match(/class="mvp-tier-card[ "]/g) || []).length, 5);
+  assert.equal((t.match(/class="mvp-tier-card is-black"/g) || []).length, 1);
+  for (const s of ["강화하는 분 추천", "매일 숙제하는 분 추천", "사냥 많이 하는 분 추천", "다이아 · 90만 캐시", "레드 · 150만 캐시", "블랙 · 250만 캐시",
+    "실버", "골드", "다이아", "레드", "블랙", "입문", "성장 편의", "강화 추천", "숙제 추천", "최고 등급 · 사냥 추천",
+    "모든 등급 공통", "꼭 확인해 주세요", "2026년 12월 24일 넥슨 공식 가이드 기준 · 혜택은 넥슨 정책에 따라 바뀔 수 있습니다.",
+    "내 등급 견적 보기 →", "카카오톡으로 문의하기"]) assert.ok(t.includes(s), s);
+  assert.ok(t.includes(`href="${MVP_QUOTE_HREF}"`) && t.includes(`href="${MVP_CONTACT_HREF}"`));
+  assert.ok(!/공식\s*서비스가\s*아닙니다/.test(t), "제휴 공식 서비스 아님 문구는 넣지 않는다");
+  assert.ok(t.length <= MVP_MAX, `템플릿 길이 ${t.length} > ${MVP_MAX}`);
+  assert.equal(sanitizeMvpHtml(t), t.trim(), "템플릿은 정화 과정에서 손상되지 않는다");
+});
+
+test("MVP혜택 예전 텍스트 형식 → 등급별 카드 HTML로 렌더, 금지 문구·HTML은 걷어낸다", () => {
+  const text = ["나에게 맞는 MVP 등급, 한눈에 확인하세요.", "", "[실버] 30만 캐시", "처음 시작하는 MVP", "· 매주 경험치 3배 쿠폰 5개", "· 스타포스 비용 3% 할인",
+    "", "[다이아] 90만 캐시 · 강화하는 분께 추천", "스타포스 최대 할인 10%를 받는 첫 등급", "## 매주 혜택", "· 경험치 3배 쿠폰 10개", "· 스타포스 10% <할인>",
+    "", "[레드] 150만 캐시 · 매일 숙제하는 분께 추천", "무료 퀵패스가 시작되는 등급", "· 몬파 매일 7회",
+    "", "[블랙] 250만 캐시 · 사냥을 많이 하는 분께 추천", "최고 등급", "· 경험치 5배 쿠폰 2개",
+    "", "[모든 등급 공통]", "· 프리미엄 텔레포트 상시 제공", "", "[꼭 확인해 주세요]", "· 주간 혜택 수량은 매주 목요일 0시에 초기화됩니다.",
+    "2026년 12월 24일 넥슨 공식 가이드 기준입니다. 혜택은 넥슨 정책에 따라 바뀔 수 있습니다.", "악녀페이는 넥슨과 제휴한 공식 서비스가 아닙니다.",
+    "어떤 등급이 맞을지 고민되면 카카오톡으로 편하게 문의해 주세요."].join("\n");
+  assert.ok(!isMvpHtml(text));
+  const d = parseMvp(text);
+  assert.deepEqual(d.tiers.map((t) => [t.name, t.cash, t.pill]), [["실버", "30만 캐시", "입문"], ["다이아", "90만 캐시", "강화 추천"], ["레드", "150만 캐시", "숙제 추천"], ["블랙", "250만 캐시", "최고 등급 · 사냥 추천"]]);
+  assert.equal(d.tiers[1].blocks[0].title, "매주 혜택");
+  assert.equal(d.common.items.length, 1); assert.equal(d.notice.items.length, 1);
+  const html = mvpToHtml(d);
+  assert.equal((html.match(/class="mvp-tier-card/g) || []).length, 4);
+  assert.equal((html.match(/class="mvp-rec-card"/g) || []).length, 3);
+  assert.equal((html.match(/class="mvp-info-box"/g) || []).length, 2);
+  assert.ok(html.includes("mvp-tier-card is-black") && html.includes("mvp-t-diamond") && html.includes("mvp-pill"));
+  assert.ok(html.includes("<li>스타포스 10% &lt;할인&gt;</li>"), "텍스트는 HTML로 해석하지 않고 이스케이프한다");
+  assert.ok(!/공식\s*서비스가\s*아닙니다/.test(html));
+  assert.ok(html.includes("mvp-note-foot") && html.includes("mvp-cta-row") && html.includes("내 등급 견적 보기 →") && html.includes("카카오톡으로 문의하기"));
+  assert.ok(html.includes(`href="${MVP_QUOTE_HREF}"`) && html.includes(`href="${MVP_CONTACT_HREF}"`));
+  assert.equal(renderMvp(""), "");
+});
+
+test("MVP혜택 관리자 직접 HTML·CSS: 그대로 적용하되 script·이벤트·위험 URL은 걷어낸다", () => {
+  const html = renderMvp('<style>.mine{color:#f0f}</style><div class="mine mvp-tier-card"><ul><li>직접 작성</li></ul></div><script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">링크</a>');
+  assert.ok(isMvpHtml(html));
+  assert.ok(html.includes("<style>.mine{color:#f0f}</style>") && html.includes('<div class="mine mvp-tier-card">'));
+  assert.ok(!/<script|onerror|javascript:/i.test(html), html);
+  assert.ok(html.includes('href="#"'));
+  const banned = sanitizeMvpHtml("<div>안내 문구\n악녀페이는 넥슨과 제휴한 공식 서비스가 아닙니다.\n다음 줄</div>");
+  assert.ok(!/공식\s*서비스가\s*아닙니다/.test(banned) && banned.includes("안내 문구") && banned.includes("다음 줄"), banned);
+});
+
+test("MVP혜택 저장: HTML 템플릿·CSS도 PUT settings로 저장되고 /mvp·/admin이 mvp.js·mvp.css를 쓴다", async () => {
+  const { call } = setup();
+  assert.equal((await call("PUT", "/api/admin/settings", { mvp_text: MVP_TEMPLATE })).s, 200);
+  const saved = (await call("GET", "/api/site")).j.settings.mvp_text;
+  assert.equal(saved, MVP_TEMPLATE.trim());
+  assert.ok(!/공식\s*서비스가\s*아닙니다/.test(saved));
+  assert.equal((await call("PUT", "/api/admin/settings", { mvp_text: "x".repeat(MVP_MAX + 1) })).s, 400); // 상한 초과는 저장되지 않는다
+  assert.equal((await call("GET", "/api/site")).j.settings.mvp_text, MVP_TEMPLATE.trim());
+  const legacy = "[실버] 30만 캐시\n처음 시작하는 MVP\n· 혜택";
+  assert.equal((await call("PUT", "/api/admin/settings", { mvp_text: legacy })).s, 200);
+  assert.equal((await call("GET", "/api/site")).j.settings.mvp_text, legacy);
+  const page = (await call("GET", "/mvp")).t;
+  assert.ok(page.includes('href="/css/mvp.css"') && page.includes('class="mvp-body" id="mvpText"'), "mvp.html은 mvp.css와 mvp-body를 쓴다");
+  const guide = (await call("GET", "/js/guide.js")).t, admin = (await call("GET", "/js/admin.js")).t, adminPage = (await call("GET", "/admin")).t;
+  assert.ok(guide.includes('./mvp.js') && guide.includes("renderMvp"), "guide.js는 mvp.js로 렌더한다");
+  assert.ok(admin.includes('./mvp.js') && admin.includes("MVP_TEMPLATE") && admin.includes("mvpPreview"), "admin.js에 템플릿·미리보기");
+  assert.ok(adminPage.includes('href="/css/mvp.css"'));
+  assert.equal((await call("GET", "/js/mvp.js")).s, 200); assert.equal((await call("GET", "/css/mvp.css")).s, 200);
 });
