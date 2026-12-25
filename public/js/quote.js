@@ -1,4 +1,4 @@
-// public/js/quote.js : 견적 규칙(v5.3, #62·#63·#71). 견적기 화면, /admin, 디스코드, 카톡 스킬이 함께 쓴다.
+// public/js/quote.js : 견적 규칙(v5.3, #62·#63·#71). 견적기 화면, 관리자 화면, 디스코드, 카톡 스킬이 함께 쓴다.
 // tiers 행: { name, sort, active, target_amount, voucher_per_10k, cash_per_10k }
 const posInt = (v) => Number.isSafeInteger(v) && v > 0;
 
@@ -64,7 +64,7 @@ export function quoteLines(q) {
   return [`목표 등급: ${q.tier}`, `총 충전 금액: ${man(q.amount)}`, `상품권 사용: ${man(q.voucher)}`, `현금 사용: ${man(q.cash)}`, `예상 금액: ${q.total.toLocaleString("ko-KR")}원`];
 }
 
-// /admin 저장 전 검사. 빈칸이 0으로 저장되는 것을 막는다(#58 ②·#69). 통과하면 숫자, 아니면 null
+// 관리자 화면 저장 전 검사. 빈칸이 0으로 저장되는 것을 막는다(#58 ②·#69). 통과하면 숫자, 아니면 null
 export function adminInt(v, { min = 1, max = 1e8 } = {}) {
   const s = String(v ?? "").replace(/[,\s]/g, "");
   return /^\d+$/.test(s) && +s >= min && +s <= max ? +s : null;

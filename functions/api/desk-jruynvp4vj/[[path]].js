@@ -3,9 +3,10 @@ import { create, confirm, cancel, change, unpaid, csv } from "../../_lib/orders.
 import { sendCard } from "../../_lib/discord.js";
 import { newCode } from "../../_lib/kakao.js";
 import { PUBLIC_KEYS } from "../../_lib/public.js";
-import { toSchedule, kst } from "../../../public/js/rules.js";
+import { toSchedule, kst, isDate } from "../../../public/js/rules.js";
 import { packContent } from "../../../public/js/content.js";
 import { quote, adminInt } from "../../_lib/quote.js";
+import { changed } from "../../_lib/changed.js";
 
 const all = async (s) => (await s.all()).results;
 // 직원용 디스코드 연결값. 손님용 API에는 나가지 않는다
@@ -14,7 +15,6 @@ const READ_KEYS = [...PUBLIC_KEYS, ...IDS, "pay_due_hours", "release_overdue", "
 const KEYS = [...PUBLIC_KEYS, ...IDS, "pay_due_hours", "release_overdue"];
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-const isDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d));
 
 const routes = {
   "GET all": async ({ db }) => {
@@ -30,8 +30,9 @@ const routes = {
       settings: Object.fromEntries(settings.filter((s) => READ_KEYS.includes(s.key)).map((s) => [s.key, s.value])),
       notices: notices.map((n) => ({ ...n, images: images.filter((i) => i.notice_id === n.id).map((i) => i.r2_key) })) });
   },
-  // 단가·목표 금액·월 한도 저장은 functions/api/admin/pricing.js (PUT /api/admin/pricing)
-  "PUT settings": async ({ db, body, request }) => {
+  // 단가·목표 금액·월 한도 저장은 pricing.js
+  "GET audit": async ({ db }) => json(await all(db.prepare("SELECT code,actor,before,after,at FROM audit_log ORDER BY id DESC LIMIT 100"))),
+  "PUT settings": async ({ db, body, request, actor }) => {
     const list = Object.entries(body ?? {});
     for (const row of list) {
       const [k, v] = row;
@@ -42,15 +43,20 @@ const routes = {
       if (!KEYS.includes(k) || typeof v !== "string" || v.length > 20000) return fail(`저장할 수 없는 항목입니다: ${k}`);
       if (k.endsWith("_url") && v && !/^https:\/\/[^\s]+$/.test(v)) return fail("카톡 주소는 https://로 시작해야 합니다.");
       if (IDS.includes(k) && v.trim() && !/^\d{17,20}$/.test(v.trim())) return fail("디스코드 ID는 17~20자리 숫자로 입력하세요.");
-      if (k === "pay_due_hours" && !(+v >= 1 && +v <= 72)) return fail("입금 기한은 1시간에서 72시간 사이로 입력하세요.");
+      if (k === "pay_due_hours" && adminInt(v, { max: 72 }) === null) return fail("입금 기한은 1시간에서 72시간 사이로 입력하세요.");
       if (k === "release_overdue" && !["0", "1"].includes(v)) return fail("자리 처리 값이 올바르지 않습니다.");
     }
-    if (list.length) await db.batch(list.map(([k, v]) => db.prepare("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2").bind(k, v.trim())));
+    // 실제로 바뀐 항목만 저장하고, 바꾸기 전후 값을 변경 기록에 남긴다(긴 글은 바뀐 부분만, changed.js)
+    const old = Object.fromEntries((await all(db.prepare("SELECT key,value FROM settings"))).map((s) => [s.key, s.value]));
+    const diff = list.map(([k, v]) => [k, v.trim()]).filter(([k, v]) => old[k] !== v);
+    if (diff.length) await db.batch(diff.flatMap(([k, v]) => [
+      db.prepare("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2").bind(k, v),
+      ...((old[k] ?? "") === v ? [] : [db.prepare("INSERT INTO audit_log(code,actor,before,after) VALUES(?1,?2,?3,?4)").bind(`문구·연결 ${k}`, actor, ...changed(old[k] ?? "", v))])]));
     await uncache(request, "/api/site");
     return json({ ok: true });
   },
   "PUT slots": async ({ db, body }) => {
-    if (!Array.isArray(body) || !body.every((s) => int(s.hour, 0, 23) && (s.hour >= 12 || s.hour < 6) && int(s.capacity, 0, 50))) return fail("정원은 0에서 50 사이로 입력하세요.");
+    if (!Array.isArray(body) || !body.length || body.length > 18 || !body.every((s) => s && int(s.hour, 0, 23) && (s.hour >= 12 || s.hour < 6) && int(s.capacity, 0, 50))) return fail("정원은 0에서 50 사이로 입력하세요.");
     await db.batch(body.map((s) => db.prepare("UPDATE time_slots SET capacity=?2 WHERE hour=?1").bind(s.hour, s.capacity)));
     return json({ ok: true });
   },
@@ -90,9 +96,10 @@ const routes = {
     return ok ? json({ ok: true }) : fail("그 시간은 정원이 찼거나, 그사이 다른 사람이 바꿨습니다.", 409);
   },
   "GET unpaid.csv": async ({ db }) => new Response(csv(await unpaid(db)), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="unpaid.csv"', "cache-control": "no-store" } }),
-  "POST notices": async ({ db, body, env }) => saveNotice(db, body, env),
+  "POST notices": async ({ db, body, env }) => saveNotice(db, { ...body, id: undefined }, env),
   "PUT notices": async ({ db, body, env }) => int(body?.id, 1, 1e9) ? saveNotice(db, body, env) : fail("없는 공지입니다.", 404),
   "DELETE notices": async ({ db, body, env }) => {
+    if (!int(body.id, 1, 1e9)) return fail("없는 공지입니다.", 404);
     const keys = (await all(db.prepare("SELECT r2_key FROM notice_images WHERE notice_id=?1").bind(body.id))).map((x) => x.r2_key);
     await db.batch([db.prepare("DELETE FROM notice_images WHERE notice_id=?1").bind(body.id), db.prepare("DELETE FROM notices WHERE id=?1").bind(body.id)]);
     if (keys.length) await env.IMAGES.delete(keys);

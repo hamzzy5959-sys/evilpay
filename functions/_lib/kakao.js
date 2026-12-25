@@ -21,7 +21,7 @@ function plain(v) {
 export function parseAmount(v) {
   const m = plain(v).replace(/[\s,]/g, "").match(/^(\d{1,9})(만)?원?$/);
   const n = m ? +m[1] * (m[2] ? 1e4 : 1) : 0;
-  return n > 0 && n % 1e4 === 0 ? n : null;
+  return n > 0 && n <= 1e9 && n % 1e4 === 0 ? n : null;   // 상한은 관리자 화면 등록과 같은 10억 원
 }
 // 0도 받는 금액(전액 현금). 틀리면 null
 export const parseVoucher = (v) => /^0(만|원|만원)?$/.test(plain(v).replace(/\s/g, "")) ? 0 : parseAmount(v);

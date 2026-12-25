@@ -1,12 +1,12 @@
-// /mvp 화면과 /admin 미리보기가 함께 쓰는 MVP혜택 렌더러.
+// /mvp 화면과 관리자 화면 미리보기가 함께 쓰는 MVP혜택 렌더러.
 // - 관리자가 저장한 문구가 HTML(<div>, <ul>, <style> 포함)이면 정화해서 그대로 그리고,
 // - 예전 텍스트 형식([실버] 30만 캐시 / · 항목 / [모든 등급 공통] ...)이면 카드 HTML로 바꾼다.
 // 문서 객체를 쓰지 않는다 — node --test에서도 그대로 불러 쓸 수 있게 순수 함수만 둔다.
 export const MVP_QUOTE_HREF = "/#quote";
 export const MVP_CONTACT_HREF = "/contact";
-export const MVP_MAX = 20000; // PUT /api/admin/settings 글자 수 상한
+export const MVP_MAX = 20000; // 설정 저장 글자 수 상한
 
-// 시안(가독성 개선) 그대로의 기본 템플릿. /admin '시안 기본 템플릿 불러오기'가 이 값을 넣는다
+// 시안(가독성 개선) 그대로의 기본 템플릿. 관리자 화면 '시안 기본 템플릿 불러오기'가 이 값을 넣는다
 export const MVP_TEMPLATE = `<p class="mvp-lead">나에게 맞는 MVP 등급, 한눈에 확인하세요. (최근 13주 동안 메이플ID에서 사용한 넥슨캐시 기준)</p>
 <section class="mvp-rec-grid" aria-label="추천 등급">
   <article class="mvp-rec-card">

@@ -7,7 +7,7 @@ export const LOGINS = ["넥슨 이메일 로그인", "네이버 로그인", "애
 export const ROUTES = ["검색", "지인 소개", "커뮤니티·SNS", "재이용", "기타"];
 export const GIFTS = [["culture", "컬처"], ["happy", "해피"], ["nexon", "넥슨카드"]];
 const BARCODE_OVER = 600000;   // 신청 금액이 이보다 크면 넥슨 바코드 사진이 필요하다
-// /admin 문구·연결의 agree_text를 한 번도 저장하지 않았을 때 쓰는 확인 항목(한 줄에 하나)
+// 관리자 화면 문구·연결의 agree_text를 한 번도 저장하지 않았을 때 쓰는 확인 항목(한 줄에 하나)
 export const AGREE_DEFAULT = ["넥슨 홈페이지 > 넥슨캐시 > 충전한도 설정에서 한도를 200만~300만 원으로 올려 두었습니다.",
   "진행 중에는 접속을 강제로 끊거나 비밀번호를 바꾸지 않겠습니다.", "입금이 확인되어야 예약이 확정되는 것을 확인했습니다."].join("\n");
 export const agreeItems = (text) => (text ?? AGREE_DEFAULT).split("\n").map((s) => s.trim()).filter(Boolean);

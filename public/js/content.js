@@ -1,4 +1,4 @@
-// public/js/content.js : 메인 숫자 실적 4칸과 QnA의 형식·검사. 손님 화면, /admin, 저장 API가 같이 쓴다
+// public/js/content.js : 메인 숫자 실적 4칸과 QnA의 형식·검사. 손님 화면, 관리자 화면, 저장 API가 같이 쓴다
 // 저장 위치는 settings의 stats_json, qna_json(JSON 문자열). 비어 있으면 아래 기본값을 쓴다
 export const STAT_MAX = { label: 12, value: 12, unit: 8 };
 export const QNA_MAX = { items: 50, q: 200, a: 2000, total: 50000 };

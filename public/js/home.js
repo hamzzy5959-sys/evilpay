@@ -198,7 +198,7 @@ document.querySelectorAll("[data-add]").forEach((b) => {
   };
 });
 
-// 하단 숫자 실적 4칸(/admin 문구·연결에서 바꾼다). 불러오지 못하면 index.html에 적힌 기본값을 보여 준다
+// 하단 숫자 실적 4칸(관리자 화면 문구·연결에서 바꾼다). 불러오지 못하면 index.html에 적힌 기본값을 보여 준다
 function drawStats(settings) {
   const box = $("#heroStats");
   if (settings) box.replaceChildren(...statsOf(settings).map((s) => el("div", { className: "hero-stat" },

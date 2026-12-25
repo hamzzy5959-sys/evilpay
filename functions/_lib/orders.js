@@ -1,5 +1,5 @@
 import { mask, kst } from "../../public/js/rules.js";
-// 디스코드, 챗봇, /admin이 함께 쓰는 예약 저장 함수
+// 디스코드, 챗봇, 관리자 화면이 함께 쓰는 예약 저장 함수
 // 자리를 놓은 건: 설정이 켜져 있고 입금 기한이 지난 미입금 건
 export const RELEASED = (t) => `(${t}.status='pending_payment' AND ${t}.pay_due_at<=datetime('now')
   AND EXISTS(SELECT 1 FROM settings WHERE key='release_overdue' AND value='1'))`;
@@ -75,8 +75,8 @@ export async function change(db, before, next, actor) {
   return r.meta.changes > 0; // D1은 트리거가 넣은 audit_log 행까지 세므로 1이 아니라 0보다 큰지로 본다
 }
 
-// /미입금, /admin 미입금 탭, 3시간 경과 알림이 같은 목록을 쓴다
-export const unpaid = async (db) => (await db.prepare(`SELECT code,name,slot_date,reserve_time,tier,amount,quoted_price,pay_due_at,
+// /미입금, 관리자 화면 미입금 탭, 3시간 경과 알림이 같은 목록을 쓴다
+export const unpaid = async (db) => (await db.prepare(`SELECT code,name,slot_date,reserve_time,tier,pay_type,amount,quoted_price,pay_due_at,
   unpaid_alerted_at, pay_due_at<=datetime('now') AS overdue FROM orders WHERE status='pending_payment' ORDER BY pay_due_at`).all()).results;
 
 // 엑셀용 CSV: 한글 깨짐 방지 BOM, 수식으로 실행되는 값 차단
