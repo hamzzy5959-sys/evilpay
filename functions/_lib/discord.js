@@ -3,6 +3,7 @@ import { settings } from "./http.js";
 import { cancel, change, confirm, create, find, match, similar, unpaid } from "./orders.js";
 import { newCode, parseAmount, parseVoucher } from "./kakao.js";
 import { loadPricing } from "./pricing-store.js";
+import { adminInt } from "./quote.js";
 import { rooms } from "./public.js";
 import { kst, label, parseDate, toSchedule } from "../../public/js/rules.js";
 
@@ -56,7 +57,7 @@ async function add(db, v, actor, interactionId, status) {
   if (p.error) return say(p.error);
   const set = await settings(db);
   const r = await create(db, { ...s, code: newCode(s.date), status, name: v.name, tier: v.tier, payType: p.payType, amount: v.amount, quoted: p.quoted,
-    interactionId, dueHours: +(set.pay_due_hours ?? 3), actor, separate: v.separate }, kst().slice(0, 10));
+    interactionId, dueHours: adminInt(set.pay_due_hours) ?? 3, actor, separate: v.separate }, kst().slice(0, 10));
   if (r.result === "same_name") return say(`같은 이름의 예약이 있어 저장하지 않았습니다: ${r.codes.map(safe).join(", ")}\n따로 하나 더 넣으려면 \`별도건: 예\`를 골라 주세요.`);
   if (r.result === "full") return say(`${label(s.date, s.time)}은 마감됐거나 운영시간이 아닙니다.`);
   const o = await get(db, r.code), wait = o.status === "pending_payment";
@@ -70,7 +71,7 @@ async function command(i, db, actor) {
     if (!rows.length) return say("미입금 예약이 없습니다.");
     return say([`미입금 ${rows.length}건 · 입금할 금액 합계 ${won(sum)}`, ...rows.slice(0, 15).map((r) =>
       `${r.overdue ? "[기한 경과] " : ""}${safe(r.code)} · ${safe(r.name)} · ${label(r.slot_date, r.reserve_time)} · ${won(r.quoted_price)}`),
-      rows.length > 15 ? `외 ${rows.length - 15}건은 /admin 미입금 탭에서 볼 수 있습니다.` : ""].join("\n"));
+      rows.length > 15 ? `외 ${rows.length - 15}건은 관리자 화면 미입금 탭에서 볼 수 있습니다.` : ""].join("\n"));
   }
   const sub = i.data.options?.[0], o = Object.fromEntries((sub?.options ?? []).map((x) => [x.name, x.value]));
   if (i.data.name !== "예약" || !sub) return say("알 수 없는 명령어입니다.");
@@ -171,18 +172,18 @@ export async function discord(req, env) {
     return await (i.type === 2 ? command(i, env.DB, actor) : i.type === 3 ? press(i, env.DB, actor) : autocomplete(i, env.DB));
   } catch (e) {
     console.error("discord", e.message);
-    return i.type === 4 ? empty() : say("처리하지 못했습니다. 다시 시도하기 전에 /admin에서 예약 상태를 확인해 주세요.");
+    return i.type === 4 ? empty() : say("처리하지 못했습니다. 다시 시도하기 전에 관리자 화면에서 예약 상태를 확인해 주세요.");
   }
 }
 
-// 챗봇·/admin 접수 직후 관리자 채널에 카드 1건. /예약 명령은 응답이 이미 채널에 남으므로 보내지 않는다
+// 챗봇·관리자 화면 접수 직후 관리자 채널에 카드 1건. /예약 명령은 응답이 이미 채널에 남으므로 보내지 않는다
 export async function sendCard(env, code, send = fetch) {
   const [o, s] = await Promise.all([get(env.DB, code), settings(env.DB)]);
   if (!o || !env.DISCORD_BOT_TOKEN || !isId(s.discord_admin_channel_id)) return false;
   const wait = o.status === "pending_payment";
   const r = await send(`https://discord.com/api/v10/channels/${s.discord_admin_channel_id}/messages`, { method: "POST",
     headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "content-type": "application/json" },
-    body: JSON.stringify({ content: `${o.source === "kakao" ? "챗봇" : "/admin"} 새 예약\n${line(o)}`, allowed_mentions: { parse: [] },
+    body: JSON.stringify({ content: `${o.source === "kakao" ? "챗봇" : "관리자 화면"} 새 예약\n${line(o)}`, allowed_mentions: { parse: [] },
       components: wait ? [{ type: 1, components: [button(`ok|${code}`, "입금 확인 → 예약확정")] }] : [] }) }).catch(() => null);
   if (!r?.ok) console.error("discord card", r?.status ?? "network");
   return !!r?.ok;

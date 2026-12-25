@@ -1,4 +1,4 @@
-// public/js/rules.js : 날짜·시간·이름 가림 규칙. 화면, /admin, 디스코드가 함께 쓴다 (견적은 quote.js)
+// public/js/rules.js : 날짜·시간·이름 가림 규칙. 화면, 관리자 화면, 디스코드가 함께 쓴다 (견적은 quote.js)
 const pad = (n) => String(n).padStart(2, "0");
 const DAY = 864e5;
 export const kst = (now = Date.now()) => new Date(now + 9 * 3600e3).toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM
@@ -8,6 +8,9 @@ export function lastDate(now = Date.now()) {
   const [y, m] = kst(now).split("-").map(Number);
   return new Date(Date.UTC(y, m + 3, 0)).toISOString().slice(0, 10);
 }
+
+// YYYY-MM-DD이고 달력에 있는 날짜인지. Date.parse는 02-31을 3월로 넘겨 버리므로 되돌려 비교한다
+export const isDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
 
 export function parseDate(text, now = Date.now()) {
   const m = String(text ?? "").trim().match(/^(?:(\d{4})[-./])?(\d{1,2})[-./](\d{1,2})$/);

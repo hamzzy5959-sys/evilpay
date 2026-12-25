@@ -1,4 +1,4 @@
-// public/js/capacity.js : 정원 편집 규칙(영업일 = 12시 ~ 다음 날 새벽 5시). /admin 시간·정원 탭이 쓴다
+// public/js/capacity.js : 정원 편집 규칙(영업일 = 12시 ~ 다음 날 새벽 5시). 관리자 화면 시간·정원 탭이 쓴다
 import { kst } from "./rules.js";
 const DAY = 864e5, move = (date, n) => new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10);
 export const MAX = 50;

@@ -1,7 +1,7 @@
 import { $, el, get, frame } from "./common.js";
 import { renderMvp } from "./mvp.js";
 import { qnaOf } from "./content.js";
-// 신청방법·MVP혜택·QnA 화면. MVP혜택과 QnA 내용은 /admin 문구·연결에서 바꾼다
+// 신청방법·MVP혜택·QnA 화면. MVP혜택과 QnA 내용은 관리자 화면 문구·연결에서 바꾼다
 const mvp = $("#mvpText"), qna = $("#qnaList");
 try {
   const { settings: s, cap } = await get("/api/site");

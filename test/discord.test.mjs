@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { makeEnv, handle } from "../dev.mjs";
+import { makeEnv, handle, DESK } from "../dev.mjs";
 import { kst } from "../public/js/rules.js";
 import { run } from "../cron/worker.js";
 import { commands } from "../scripts/register-commands.mjs";
@@ -10,7 +10,7 @@ const hex = (b) => Buffer.from(b).toString("hex"), PUB = hex(await crypto.subtle
 async function setup(t, { ids = true } = {}) {
   const env = makeEnv({ DEV_ADMIN: "1", DISCORD_PUBLIC_KEY: PUB, DISCORD_BOT_TOKEN: "t", UNPAID_WEBHOOK_URL: "https://hook", WAITS: [] }), calls = [];
   t.mock.method(globalThis, "fetch", async (u, o) => { calls.push([String(u), JSON.parse(o.body)]); return new Response("{}"); });
-  const adm = async (m, p, b) => { const r = await handle(new Request(`${O}/api/admin/${p}`, { method: m, headers: { origin: O }, body: b && JSON.stringify(b) }), env); await Promise.all(env.WAITS); return { s: r.status, ...(await r.json()) }; };
+  const adm = async (m, p, b) => { const r = await handle(new Request(`${O}/api/${DESK}/${p}`, { method: m, headers: { origin: O }, body: b && JSON.stringify(b) }), env); await Promise.all(env.WAITS); return { s: r.status, ...(await r.json()) }; };
   if (ids) assert.equal((await adm("PUT", "settings", { discord_guild_id: G, discord_admin_role_id: R, discord_admin_channel_id: C })).s, 200);
   let n = 1;
   const disc = async (i, more = {}) => {
@@ -44,7 +44,7 @@ test("상품권 금액 검사: 한도 초과, 신청 금액 초과, 단위 오�
   assert.match((await k.cmd("접수", { ...base, 금액: "30만", 상품권: "40만" })).content, /신청 금액보다/);
   const { 상품권, ...no } = base; assert.match((await k.cmd("접수", no)).content, /상품권 금액도/); assert.equal(k.rows().length, 0);
   assert.match((await k.cmd("접수", { ...base, 상품권: "0" })).content, /290,000원/); assert.equal(k.rows()[0].pay_type, "normal"); });
-test("변경: 시간만 바꾸면 섞은 견적 유지(/예약, /admin 모두), 금액을 바꾸면 상품권 재입력", async (t) => { const k = await setup(t);
+test("변경: 시간만 바꾸면 섞은 견적 유지(/예약, 관리자 모두), 금액을 바꾸면 상품권 재입력", async (t) => { const k = await setup(t);
   await k.cmd("접수", { ...base, 금액: "60만", 등급: "골드", 상품권: "30만" }); const code = k.rows()[0].code, price = 30 * 2600 + 30 * 2900; assert.equal(k.rows()[0].quoted_price, price);
   assert.match((await k.cmd("변경", { 예약자명: code, 시간: "22:00" })).content, /변경했습니다/); assert.equal(k.rows()[0].quoted_price, price);
   const o = { code, date: D, time: "23:00", amount: 600000, tier: "골드", pay_type: "voucher" }; assert.equal((await k.adm("PUT", "orders", o)).s, 200); assert.deepEqual([k.rows()[0].reserve_time, k.rows()[0].quoted_price], ["23:00", price]);
@@ -58,7 +58,7 @@ test("확정: 이름이 같은 미입금 건 안내, 새 예약 버튼은 두 �
 test("자동완성: 예약 찾기와 빈 시간", async (t) => { const k = await setup(t); await k.cmd("접수", base); const { code } = k.rows()[0];
   assert.equal((await k.auto("확정", { 예약자명: `홍길동${code.slice(-4)}` }, "예약자명"))[0].value, code);
   const x = (await k.auto("접수", { 날짜: D, 시간: "" }, "시간")).map((c) => c.value); assert.ok(x.includes("20:00") && !x.includes("21:00")); });
-test("예약 알림: /admin 등록은 카드 1건, 디스코드 장애여도 등록 성공", async (t) => { const k = await setup(t);
+test("예약 알림: 관리자 등록은 카드 1건, 디스코드 장애여도 등록 성공", async (t) => { const k = await setup(t);
   const o = { name: "@everyone", date: D, time: "20:00", amount: 300000, tier: "실버", pay_type: "voucher" }; assert.equal((await k.adm("POST", "orders", o)).s, 200);
   assert.equal(k.calls.length, 1); assert.ok(k.calls[0][0].includes(`/channels/${C}/`)); assert.deepEqual(k.calls[0][1].allowed_mentions, { parse: [] }); assert.equal(k.calls[0][1].components[0].components[0].custom_id, `ok|${k.rows()[0].code}`);
   t.mock.method(console, "error", () => {}); globalThis.fetch = async () => { throw new Error("down"); }; assert.equal((await k.adm("POST", "orders", { ...o, name: "나비", time: "21:00" })).s, 200); });

@@ -2,7 +2,7 @@ export const $ = (s, r = document) => r.querySelector(s);
 export function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; }
 export const won = (n) => n.toLocaleString("ko-KR") + "원";
 export const day = (utc) => new Date(utc.replace(" ", "T") + "Z").toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
-export async function get(url) { const r = await fetch(url), d = await r.json(); if (!r.ok) throw new Error(d.error || "불러오지 못했습니다."); return d; }
+export async function get(url) { const r = await fetch(url), d = await r.json().catch(() => null); if (!r.ok || !d) throw new Error(d?.error || "불러오지 못했습니다. 새로고침해 주세요."); return d; }
 let timer;
 export function toast(text) { const t = $("#toast"); t.textContent = text; t.hidden = false; clearTimeout(timer); timer = setTimeout(() => { t.hidden = true; }, 4000); }
 
