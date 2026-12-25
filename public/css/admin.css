@@ -70,6 +70,8 @@
 .grid td{display:grid;grid-template-columns:minmax(84px,auto) minmax(0,1fr);gap:12px;align-items:center;padding:4px 0;border:0;text-align:right}
 .grid td::before{content:attr(data-label);color:var(--dim);font-size:14px;text-align:left}
 .grid td:first-child{font-weight:700}
+/* 변경 기록은 글이 길어 칸 이름을 첫 줄에 맞추고 본문을 왼쪽 정렬한다 */
+.log .grid td{align-items:baseline;text-align:left}
 .grid td[data-label=""]{display:block;padding-top:10px}.grid td[data-label=""]>div{display:flex;flex-wrap:wrap;gap:8px}.grid td[data-label=""]::before{display:none}
 .grid td .btn{flex:1;margin:0;min-height:44px}.grid td input:not([type=checkbox]){justify-self:end;width:min(130px,100%)!important}
 }
