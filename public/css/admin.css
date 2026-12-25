@@ -8,6 +8,8 @@
 .admin textarea{min-height:110px;resize:vertical}.admin input[type=checkbox]{width:20px;height:20px;accent-color:var(--pink);vertical-align:-4px;margin-right:6px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end;max-width:900px}.form>*{min-width:0}.form .full{grid-column:1/-1}.form label>span{display:block;color:var(--dim);font-size:15px;margin-bottom:4px}
 .admin .btn{padding:10px 16px}.scroll{overflow-x:auto}.grid{width:100%;border-collapse:collapse;white-space:nowrap}.grid th,.grid td{text-align:left;padding:10px 12px;border-bottom:2px solid var(--plum)}.grid thead th{color:var(--dim);font-weight:400}
+/* 변경 기록: 긴 글도 옆으로 밀지 않고 읽게 전후 칸을 줄바꿈한다 */
+.log .grid td{vertical-align:top}.log .grid td:nth-child(n+4){min-width:220px;white-space:pre-wrap;overflow-wrap:anywhere}
 .grid .btn{padding:6px 12px;margin-right:6px}.grid input:not([type=checkbox]){width:130px}.late{color:var(--gold);font-weight:700}
 .caps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .thumbs{display:flex;gap:10px;flex-wrap:wrap}.thumbs figure{position:relative}.thumbs img{height:90px;display:block}.thumbs button{position:absolute;top:0;right:0;border:0;background:var(--pink);color:#22030F;cursor:pointer;padding:2px 8px}.act{margin-top:16px}

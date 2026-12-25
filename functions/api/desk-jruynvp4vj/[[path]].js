@@ -6,6 +6,7 @@ import { PUBLIC_KEYS } from "../../_lib/public.js";
 import { toSchedule, kst, isDate } from "../../../public/js/rules.js";
 import { packContent } from "../../../public/js/content.js";
 import { quote, adminInt } from "../../_lib/quote.js";
+import { changed } from "../../_lib/changed.js";
 
 const all = async (s) => (await s.all()).results;
 // 직원용 디스코드 연결값. 손님용 API에는 나가지 않는다
@@ -45,12 +46,12 @@ const routes = {
       if (k === "pay_due_hours" && adminInt(v, { max: 72 }) === null) return fail("입금 기한은 1시간에서 72시간 사이로 입력하세요.");
       if (k === "release_overdue" && !["0", "1"].includes(v)) return fail("자리 처리 값이 올바르지 않습니다.");
     }
-    // 실제로 바뀐 항목만 저장하고, 바꾸기 전후 값을 변경 기록에 남긴다(긴 글은 앞 200자)
+    // 실제로 바뀐 항목만 저장하고, 바꾸기 전후 값을 변경 기록에 남긴다(긴 글은 바뀐 부분만, changed.js)
     const old = Object.fromEntries((await all(db.prepare("SELECT key,value FROM settings"))).map((s) => [s.key, s.value]));
     const diff = list.map(([k, v]) => [k, v.trim()]).filter(([k, v]) => old[k] !== v);
     if (diff.length) await db.batch(diff.flatMap(([k, v]) => [
       db.prepare("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2").bind(k, v),
-      ...((old[k] ?? "") === v ? [] : [db.prepare("INSERT INTO audit_log(code,actor,before,after) VALUES(?1,?2,?3,?4)").bind(`문구·연결 ${k}`, actor, (old[k] ?? "").slice(0, 200), v.slice(0, 200))])]));
+      ...((old[k] ?? "") === v ? [] : [db.prepare("INSERT INTO audit_log(code,actor,before,after) VALUES(?1,?2,?3,?4)").bind(`문구·연결 ${k}`, actor, ...changed(old[k] ?? "", v))])]));
     await uncache(request, "/api/site");
     return json({ ok: true });
   },

@@ -352,6 +352,15 @@ test("변경 기록(#T-20): 바뀐 값만 전후로 남고, 로그인 없이는 
   await call("PUT", `/api/${DESK}/pricing`, { ...PRICING, cap: 500000 }); await call("PUT", `/api/${DESK}/slots`, [{ hour: 20, capacity: 3 }]); await call("POST", `/api/${DESK}/orders`, order());
   l = await log(); assert.equal(l.length, 4); assert.ok(l[2].before.endsWith("한도 600000") && l[2].after.endsWith("한도 500000")); assert.equal(l[1].code, "기본 정원");
   env.DEV_ADMIN = undefined; assert.equal((await call("GET", `/api/${DESK}/audit`)).s, 403); });
+test("변경 기록(#T-20): 긴 글은 뒷부분만 고쳐도 바뀐 곳이 전후로 보인다", async () => { const { call } = setup(), long = "가".repeat(5000);
+  const edit = async (from, to) => { for (const v of [from, to]) assert.equal((await call("PUT", `/api/${DESK}/settings`, { terms_text: v })).s, 200); const [r] = (await call("GET", `/api/${DESK}/audit`)).j; return [r.before, r.after]; };
+  const [b, a] = await edit(`${long} 환불은 7일 이내 ${long}끝`, `${long} 환불은 3일 이내 ${long}끝`);
+  assert.ok(b.includes("환불은 7일 이내") && a.includes("환불은 3일 이내")); assert.ok(b.length < 200 && b.startsWith("…") && b.endsWith("…"));
+  const [b2, a2] = await edit(`${long}첫째${long}둘째`, `${long}하나${long}두울`);   // 떨어진 두 곳: 양끝은 남고 가운데는 줄였다고 적는다
+  assert.ok(/첫째[^]*자 생략[^]*둘째$/.test(b2) && /하나[^]*자 생략[^]*두울$/.test(a2)); assert.ok(b2.length < 700);
+  const [b3, a3] = await edit(`${long}끝`, `${long}추가 조항 끝`); assert.ok(a3.includes("추가 조항") && !b3.includes("추가") && b3 !== a3);
+  const [b4, a4] = await edit(`${long}가`, long); assert.notEqual(b4, a4, "같은 글자가 이어지는 곳에서 지워도 전후가 다르다");
+  const [b5, a5] = await edit(`${long}😀`, `${long}😁`); assert.ok(b5.endsWith("😀") && a5.endsWith("😁")); });
 test("예외 처리(#T-20): 잘못된 관리자 입력은 500이 아니라 안내로 답한다", async () => { const { call } = setup();
   for (const [m, p, b, s] of [["PUT", "slots", [], 400], ["PUT", "slots", [null], 400], ["DELETE", "notices", {}, 404], ["DELETE", "notices", { id: "x" }, 404], ["PUT", "settings", { pay_due_hours: "1.5" }, 400], ["PUT", "overrides", { date: "2027-02-31", hour: 12, capacity: 1 }, 400], ["POST", "orders", null, 400]])
     assert.equal((await call(m, `/api/${DESK}/${p}`, b)).s, s, p + JSON.stringify(b));

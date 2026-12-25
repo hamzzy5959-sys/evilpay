@@ -271,7 +271,7 @@ const TABS = {
         id("discord_guild_id", "서버 ID"), id("discord_admin_channel_id", "관리자 채널 ID"), id("discord_admin_role_id", "직원 역할 ID"))),
       el("div", { className: "act stick" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => Object.fromEntries([...inputs.map(([k, i]) => [k, i.value]), ["stats_json", stats.value()], ["qna_json", qna.value()]].filter(([, v]) => v !== undefined)), "문구와 연결을 저장했습니다.",
         () => { delete drafts.stats; delete drafts.qna; fetch("/api/site", { cache: "reload" }).catch(() => {}); })))]; },
-  "변경 기록": () => { const box = el("div", {}, el("p", { className: "empty", textContent: "불러오는 중입니다." }));
+  "변경 기록": () => { const box = el("div", { className: "log" }, el("p", { className: "empty", textContent: "불러오는 중입니다." }));
     const at = (utc) => kst(Date.parse(`${utc.replace(" ", "T")}Z`)).replace("T", " ");
     api("GET", "audit").then((rows) => box.replaceChildren(table(["시각", "누가", "대상", "바꾸기 전", "바꾼 뒤"], rows.map((r) => [at(r.at), r.actor, (r.code ?? "").replace(/^문구·연결 (\w+)$/, (m, k) => LOG_NAMES[k] ?? m), r.before || "-", r.after || "-"]), "아직 기록이 없습니다.")),
       (e) => box.replaceChildren(el("p", { className: "empty", textContent: e.message })));
