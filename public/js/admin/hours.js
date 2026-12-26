@@ -1,6 +1,7 @@
 // 상담·운영·휴무: 상담·작업 시간, 상담 가능/불가 스위치, 하루 휴무, 시간대별 자리 수 (#T-26)
 import { MAX, PARTS, HOURS, byDay, clampCap, dayChange, hourName, slotDate, summary, today } from "../capacity.js";
 import { hoursText, inRange, switchOf, talkOf, talkState } from "../talk.js";
+import { timeText } from "../rules.js";
 import { $, ask, button, card, chip, el, field, guard, input, kst, note, prev, row, S, save, saveSettings, seg, sm, store, tag, tick, when } from "./ui.js";
 import { t } from "../copy.js";
 
@@ -10,7 +11,7 @@ const setTalk = (patch, done) => { const v = talkOf(S()); return saveSettings(nu
 async function pickUntil(mode) {
   const v = talkOf(S()), now = Date.now(), at = kst(now), open = mode === "open", list = [["1시간", now + 3600e3], ["3시간", now + 3 * 3600e3]];
   // 상담 시간 안이면 '오늘 상담 끝까지'도 고를 수 있다
-  if (inRange(v.talk, at.slice(11)) && v.talk.start !== v.talk.end) { let end = Date.parse(`${at.slice(0, 10)}T${v.talk.end}:00+09:00`); if (end <= now) end += 864e5; list.push([`오늘 상담 끝까지 (${v.talk.end})`, end]); }
+  if (inRange(v.talk, at.slice(11)) && v.talk.start !== v.talk.end) { let end = Date.parse(`${at.slice(0, 10)}T${v.talk.end}:00+09:00`); if (end <= now) end += 864e5; list.push([`오늘 상담 끝까지 (${timeText(v.talk.end)})`, end]); }
   let until = list[0][1]; const text = el("p", { className: "big" }), own = input("", "time"), box = el("div");
   const paint = () => { text.textContent = `${when(until)}까지 ${t(open ? "talk.open" : "talk.closed")}`; box.replaceChildren(seg(list.map(([n, x]) => [x, n]), until, (x) => { until = x; own.value = ""; paint(); })); };
   own.onchange = () => { if (!own.value) return; let x = Date.parse(`${at.slice(0, 10)}T${own.value}:00+09:00`); if (x <= Date.now()) x += 864e5; until = x; paint(); };
@@ -57,7 +58,7 @@ function capEditor(key, saved, own, text, submit) {
 const putDay = (b, day, body, done, after) => save(b, "PUT", `overrides?${prev(`override:${day}`)}`, body, done, after);
 async function closeDay(day) {
   const busy = store.data.orders.filter((o) => o.status !== "canceled" && ((o.slot_date === day && o.reserve_time >= "12:00") || (o.slot_date === slotDate(day, 0) && o.reserve_time < "06:00")));
-  if (await ask({ title: `${dayName(day)} 하루를 쉴까요?`, ok: "하루 쉬기", body: [`${dayName(day)} 12시부터 ${dayName(slotDate(day, 0))} 새벽 5시까지 새 예약을 받지 않습니다.`, busy.length ? note(`이미 받은 예약 ${busy.length}건은 취소되지 않습니다. 손님에게 따로 알려 주세요.`) : ""] }))
+  if (await ask({ title: `${dayName(day)} 하루를 쉴까요?`, ok: "하루 쉬기", body: [`${dayName(day)} 낮 12시부터 ${dayName(slotDate(day, 0))} 새벽 5시까지 새 예약을 받지 않습니다.`, busy.length ? note(`이미 받은 예약 ${busy.length}건은 취소되지 않습니다. 손님에게 따로 알려 주세요.`) : ""] }))
     putDay(null, day, { date: day, hour: null, capacity: 0 }, `${dayName(day)} 하루를 휴무로 바꿨습니다.`, () => { delete capDraft[day]; });
 }
 // 상담·작업 시간과 예약 칸이 어긋난 시간. 첫 화면과 여기서 알려 준다
@@ -68,10 +69,14 @@ export function mismatch() {
 export function hoursPage() {
   const s = S(), v = talkOf(s), { data } = store, base = Object.fromEntries(data.slots.map((x) => [x.hour, x.capacity])), days = byDay(data.overrides), own = days[capDay] ?? {};
   const [ts, te, ws, we] = [v.talk.start, v.talk.end, (v.work ?? v.talk).start, (v.work ?? v.talk).end].map((x) => input(x, "time")), work = el("div", { className: "form", hidden: !v.work }, field("작업 시작", ws), field("작업 끝", we)), same = tick("작업 시간도 상담 시간과 같게", !v.work, (on) => { work.hidden = on; });
+  // 입력칸의 시각이 손님 화면에 어떤 말로 보이는지 바로 보여 준다 (예: 낮 12:00 ~ 새벽 06:00)
+  const say = el("p", { className: "sm", role: "status" }), valid = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+  const showSay = () => { const parts = []; if (valid(ts.value) && valid(te.value)) parts.push(`상담 ${hoursText({ start: ts.value, end: te.value })}`); if (!same.i.checked && valid(ws.value) && valid(we.value)) parts.push(`작업 ${hoursText({ start: ws.value, end: we.value })}`); say.textContent = parts.length ? `손님 화면에는 이렇게 보입니다: ${parts.join(" · ")}` : ""; };
+  [ts, te, ws, we].forEach((x) => x.addEventListener("input", showSay)); same.i.addEventListener("change", showSay); showSay();
   const date = input(capDay, "date", { min: today(), required: true }); date.onchange = () => { if (date.value) { capDay = date.value; store.draw(); } }; const bad = mismatch();
   const reset = async (d) => { if (await ask({ title: `${dayName(d)}을 기본 자리 수로 되돌릴까요?`, ok: "되돌리기" })) putDay(null, d, { date: d, hour: null, capacity: null }, "기본 자리 수로 되돌렸습니다.", () => { delete capDraft[d]; }); };
   return { body: [el("div", { className: "grid two" }, talkCard(), card("상담 시간과 작업 시간", v.guessed ? note("상담 시간을 아직 저장한 적이 없습니다. 아래 시각이 맞는지 확인하고 저장해 주세요.") : "", el("div", { className: "form" }, field("상담 시작", ts), field("상담 끝", te, "끝이 시작보다 이르면 다음 날로 봅니다.")), same.node, work,
-      sm("메인, 문의, QnA, 모든 화면의 맨 아래에 함께 반영됩니다. 여기를 바꿔도 예약을 받는 시간은 아래 자리 수가 정합니다."), bad ? note(bad) : "",
+      sm("메인, 문의, QnA, 모든 화면의 맨 아래에 함께 반영됩니다. 여기를 바꿔도 예약을 받는 시간은 아래 자리 수가 정합니다."), say, bad ? note(bad) : "",
       button("시간 저장", (b) => saveSettings(b, { talk_json: JSON.stringify({ talk: { start: ts.value, end: te.value }, work: same.i.checked ? null : { start: ws.value, end: we.value }, ...switchOf(v) }) }, "상담·작업 시간을 저장했습니다. (손님 화면 반영까지 최대 1분)")))),
     card("하루 휴무와 특정 날짜", sm("고른 날만 쉬거나 자리 수를 다르게 합니다. 매일 쓰는 기본 자리 수는 그대로입니다. 새벽 0~5시는 전날 밤 영업에 들어갑니다."),
       el("div", { className: "tools" }, field("날짜", date), el("div", { className: "chips" }, ...["오늘", "내일", "모레"].map((x, i) => chip(x, today(Date.now(), i) === capDay, () => { capDay = today(Date.now(), i); store.draw(); }))), button(`${dayName(capDay)} 하루 쉬기`, () => closeDay(capDay))),

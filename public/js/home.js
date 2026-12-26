@@ -1,4 +1,4 @@
-import { $, el, won, get, loadSite as fetchSite, toast, ask, channels, frame, popups } from "./common.js";
+import { $, el, won, get, loadSite as fetchSite, toast, ask, channels, frame, popups, onCopy } from "./common.js";
 import { splitForm, quoteLines } from "./quote.js";
 import { t, tierName } from "./copy.js";
 import { servers, logins, routes, gifts, months, agreeItems, checkApply, applyText } from "./apply-form.js";
@@ -102,8 +102,7 @@ function remember() {
 function renderStep(next) {
   step = Math.max(1, Math.min(STEPS, next));
   document.querySelectorAll(".survey-pane").forEach((p) => { p.hidden = +p.dataset.step !== step; });
-  $("#stepBadge").textContent = t("home.survey", { 현재: step, 전체: STEPS });
-  $("#surveyBar").style.width = `${step / STEPS * 100}%`;
+  $("#stepBadge").textContent = t("home.survey", { 현재: step, 전체: STEPS });  $("#surveyBar").style.width = `${step / STEPS * 100}%`;
   $("#prevStep").hidden = step === 1;
   $("#nextStep").hidden = step === STEPS;
   $("#nextStep").textContent = t({ 2: "home.survey_js_6", 3: "home.survey_js_7", 4: "home.survey_js_8" }[step] ?? "home.survey_js_9");
@@ -115,6 +114,8 @@ function renderStep(next) {
   if (step === FORM) applyError();
   if (step === STEPS) { $("#applyText").value = applyText(calc(), applied(), pick ? slotLabel(pick.date, pick.time) : ""); $("#sendNote").textContent = ""; }
 }
+// 미리보기에서 문구를 고치면 설문 단계 표시(1 / 5)도 바로 다시 칠한다
+onCopy(() => renderStep(step));
 
 function drawSite() {
   const s = site.settings, list = tiers(), keep = picked("tier") ?? list[0]?.name;

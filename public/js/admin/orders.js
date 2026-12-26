@@ -1,5 +1,6 @@
 // 예약·입금: 들어온 예약 확인, 입금 확정, 시간 변경, 취소, 직접 등록, 입금 기한 (#T-26)
 import { API, api, area, ask, button, card, copyText, el, field, fold, input, kst, label, note, row, S, save, saveSettings, seg, select, sm, store, tag, tick, when, won } from "./ui.js";
+import { timeText } from "../rules.js";
 import { tierName } from "../copy.js";
 const SRC = { kakao: "챗봇", discord: "디스코드", admin: "관리자" }, PAY = { voucher: "상품권", normal: "현금" };
 let show = "wait", find = "";
@@ -30,7 +31,7 @@ export function openForm(o) {
 const line = (o) => `${o.code} / ${o.name} / ${label(o.slot_date, o.reserve_time)} / ${won(o.quoted_price)}${o.overdue ? " / 입금 기한 지남" : ""}`;
 export function orderRow(o) {
   const wait = o.status === "pending_payment";
-  return el("div", { className: "ord" }, el("div", { className: "t" }, o.reserve_time, el("small", { textContent: label(o.slot_date, o.reserve_time).split(" ")[0] })),
+  return el("div", { className: "ord" }, el("div", { className: "t" }, timeText(o.reserve_time), el("small", { textContent: label(o.slot_date, o.reserve_time).split(" ")[0] })),
     el("div", {}, el("b", { textContent: `${o.name}${o.tier ? ` · ${tierName(o.tier)}` : ""}` }), sm([o.code, SRC[o.source], PAY[o.pay_type], `신청 ${won(o.amount)}`].filter(Boolean).join(" · ")), wait ? el("p", { className: o.overdue ? "err" : "sm", textContent: due(o) }) : null),
     el("div", { className: "m" }, won(o.quoted_price)), el("div", { className: "st" }, wait ? tag(o.overdue ? "기한 지남" : "입금 기다리는 중", o.overdue ? "bad" : "warn") : tag("예약 확정", "ok")),
     el("div", { className: "seg" }, wait ? button("입금 확인", () => confirmPay(o)) : null, button("변경", () => openForm(o), "alt"), button("취소", () => cancelOrder(o), "alt")));

@@ -10,7 +10,7 @@ export async function get(url) { const r = await fetch(url), d = await r.json().
 // 문구(#T-26): HTML의 data-t(글자), data-ta(낭독·입력 예시), data-tl(링크가 든 글)을 관리자가 바꾼 글로 채운다. 글자로만 넣고 HTML로 읽지 않는다
 // data-t="가,나"는 그 요소 바로 아래 글자 조각의 순서다. 다른 코드가 이미 바꾼 글자는 건드리지 않는다
 const spots = [], redraw = [];
-let hours = "";
+let hours = "", savedCopy = {};
 function collect() {
   for (const n of document.querySelectorAll("[data-t]")) {
     const texts = [...n.childNodes].filter((x) => x.nodeType === 3 && x.data.trim());
@@ -33,6 +33,15 @@ export const onCopy = (fn) => redraw.push(fn);
 const PREVIEW = window.parent !== window && /\/preview$/.test(location.pathname);
 const draft = () => { try { return PREVIEW ? JSON.parse(sessionStorage.copyDraft ?? "{}") : {}; } catch { return {}; } };
 if (PREVIEW) document.addEventListener("click", (e) => { if (e.target.closest("a")) e.preventDefault(); }, true);
+// 관리자 비주얼 편집기에서 저장 전 글을 지금 화면에 바로 다시 칠한다(새로고침 없이). 다음에 불러올 때도 남게 sessionStorage라고 저장한다
+export const previewApply = (next) => {
+  try { sessionStorage.copyDraft = JSON.stringify(next); } catch { /* 저장이 막힌 브라우저 */ }
+  setCopy({ ...readCopy(savedCopy), ...next });
+  spots.length = 0; paint();
+  redraw.forEach((fn) => fn());
+  return true;
+};
+if (PREVIEW) window.__epPreviewApply = previewApply;
 const SAVED = "evilpayCopy";
 // 지난 방문 때 받은 글을 먼저 그려, 기본 글이 잠깐 보였다 바뀌는 일을 줄인다
 if (!document.body.classList.contains("admin")) {
@@ -43,6 +52,7 @@ if (!document.body.classList.contains("admin")) {
 export async function loadSite() {
   const site = await get("/api/site"), s = site.settings, copy = Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith("copy_")));
   const changed = setCopy({ ...readCopy(copy), ...draft() });
+  savedCopy = copy;
   hours = hoursText(talkOf(s).talk);
   paint();
   if (changed) redraw.forEach((fn) => fn());

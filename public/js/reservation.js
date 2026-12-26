@@ -1,6 +1,6 @@
 import { $, el, get, loadSite, toast, frame, onCopy } from "./common.js";
 import { t, weekday } from "./copy.js";
-import { kst, isDate, isDawn, lastDate } from "./rules.js";
+import { kst, isDate, lastDate, timeText } from "./rules.js";
 import { groupSlots, nextDay, notStarted, onHour, openSlots } from "./open-slots.js";
 
 const note = $("#slotNote");
@@ -54,7 +54,7 @@ function drawSlots() {
   $("#slotTitle").textContent = t("reservation.live_2", { 날짜: korean(date) });
   const button = (s) => {
     const on = picked?.time === s.time;
-    const b = el("button", { type: "button", className: `cb-slot${on ? " is-picked" : ""}`, onclick: () => pick(s) }, el("b", { textContent: s.time }), el("span", { textContent: on ? t("reservation.live_3") : isDawn(s.time) ? t("common.word.dawn") : t("reservation.live_4") }));
+    const b = el("button", { type: "button", className: `cb-slot${on ? " is-picked" : ""}`, onclick: () => pick(s) }, el("b", { textContent: timeText(s.time) }), el("span", { textContent: on ? t("reservation.live_3") : t("reservation.live_4") }));
     if (on) b.setAttribute("aria-describedby", "slotNote");
     return b;
   };

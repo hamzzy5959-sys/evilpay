@@ -98,7 +98,7 @@ test("예약 현황: 자정부터 오늘 날짜로 바뀌고 지난 새벽은 �
   assert.equal((await at("14:59"))[0], "15:00"); assert.equal((await at("15:00"))[0], "16:00"); assert.equal((await at("15:33"))[0], "16:00");
   assert.deepEqual(await at("22:59"), ["23:00"]); assert.deepEqual(await at("23:00"), []);
   assert.equal((await status(env.DB, "2026-12-24", Date.parse("2026-12-24T23:59:00+09:00"))).first, "2026-12-24"); });
-test("예약 문의 문구: 00~05시만 새벽", () => { assert.equal(slotLabel("2026-12-25", "00:00"), "12/25(금) 새벽 00:00"); assert.equal(slotLabel("2026-12-25", "05:00"), "12/25(금) 새벽 05:00"); assert.equal(slotLabel("2026-12-24", "12:00"), "12/24(목) 12:00"); });
+test("예약 문의 문구: 시각 앞에 낮·오후·새벽을 붙이고, 00~05시만 새벽", () => { assert.equal(slotLabel("2026-12-25", "00:00"), "12/25(금) 새벽 12:00"); assert.equal(slotLabel("2026-12-25", "05:00"), "12/25(금) 새벽 05:00"); assert.equal(slotLabel("2026-12-24", "12:00"), "12/24(목) 낮 12:00"); assert.equal(slotLabel("2026-12-24", "20:00"), "12/24(목) 오후 08:00"); });
 test("한도 60만 초과분은 현금 단가, 정원 변경 반영, 운영시간 밖 거부", async () => { const { call } = setup();
   const r = await call("POST", `/api/${DESK}/orders`, order()); assert.ok(r.j.code);
   const u = (await call("GET", `/api/${DESK}/all`)).j.unpaid.find((x) => x.code === r.j.code);
@@ -326,7 +326,7 @@ test("정원 규칙: 영업일 묶기, 새벽 6시 전은 전날 영업일, 요�
   assert.equal(slotDate("2026-12-31", 3), "2027-01-01"); assert.equal(slotDate("2026-12-31", 23), "2026-12-31"); assert.equal(businessDay("2027-01-01", 3), "2026-12-31");
   assert.deepEqual(byDay([{ date: "2026-12-25", hour: 1, capacity: 0 }, { date: "2026-12-24", hour: 12, capacity: 2 }]), { "2026-12-24": { 1: 0, 12: 2 } });
   assert.equal(summary(Object.fromEntries(HOURS.map((h) => [h, 0]))), "하루 전체 휴무");
-  assert.equal(summary({ 12: 0, 13: 0, 15: 0, 20: 3, 23: 1, 0: 1, 1: 1 }), "휴무 12~13시, 15시 / 정원 3 20시 / 정원 1 23시, 새벽 0~1시");
+  assert.equal(summary({ 12: 0, 13: 0, 15: 0, 20: 3, 23: 1, 0: 1, 1: 1 }), "휴무 낮 12시~오후 1시, 오후 3시 / 정원 3 오후 8시 / 정원 1 오후 11시, 새벽 12~1시");
   const base = { ...Object.fromEntries(HOURS.map((h) => [h, 1])), 5: 0 }, off = Object.fromEntries(HOURS.filter((h) => h !== 5).map((h) => [h, 0]));
   assert.deepEqual(dayChange(D, base, {}, off), { date: D, hour: null, capacity: 0 }, "하루 휴무는 기본이 0인 칸도 고정");
   assert.deepEqual(dayChange(D, base, { 12: 3 }, { 12: 1, 13: 2 }), { date: D, items: [{ hour: 12, capacity: null }, { hour: 13, capacity: 2 }] });

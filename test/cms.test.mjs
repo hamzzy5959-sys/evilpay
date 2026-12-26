@@ -8,6 +8,8 @@ import { META } from "../public/js/copy-meta.js";
 import { copyOf, groupOf, isList, isMetaKey, keyOf, linkParts, readCopy, setCopy, t, varsIn } from "../public/js/copy.js";
 import { packCopy } from "../public/js/copy-check.js";
 import { hoursLines, hoursText, nextOpen, packTalk, switchOf, talkOf, talkState } from "../public/js/talk.js";
+import { hourName, hourShort, timeText } from "../public/js/rules.js";
+import { keysOf } from "../public/js/admin/visual-keys.js";
 import { anyDirty, changedTexts, clashes, draftOf } from "../public/js/admin/draft.js";
 import { sanitizeMvpHtml, MVP_TEMPLATE } from "../public/js/mvp.js";
 import { applyText, checkApply, months } from "../public/js/apply-form.js";
@@ -70,7 +72,7 @@ test("손님 화면 JS에 목록에 없는 한글 문구가 새로 생기면 실
   // 편집 제외: 금액·날짜 형식, 입력을 읽는 규칙, 안쪽 이름, 채움 자리 이름, 관리자 입력 검사
   const skip = /^(copy-|admin|guide-lines|mvp-tiers|mvp\.|content|capacity|portrait|copy|talk\.js)/;
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
-  const ok = /^(원|만 원|만|월|년|월 |일|오후|오전|새벽|시|분|요금|\$\{.*\}(원|만 원|월|일).*|.*년 .*월|.*월 .*일.*|오늘·내일|열기·닫기|부족·초과)$/;
+  const ok = /^(원|만 원|만|월|년|월 |일|오전|오후|낮|새벽|시|분|요금|\$\{.*\}(원|만 원|월|일).*|.*년 .*월|.*월 .*일.*|오늘·내일|열기·닫기|부족·초과)$/;
   for (const f of readdirSync(new URL("public/js/", root)).filter((x) => x.endsWith(".js") && !skip.test(x))) for (const [, a, b] of strip(read(`public/js/${f}`)).matchAll(/"((?:[^"\\\n]|\\.)*)"|`([^`]*)`/g)) {
     const s = (a ?? b).replace(/\$\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, "").trim();
     if (!/[가-힣]/.test(s) || ok.test(s) || (f === "apply-form.js" && s.length > 25)) continue;
@@ -124,10 +126,20 @@ test("표기 통일: MVP작 / 예약현황 / 이용 요금", () => { const text 
 
 /* ---------- 상담 시간과 스위치 ---------- */
 test("상담·작업 시간: 같으면 한 줄, 다르면 두 줄. 예전 글에서 시각을 이어받는다", () => {
-  const v = talkOf({ hours_text: "14:00 ~ 익일 04:00" }); assert.deepEqual(v.talk, { start: "14:00", end: "04:00" }); assert.deepEqual(hoursLines(v), ["상담·작업 시간 14:00 ~ 익일 04:00"]);
+  const v = talkOf({ hours_text: "14:00 ~ 익일 04:00" }); assert.deepEqual(v.talk, { start: "14:00", end: "04:00" }); assert.deepEqual(hoursLines(v), ["상담·작업 시간 오후 02:00 ~ 새벽 04:00"]);
   assert.deepEqual(talkOf({}).talk, { start: "12:00", end: "06:00" });
-  const two = talkOf({ talk_json: packTalk(JSON.stringify({ talk: { start: "12:00", end: "06:00" }, work: { start: "13:00", end: "23:00" } })).value }); assert.deepEqual(hoursLines(two), ["상담 시간 12:00 ~ 익일 06:00", "작업 시간 13:00 ~ 23:00"]);
+  const two = talkOf({ talk_json: packTalk(JSON.stringify({ talk: { start: "12:00", end: "06:00" }, work: { start: "13:00", end: "23:00" } })).value }); assert.deepEqual(hoursLines(two), ["상담 시간 낮 12:00 ~ 새벽 06:00", "작업 시간 오후 01:00 ~ 오후 11:00"]);
   assert.equal(hoursText({ start: "09:00", end: "09:00" }), "24시간"); assert.equal(JSON.parse(packTalk(JSON.stringify({ talk: v.talk, work: v.talk })).value).work, null); });
+test("시각 표기: 낮 12:00·오후 01~11시·새벽 12~06시·오전 07~11시. 예전 24시간제 글과 새 글 모두에서 시각을 읽는다", () => {
+  assert.equal(timeText("12:00"), "낮 12:00"); assert.equal(timeText("12:59"), "낮 12:59"); assert.equal(timeText("13:00"), "오후 01:00"); assert.equal(timeText("20:00"), "오후 08:00"); assert.equal(timeText("23:30"), "오후 11:30");
+  assert.equal(timeText("00:00"), "새벽 12:00"); assert.equal(timeText("01:00"), "새벽 01:00"); assert.equal(timeText("06:00"), "새벽 06:00"); assert.equal(timeText("06:59"), "새벽 06:59"); assert.equal(timeText("07:00"), "오전 07:00"); assert.equal(timeText("11:59"), "오전 11:59");
+  assert.equal(hoursText({ start: "12:00", end: "06:00" }), "낮 12:00 ~ 새벽 06:00"); assert.equal(hoursText({ start: "18:00", end: "09:00" }), "오후 06:00 ~ 익일 오전 09:00");
+  assert.deepEqual(talkOf({ hours_text: "낮 12:00 ~ 새벽 06:00" }).talk, { start: "12:00", end: "06:00" }); assert.deepEqual(talkOf({ hours_text: "12:00 ~ 익일 06:00" }).talk, { start: "12:00", end: "06:00" });
+  assert.equal(hourName(12), "낮 12시"); assert.equal(hourName(0), "새벽 12시"); assert.equal(hourName(1), "새벽 1시"); assert.equal(hourName(20), "오후 8시"); assert.equal(hourName(7), "오전 7시");
+  assert.equal(hourShort(12), "낮12"); assert.equal(hourShort(0), "새벽12"); assert.equal(hourShort(1), "새벽1"); assert.equal(hourShort(23), "오후11");
+  // 오늘 시간표·자리 수 칸은 새 표기를 쓰고, 손님 화면 스크립트에 24시간제 시각을 그대로 찍지 않는다
+  for (const f of ["public/js/admin/more.js", "public/js/admin/orders.js", "public/js/admin/hours.js"]) { const s = read(f); assert.ok(!/textContent: (?:o\.reserve_time|x\.h|s\.time)\b/.test(s), f); }
+  assert.ok(read("public/js/home-live.js").includes("timeText(s.time)") && read("public/js/reservation.js").includes("timeText(s.time)")); });
 test("상담 스위치: 끝나는 시각이 꼭 있어야 하고(최대 24시간), 지나면 시간표로 돌아가며, 상담 불가에도 예약은 받는다", async () => { const { adm, site, call } = setup(), put = (x) => adm("PUT", "settings", { talk_json: JSON.stringify({ talk: { start: "00:00", end: "00:00" }, ...x }) }), at = (h) => new Date(Date.now() + h * 3600e3).toISOString();
   for (const bad of [{ mode: "closed" }, { mode: "closed", until: at(-1) }, { mode: "open", until: at(25) }, { mode: "x", until: at(1) }, { talk: { start: "25:00", end: "1" } }]) assert.equal((await put(bad)).s, 400, JSON.stringify(bad));
   assert.equal((await put({ mode: "closed", until: at(2) })).s, 200); const v = talkOf((await site()).settings);
@@ -170,6 +182,32 @@ test("긴 글 임시본: 반영하고 [방금 수정 되돌리기]를 누르면 
 test("문구 칸: 고치는 사이 다른 사람이 같은 칸을 바꿨으면 저장 전에 알린다", () => {
   assert.deepEqual(clashes({ a: "내 글" }, { a: null }, {}), []); assert.deepEqual(clashes({ a: "내 글" }, { a: "처음" }, { a: "처음", b: "직원" }), []);
   assert.deepEqual(clashes({ a: "내 글" }, { a: "처음" }, { a: "직원" }), ["a"]); assert.deepEqual(clashes({ a: "내 글" }, { a: null }, { a: "직원" }), ["a"]); assert.deepEqual(clashes({ a: "내 글" }, { a: "처음" }, {}), ["a"]); assert.deepEqual(clashes({ a: "직원" }, { a: "처음" }, { a: "직원" }), []); });
+/* ---------- 문구 바꾸기: 화면 직접 편집 + 목록 [위치 보기] ---------- */
+test("비주얼 에디터: 손님 화면 요소의 data-t·data-ta·data-tl에서 고칠 문구 칸을 읽는다", () => {
+  const n = (dataset) => ({ dataset });
+  assert.deepEqual(keysOf(n({ t: "home.hero_4,home.hero_5" }), META).map((x) => x.k), ["home.hero_4", "home.hero_5"]);
+  assert.deepEqual(keysOf(n({ t: "common.nav_6" }), META), [{ k: "common.nav_6", how: "글자" }]);
+  assert.deepEqual(keysOf(n({ ta: "aria-label=common.nav" }), META), [{ k: "common.nav", how: "aria-label" }]);
+  assert.deepEqual(keysOf(n({ ta: "aria-label=common.nav;alt=common.nav_2" }), META).map((x) => x.k), ["common.nav", "common.nav_2"]);
+  assert.deepEqual(keysOf(n({ tl: "home.survey5_4" }), META), [{ k: "home.survey5_4", how: "링크 글" }]);
+  assert.deepEqual(keysOf(n({ t: "-,home.hero_5" }), META).map((x) => x.k), ["home.hero_5"], "빈 자리(-)와 모르는 칸은 뺸다");
+  assert.deepEqual(keysOf(n({ t: "없는.칸" }), META), []); assert.equal(keysOf(n({ t: "common.nav_6,common.nav_6" }), META).length, 1, "같은 칸은 한 번만");
+  // 손님 화면 HTML의 모든 편집 표시가 실제 문구 칸을 가리키고, 한 요소에 문구가 여러 개 붙은 자리가 있다(고를 수 있어야 한다)
+  const html = PAGES.map((p) => read(`public/${p}.html`)).join("\n"); let multi = 0;
+  for (const m of html.matchAll(/data-(t|ta|tl)="([^"]*)"/g)) { const d = m[1] === "t" ? { t: m[2] } : m[1] === "ta" ? { ta: m[2] } : { tl: m[2] }; const ks = keysOf(n(d), META); assert.ok(ks.length > 0, `${m[1]}=${m[2]}`); if (ks.length > 1) multi++; }
+  assert.ok(multi >= 2, "여러 문구가 한 요소에 붙은 자리(예: hero 제목, pricing 안내)");
+});
+test("비주얼 에디터: 화면 직접 편집·목록 위치 보기·실시간 미리보기 연결이 남아 있다", async () => {
+  const cp = read("public/js/admin/copy-page.js");
+  for (const x of ["화면에서 직접 고치기", "목록으로 보기", "위치 보기", "적용", "빠진 자리 다시 넣기", "기본 문구로 되돌리기", "sessionStorage.copyDraft", "__epPreviewApply", "[data-t],[data-ta],[data-tl]", "clashes(", "twins(", "listField(", "EDITORS"]) assert.ok(cp.includes(x), x);
+  assert.match(cp, /let at = "메인", view = "visual"/, "기본은 화면에서 직접 고치기"); assert.ok(cp.includes('const TABS = ["메인", "신청방법", "MVP혜택", "이용 요금", "QnA", "예약현황", "공지사항", "문의", "이용약관", "개인정보 처리방침", "없는 주소(404)"]'), "페이지 선택 탭 11개");
+  assert.ok(cp.includes('save(b, "PUT", "copy"') && cp.includes("ep-sheet") && cp.includes("ep-loc"), "PUT copy 저장과 시트·위치 보기 창");
+  const cj = read("public/js/common.js"); assert.ok(cj.includes("window.__epPreviewApply = previewApply") && cj.includes("sessionStorage.copyDraft = JSON.stringify(next)") && cj.includes("spots.length = 0; paint()"), "iframe이 저장 전 글을 새로고침 없이 다시 칠한다");
+  const css = read("public/css/admin.css"); for (const x of [".ep-tabs", ".ep-stage .ep-frame", ".ep-sheet", ".ep-loc", ".ep-sheet::backdrop", "@media(max-width:760px){.ep-tabs", ".ep-sheet{width:100vw"]) assert.ok(css.includes(x), x);
+  assert.ok(read("public/js/home.js").includes("onCopy(() => renderStep(step))"), "설문 단계 표시도 미리보기에서 다시 칠한다");
+  const { call, adm } = setup(), p = await adm("GET", "preview?page=/"); assert.equal(p.s, 200); assert.ok(p.t.includes('data-t="home.hero_10"') && p.t.includes('data-ta="aria-label=home.hero"'), "미리보기 HTML에 편집 표시가 있다");
+  assert.ok((await call("GET", "/js/admin/visual-keys.js")).t.includes("export function keysOf"));
+});
 test("되돌리기: 문구·설정·단가·정원·휴무·공지·팝업이 저장 전과 똑같이 돌아오고, 되돌린 것도 되돌린다", async () => { const { adm, all, env } = setup(), up = async () => (await adm("POST", "images", PNG)).j.key, back = async (r) => { const x = await adm("POST", "restore", { items: r.j.undo }); assert.equal(x.s, 200, x.t); return x; };
   const pick = (v) => JSON.stringify([v.settings, v.tiers, v.slots, v.overrides, v.notices.map(({ updated_at, ...n }) => n), v.popups]);
   const [a, b] = [await up(), await up()], n = (await adm("POST", "notices", { title: "공지", body: "글", published: true, pinned: true, images: [b, a] })).j.id, p = (await adm("POST", "popups", { title: "팝업", body: "글", visible: true, image: a })).j.id;

@@ -46,3 +46,30 @@ main#view{padding:24px 28px 120px;max-width:1280px;width:100%;display:grid;gap:1
 .bar{left:0;bottom:64px;padding:10px 16px;flex-direction:column;align-items:stretch;gap:8px}.bar .btn,.ord .seg .btn{flex:1}.toast{top:12px;bottom:auto;width:calc(100vw - 24px);justify-content:space-between}.admin input[type=date],.admin input[type=time]{-webkit-appearance:none;appearance:none}
 .pt,.pt tbody{display:block}.pt thead{display:none}.pt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;border-top:1px solid var(--ln);padding:10px 0}.pt tbody th{grid-column:1/-1;border:0;padding:0}.pt td{border:0;padding:0;display:flex;flex-direction:column;justify-content:flex-end}.pt td::before{content:attr(data-label);font-size:12px;color:var(--mut)}
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;height:64px;background:var(--plum);z-index:4}.tabs button{border:0;background:none;color:#d9c9e8;font-size:13px}.tabs [aria-current=page]{color:#fff;font-weight:800;box-shadow:inset 0 3px #e85a9e}.tabs .n{margin-left:3px;font-size:12px;padding:0 6px}}
+/* 문구 바꾸기: 화면에서 직접 고치기(비주얼 에디터) + 목록 [위치 보기] (#T-26) */
+.ep-top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px}.admin .ep-top>*+*{margin-top:0}.ep-top .seg{flex:none}
+.admin .ep-top input[type=search]{flex:1 1 240px;width:auto;max-width:440px}
+.ep-tabs{display:flex;gap:6px;flex-wrap:wrap}.admin .ep-tabs>*+*{margin-top:0}
+.ep-tabs button{min-height:44px;border:1px solid #cbbdd8;background:#fff;border-radius:10px;padding:6px 12px;font-weight:600;white-space:nowrap}.ep-tabs button[aria-pressed=true]{background:var(--plum2);color:#fff;border-color:var(--plum2);font-weight:700}
+.ep-stage{padding:12px 14px 14px}.ep-view{display:flex;flex-direction:column;gap:8px;min-width:0}.ep-tip{margin:0}
+.ep-stage .ep-frame{display:block;width:100%;height:min(80vh,900px);min-height:480px;border:1px solid var(--ln);border-radius:12px;background:#120722}
+.ep-editors{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ep-editors>.sm{margin-right:4px}
+.ep-jump{margin-left:auto;min-height:36px!important;padding:4px 12px!important;font-size:13.5px}
+.ep-sheet{border:0;padding:0;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:16px;color:var(--ink);box-shadow:0 20px 60px #23143366;overflow:hidden}
+.ep-sheet::backdrop{background:#23143380}.ep-sheet-in{padding:18px;display:grid;gap:10px;max-height:calc(100dvh - 32px);overflow:auto}
+.ep-sheet-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.ep-sheet-title{font-size:18px;line-height:1.3}
+.ep-x{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:#efe6f7;font-size:22px;line-height:1}
+.ep-sheet .meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut)}.ep-sheet-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ep-loc{border:0;padding:0;width:min(1120px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border-radius:16px;color:var(--ink);box-shadow:0 20px 60px #23143366;overflow:hidden}
+.ep-loc::backdrop{background:#23143380}.ep-loc-in{display:grid;grid-template-rows:auto minmax(0,1fr);height:min(88dvh,920px)}
+.ep-loc-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ln)}
+.ep-loc-body{padding:12px 14px;min-height:0;display:flex}.ep-loc-body .ep-view{flex:1;min-height:0}
+.ep-loc .ep-frame{flex:1;min-height:0;height:auto!important;display:block;width:100%;border:1px solid var(--ln);border-radius:12px;background:#120722}
+/* 시각 표기(낮12·오후1·새벽12)가 칸에 들어가게 */
+.hours{grid-template-columns:repeat(9,minmax(0,1fr))}.hours i{font-size:12px;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ord{grid-template-columns:106px minmax(0,1fr) 110px auto auto}.ord .t{font-size:17px;white-space:nowrap}
+@media(max-width:1240px){.ord{grid-template-columns:106px minmax(0,1fr) auto}}
+@media(max-width:760px){.ep-tabs{flex-wrap:nowrap;overflow-x:auto;padding:8px 10px}.ep-tabs button{flex:none}.ep-top{padding:10px 12px}.ep-mode{flex:1 1 100%}.ep-mode button{flex:1}.admin .ep-top input[type=search]{max-width:none}.ep-stage{padding:10px 12px 12px}.ep-stage .ep-frame{height:66vh;min-height:400px}.ep-jump{min-height:44px!important}
+.ep-sheet{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:86dvh}.ep-sheet-in{max-height:86dvh;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.ep-loc{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}.ep-loc-in{height:100dvh}
+.hours{grid-template-columns:repeat(6,minmax(0,1fr))}.ord{grid-template-columns:92px minmax(0,1fr)}.ord .t{font-size:15px}}

@@ -4,7 +4,7 @@ import { $, el, won, get, toast, channels, loadSite, onCopy } from "./common.js"
 import { t, tierName } from "./copy.js";
 import { hoursText, nextChange, nextOpen, talkOf, talkState } from "./talk.js";
 import { estimate } from "./quote.js";
-import { isDate, isDawn, kst, slotLabel } from "./rules.js";
+import { isDate, kst, slotLabel, timeText } from "./rules.js";
 import { nearSlots, nextDay, notStarted, onHour, openSlots } from "./open-slots.js";
 
 const box = $("#v3Slots"), tabs = [...document.querySelectorAll("#v3Tabs button")];
@@ -15,7 +15,7 @@ let tab = "today", touched = false, loaded = false, drawn = "", request = 0;
 function chip(s) {
   const isToday = s.date === today(), day = t(isToday ? "common.word.today" : "common.word.tomorrow"), label = slotLabel(s.date, s.time);
   const a = el("a", { className: "slot-chip", href: `/reservation?date=${s.date}&time=${s.time}` },
-    el("i", { textContent: isToday ? day : `${day} ${label.replace(` ${s.time}`, "")}` }), el("b", { textContent: s.time }));
+    el("i", { textContent: isToday ? day : `${day} ${label.replace(` ${timeText(s.time)}`, "")}` }), el("b", { textContent: timeText(s.time) }));
   a.setAttribute("aria-label", t("home.live", { 일시: `${day} ${label}` }));
   a.addEventListener("click", (e) => {
     if (notStarted(s)) return;
@@ -40,7 +40,7 @@ function drawSlots() {
   box.replaceChildren(...(list.length ? list.map(chip) : [el("p", { className: "slot-empty", textContent: t("home.live_3") })]));
   const first = open[0] ?? next[0];
   $("#w4FastLabel").textContent = first ? t("home.live_4", { "오늘·내일": t(open[0] ? "common.word.today" : "common.word.tomorrow") }) : t("home.live_5");
-  $("#w4FastValue").replaceChildren(...(first ? [`${isDawn(first.time) ? `${t("common.word.dawn")} ` : ""}${first.time}`, el("em", { textContent: t("home.live_6") })] : [t("home.live_7")]));
+  $("#w4FastValue").replaceChildren(...(first ? [timeText(first.time), el("em", { textContent: t("home.live_6") })] : [t("home.live_7")]));
 }
 
 // 한쪽 날짜만 실패하면 성공한 날짜만 보여 준다

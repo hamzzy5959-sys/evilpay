@@ -48,17 +48,26 @@ export function toSchedule(date, time, now = Date.now(), tt = t) {
   return { date: d, time: at };
 }
 
-// "12/25(금) 01:00 · 24일 밤 영업분"
-export function label(date, time, tt = t) {
-  const d = new Date(date), w = weekday(date, tt);
-  const night = time < "06:00" ? ` ${tt("chatbot.reply_5", { 전날: new Date(d - DAY).getUTCDate() })}` : "";
-  return `${date.slice(5, 7)}/${date.slice(8)}(${w}) ${time}${night}`;
-}
+// 시각 표기: 24시간제 숫자만 쓰지 않고 때를 앞에 붙인다
+// 12시는 낮 12:00, 13~23시는 오후 01:00~오후 11:00, 0~6시는 새벽 12:00~새벽 06:00, 7~11시는 오전 07:00~오전 11:00
+export const hourParts = (h) => (h === 12 ? ["낮", 12] : h === 0 ? ["새벽", 12] : h < 7 ? ["새벽", h] : h < 12 ? ["오전", h] : ["오후", h - 12]);
+// "20:00" → "오후 08:00", "06:00" → "새벽 06:00"
+export const timeText = (time) => { const [h, m = "00"] = String(time ?? "").split(":"); const [word, n] = hourParts(+h); return `${word} ${pad(n)}:${m}`; };
+// 시(時)만: 12 → "낮 12시", 20 → "오후 8시", 0 → "새벽 12시"
+export const hourName = (h) => { const [word, n] = hourParts(+h); return `${word} ${n}시`; };
+// 좁은 칸용: 12 → "낮12", 20 → "오후8", 0 → "새벽12"
+export const hourShort = (h) => { const [word, n] = hourParts(+h); return `${word}${n}`; };
 
 // 새벽 칸(00~05시)인지. 손님 예약 현황은 달력 날짜 기준이라 전날 영업분 대신 "새벽"으로 적는다(#T-10)
 export const isDawn = (time) => time < "06:00";
+// "12/25(금) 새벽 01:00 · 24일 밤 영업분"
+export function label(date, time, tt = t) {
+  const d = new Date(date), w = weekday(date, tt);
+  const night = isDawn(time) ? ` ${tt("chatbot.reply_5", { 전날: new Date(d - DAY).getUTCDate() })}` : "";
+  return `${date.slice(5, 7)}/${date.slice(8)}(${w}) ${timeText(time)}${night}`;
+}
 // "12/25(금) 새벽 01:00"
-export const slotLabel = (date, time) => `${date.slice(5, 7)}/${date.slice(8)}(${weekday(date)}) ${isDawn(time) ? `${t("common.word.dawn")} ` : ""}${time}`;
+export const slotLabel = (date, time) => `${date.slice(5, 7)}/${date.slice(8)}(${weekday(date)}) ${timeText(time)}`;
 
 // 견적 계산은 v5.3부터 public/js/quote.js(quote, need, estimate, adminInt)가 맡는다
 
