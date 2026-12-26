@@ -8,6 +8,8 @@ import { HOURS, today, slotDate, businessDay, byDay, summary, clampCap, dayChang
 import { status } from "../functions/_lib/public.js";
 import { accessEmail } from "../functions/_lib/access.js";
 import { STATS, statsOf, qnaOf } from "../public/js/content.js";
+import { GUIDE_LINES, GUIDE_MAX, guideOf } from "../public/js/guide-lines.js";
+import { nearSlots, openSlots, talkOpen } from "../public/js/open-slots.js";
 import { MVP_TIERS, MVP_DEFAULT, checkMvp, mvpTiersOf, mvpRest, renderMvpPage } from "../public/js/mvp-tiers.js";
 import { MVP_TEMPLATE, parseMvp, mvpToHtml, sanitizeMvpHtml, isMvpHtml, MVP_MAX, MVP_QUOTE_HREF, MVP_CONTACT_HREF } from "../public/js/mvp.js";
 const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
@@ -90,7 +92,10 @@ test("예약 현황은 고른 달력 날짜만: 새벽 예약은 그 날짜에, 
   await call("PUT", `/api/${DESK}/overrides`, { date: D, hour: null, capacity: null }); assert.equal((await pick(D, "open")).length, 18); });
 test("예약 현황: 자정부터 오늘 날짜로 바뀌고 지난 새벽은 닫힌다", async () => { const { env } = setup();
   const s = await status(env.DB, "2026-12-25", Date.parse("2026-12-25T02:30:00+09:00")); assert.equal(s.first, "2026-12-25");
-  assert.deepEqual(s.slots.slice(0, 4).map((x) => x.state), ["past", "past", "open", "open"]);
+  assert.deepEqual(s.slots.slice(0, 4).map((x) => x.state), ["past", "past", "past", "open"]);
+  const at = async (t) => (await status(env.DB, "2026-12-26", Date.parse(`2026-12-26T${t}:00+09:00`))).slots.filter((x) => x.state === "open").map((x) => x.time);
+  assert.equal((await at("14:59"))[0], "15:00"); assert.equal((await at("15:00"))[0], "16:00"); assert.equal((await at("15:33"))[0], "16:00");
+  assert.deepEqual(await at("22:59"), ["23:00"]); assert.deepEqual(await at("23:00"), []);
   assert.equal((await status(env.DB, "2026-12-24", Date.parse("2026-12-24T23:59:00+09:00"))).first, "2026-12-24"); });
 test("예약 문의 문구: 00~05시만 새벽", () => { assert.equal(slotLabel("2026-12-25", "00:00"), "12/25(금) 새벽 00:00"); assert.equal(slotLabel("2026-12-25", "05:00"), "12/25(금) 새벽 05:00"); assert.equal(slotLabel("2026-12-24", "12:00"), "12/24(목) 12:00"); });
 test("한도 60만 초과분은 현금 단가, 정원 변경 반영, 운영시간 밖 거부", async () => { const { call } = setup();
@@ -339,9 +344,9 @@ test("모바일 가로 스크롤 없음: 요금표·관리자 표는 칸 이름�
   assert.ok((await t("/js/pricing.js")).includes("dataset.label") && (await t("/js/admin.js")).includes("dataset.label") && (await t("/css/admin.css")).includes("content:attr(data-label)"));
   for (const p of ["/contact", "/pricing", "/reservation", "/qna", "/notice"]) assert.ok(!(await t(p)).includes("/admin"), p + " 손님 화면에 관리자 안내 없음");
 });
-test("메인 숫자 실적: 기본값은 index.html과 같고, 저장하면 /api/site로 나가며 잘못된 값은 거부", async () => { const { call } = setup(), put = (v) => call("PUT", `/api/${DESK}/settings`, { stats_json: typeof v === "string" ? v : JSON.stringify(v) });
-  const html = (await call("GET", "/")).t, shown = [...html.matchAll(/hero-stat-label">([^<]*)<\/span>\s*<strong class="hero-stat-value">([^<]*)(?:<em>([^<]*)<\/em>)?/g)].map(([, label, value, unit = ""]) => ({ label, value, unit }));
-  assert.deepEqual(shown, STATS); assert.deepEqual(statsOf({}), STATS); assert.deepEqual(statsOf({ stats_json: "{깨진 값" }), STATS);
+test("메인 숫자 실적(#T-24): 메인과 관리자 편집칸에서는 빠지고, 저장된 값과 저장 검사는 남아 있다", async () => { const { call } = setup(), put = (v) => call("PUT", `/api/${DESK}/settings`, { stats_json: typeof v === "string" ? v : JSON.stringify(v) });
+  assert.ok(!/hero-stat|12,800/.test((await call("GET", "/")).t)); assert.ok(!/statsEditor|stats_json", /.test((await call("GET", "/js/admin.js")).t), "관리자가 저장해도 stats_json을 건드리지 않는다");
+  assert.deepEqual(statsOf({}), STATS); assert.deepEqual(statsOf({ stats_json: "{깨진 값" }), STATS);
   const next = STATS.map((s, i) => (i ? s : { label: " 누적 건수 ", value: "15,000", unit: "건", extra: 1 }));
   assert.equal((await put(next)).s, 200);
   const saved = (await call("GET", "/api/site")).j.settings; assert.deepEqual(statsOf(saved)[0], { label: "누적 건수", value: "15,000", unit: "건" });
@@ -419,3 +424,26 @@ test("챗봇 반복 예약(#T-20): 한 사람은 미입금 2건까지, 10억 원
   await send(p); await send({ ...p, time: "21:00" }); assert.match((await send({ ...p, time: "22:00" })).t, /이미 2건/); assert.equal((await unpaid()).length, 2); });
 test("동시에 몰려도 정원을 넘지 않는다(#T-20)", async () => { const { send, unpaid } = kakao();
   await Promise.all(Array.from({ length: 30 }, (_, i) => send({ pay: "현금" }, `u${i}`))); assert.equal((await unpaid()).length, 1); });
+test("메인 예약 위젯(#T-24): 오늘 3개 + 내일 새벽·낮·저녁 1개씩, 모자라면 새벽으로 채우고 시작한 시간은 뺀다", () => {
+  const board = (date, hours) => ({ date, slots: hours.map((h) => ({ date, time: `${String(h).padStart(2, "0")}:00`, state: "open" })) }), T = "2026-12-26", N = "2026-12-27", H = [0, 1, 2, 3, 4, 5, ...Array.from({ length: 12 }, (_, i) => i + 12)];
+  const near = (time, today = H, next = H) => { const now = Date.parse(`${T}T${time}:00+09:00`), r = nearSlots(openSlots(board(T, today), now), openSlots(board(N, next), now)); return { today: r.today.map((s) => +s.time.slice(0, 2) + (s.date === N ? 24 : 0)), tomorrow: r.tomorrow.map((s) => +s.time.slice(0, 2)) }; };
+  assert.deepEqual(near("14:59"), { today: [15, 16, 17], tomorrow: [0, 12, 18] });
+  assert.deepEqual(near("15:00").today, [16, 17, 18]);
+  assert.deepEqual(near("22:30"), { today: [23, 24, 25], tomorrow: [0, 1, 2, 12, 18] });
+  assert.deepEqual(near("23:00"), { today: [], tomorrow: [0, 1, 2, 3, 12, 18] });
+  assert.deepEqual(near("23:00", H, [18]), { today: [], tomorrow: [18] }); assert.deepEqual(near("23:00", H, []), { today: [], tomorrow: [] });
+  const b = board(T, [20]); b.slots[0].state = "full"; assert.deepEqual(openSlots(b, 0), []); assert.deepEqual(openSlots(undefined), []);
+  const talk = (t) => talkOpen("12:00 ~ 익일 06:00", Date.parse(`${T}T${t}:00+09:00`)); assert.deepEqual(["11:59", "12:00", "23:00", "05:59", "06:00"].map(talk), [false, true, true, true, false]); assert.equal(talkOpen("상담 문의"), null);
+});
+test("페이지 말풍선(#T-24): 기본 문구는 HTML과 같고, 저장하면 공개되며 40자 초과·모르는 항목은 거부", async () => { const { call } = setup(), put = (v) => call("PUT", `/api/${DESK}/settings`, { guide_json: typeof v === "string" ? v : JSON.stringify(v) }), shown = async () => guideOf((await call("GET", "/api/site")).j.settings);
+  for (const [k, line] of Object.entries(GUIDE_LINES)) { assert.ok(line.length <= GUIDE_MAX, k);
+    const { t } = await call("GET", k === "home" ? "/" : `/${k}`), html = t.match(new RegExp(`data-guide="${k}">([\\s\\S]*?)</p>`))[1]; assert.equal(html.replace("<br>", " ").replace(/<[^>]+>/g, ""), line, k);
+    if (k === "home") continue;
+    const src = t.match(/class="cb-head-chibi"[^>]*src="([^"]+)"/)[1]; assert.equal((await call("GET", src)).s, 200, src); assert.ok(t.includes('href="/css/guide.css"'), k); }
+  assert.deepEqual(await shown(), {});
+  assert.equal((await put({ qna: " <b>안녕</b> ", apply: "", notice: GUIDE_LINES.notice })).s, 200); assert.deepEqual(await shown(), { qna: "<b>안녕</b>" });
+  for (const bad of ["x", "null", [], { qna: "가".repeat(41) }, { other: "a" }, { qna: 1 }]) assert.equal((await put(bad)).s, 400, JSON.stringify(bad));
+  assert.deepEqual(await shown(), { qna: "<b>안녕</b>" }); assert.equal((await put({ qna: "" })).s, 200); assert.deepEqual(await shown(), {});
+  assert.ok((await call("GET", "/js/common.js")).t.includes("n.textContent = v")); assert.ok(!(await call("GET", "/css/guide.css")).t.includes("data:"), "CSP가 data: 그림을 막는다"); });
+test("/mvp 재생 버튼(#T-24): HTML·JS·CSS에 남아 있지 않다", async () => { const { call } = setup();
+  for (const p of ["/js/mvp-stage.js", "/js/mvp-tiers.js", "/js/admin.js", "/css/mvp.css", "/mvp"]) assert.ok(!/mvp-play|일시정지|자동재생/.test((await call("GET", p)).t), p); });

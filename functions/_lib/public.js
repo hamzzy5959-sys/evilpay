@@ -4,7 +4,7 @@ import { loadPricing } from "./pricing-store.js";
 
 // 손님에게 내보내도 되는 설정만 적는다. 디스코드는 직원 전용이라 어떤 값도 내보내지 않는다
 export const PUBLIC_KEYS = ["hours_text", "contact_text", "pay_text", "unpaid_text",
-  "kakao_url", "service_text", "risk_text", "biz_text", "terms_text", "privacy_text", "mvp_text", "mvp_json", "qna_text", "qna_json", "stats_json", "agree_text"];
+  "kakao_url", "service_text", "risk_text", "biz_text", "terms_text", "privacy_text", "mvp_text", "mvp_json", "qna_text", "qna_json", "stats_json", "agree_text", "guide_json"];
 const rows = async (stmt) => (await stmt.all()).results;
 
 export async function site(db) {
@@ -38,7 +38,7 @@ export async function status(db, date, now = Date.now()) {
     const cap = (over.find((x) => x.hour === hour) ?? base.find((x) => x.hour === hour))?.capacity ?? 0;
     const used = orders.filter((o) => +o.reserve_time.slice(0, 2) === hour && !o.released).length;
     const time = String(hour).padStart(2, "0") + ":00";
-    const past = `${date}T${time}` < nowKst.slice(0, 13) + ":00";
+    const past = `${date}T${time}` <= nowKst;   // 이미 시작한 시간은 뺀다: 15:00 정각부터 16:00이 첫 시간(#T-24)
     return { date, time, state: past ? "past" : cap === 0 ? "closed" : used >= cap ? "full" : "open" };
   });
   return { date, first: nowKst.slice(0, 10), last: lastDate(now), slots };

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/home.css">
   <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/guide.css">
   <title>신청방법 | 악녀페이</title>
 </head>
 <body>
@@ -28,16 +29,23 @@
 
   <main class="wrap page-main" id="apply">
     <nav class="subnav" aria-label="신청방법 메뉴"><a href="/apply" aria-current="page">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna">QnA</a></nav>
-    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>이용 절차</p>
-    <h1 style="margin-top:14px">신청방법</h1>
-    <p class="lead">견적 확인부터 진행까지 네 단계입니다.</p>
-    <ol class="steps" aria-label="이용 절차">
-      <li><b>견적 확인</b><p>메인의 신청하기에서 등급과 충전 금액을 넣고 예상 금액을 확인한 뒤, 서버와 로그인 방식 등 신청서 항목을 고릅니다.</p></li>
-      <li><b>날짜·시간 선택</b><p>예약 현황 캘린더에서 날짜를 고르고 예약 가능한 시간을 누릅니다.</p></li>
-      <li><b>카카오톡 문의</b><p>복사된 신청서를 카카오톡에 붙여 넣고 이름, 연락처, 계정 빈칸만 채웁니다. 신분증과 바코드 사진도 카카오톡으로 보냅니다.</p></li>
+
+    <header class="cb-head">
+      <img class="cb-head-chibi" src="/assets/sd_wand_board.webp" alt="" width="606" height="680" fetchpriority="high">
+      <div class="cb-head-text">
+        <h1 class="cb-title">신청방법</h1>
+        <p class="cb-says" data-guide="apply">네 단계면 끝나요. 1번부터 차근차근 따라오세요!</p>
+      </div>
+    </header>
+
+    <ol class="cb-steps" aria-label="이용 절차">
+      <li><b>견적 확인</b><p>메인 <a href="/#quote">견적</a>에서 등급과 충전 금액을 넣고 예상 금액을 확인한 뒤, 서버와 로그인 방식 등 신청서 항목을 고릅니다.</p></li>
+      <li><b>날짜·시간 선택</b><p><a href="/reservation">예약현황</a> 캘린더에서 날짜를 고르고 예약 가능한 시간을 누릅니다.</p></li>
+      <li><b>카카오톡 문의</b><p>복사된 신청서를 카카오톡에 붙여 넣고 이름, 연락처, 계정 빈칸만 채웁니다. 신분증과 바코드 사진도 카카오톡으로 보냅니다. <a href="/contact">문의하기</a></p></li>
       <li><b>입금 후 진행</b><p>입금이 확인되면 예약이 확정되고, 예약한 시간에 진행합니다.</p></li>
     </ol>
-    <div class="btns" style="margin-top:28px"><a class="btn big" href="/#quote">견적받기 →</a><a class="btn big alt" href="/reservation">예약 가능한 시간 보기</a></div>
+
+    <div class="cb-actions"><a class="btn big" href="/#quote">견적받기 →</a><a class="btn big alt" href="/reservation">예약 가능한 시간 보기</a></div>
   </main>
 
   <footer class="ep-footer">

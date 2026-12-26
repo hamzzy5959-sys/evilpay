@@ -6,6 +6,7 @@ import { PUBLIC_KEYS } from "../../_lib/public.js";
 import { toSchedule, kst, isDate } from "../../../public/js/rules.js";
 import { packContent } from "../../../public/js/content.js";
 import { mvpImages, packMvp } from "../../../public/js/mvp-tiers.js";
+import { packGuide } from "../../../public/js/guide-lines.js";
 import { quote, adminInt } from "../../_lib/quote.js";
 import { changed } from "../../_lib/changed.js";
 
@@ -37,8 +38,8 @@ const routes = {
     const list = Object.entries(body ?? {});
     for (const row of list) {
       const [k, v] = row;
-      if (["stats_json", "qna_json", "mvp_json"].includes(k) && typeof v === "string") {   // 숫자 실적·QnA·MVP 등급은 형식을 검사하고 정리한 값만 저장한다
-        const r = k === "mvp_json" ? packMvp(v) : packContent(k, v); if (r.error) return fail(r.error);
+      if (["stats_json", "qna_json", "mvp_json", "guide_json"].includes(k) && typeof v === "string") {   // 숫자 실적·QnA·MVP 등급·말풍선은 형식을 검사하고 정리한 값만 저장한다
+        const r = k === "mvp_json" ? packMvp(v) : k === "guide_json" ? packGuide(v) : packContent(k, v); if (r.error) return fail(r.error);
         row[1] = r.value; continue;
       }
       if (!KEYS.includes(k) || typeof v !== "string" || v.length > 20000) return fail(`저장할 수 없는 항목입니다: ${k}`);

@@ -2,7 +2,7 @@ import { $, el, get, channels, frame } from "./common.js";
 try {
   const site = await get("/api/site"), s = site.settings, list = channels(s);
   const box = $("#channels");
-  box.replaceChildren(...list.map((c, i) => el("a", { className: i ? "btn alt channel" : "btn channel", href: c.url, target: "_blank", rel: "noopener noreferrer",
+  box.replaceChildren(...list.map((c, i) => el("a", { className: i ? "btn alt channel" : "btn channel cb-kakao", href: c.url, target: "_blank", rel: "noopener noreferrer",
     textContent: `${c.name} 채널 열기` })));
   $("#none").hidden = list.length > 0;
   // 이용 안내: 예전에는 모든 화면 푸터에 있던 내용. 값이 있는 항목만 보여 준다

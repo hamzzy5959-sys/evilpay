@@ -87,9 +87,6 @@
 .mvp-body .mvp-chips span { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: #f6ecff; font-size: 12px; line-height: 1.2; font-weight: 700; }
 
 .mvp-body .mvp-stage-foot { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 40px; font-size: 13px; color: #e0c8ff; }
-.mvp-body .mvp-play { min-height: 36px; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
-.mvp-body .mvp-play:hover { background: rgba(255, 255, 255, 0.18); }
-.mvp-body .mvp-play[hidden] { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .mvp-body .mvp-chibi.is-on { animation: mvp-jump 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -189,7 +186,7 @@
   .mvp-body .mvp-item-main b { font-size: 18px; }
   .mvp-body .mvp-steps { gap: 5px; }
   .mvp-body .mvp-step b { font-size: 13px; }
-  .mvp-body .mvp-hint { display: none; }
+  .mvp-body .mvp-stage-foot { display: none; }
 }
 @media (max-width: 760px) {
   .mvp-body .mvp-guide { gap: 12px; }

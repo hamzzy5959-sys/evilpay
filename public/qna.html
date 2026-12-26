@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/home.css">
   <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/guide.css">
   <title>QnA | 악녀페이</title>
 </head>
 <body>
@@ -28,10 +29,18 @@
 
   <main class="wrap page-main" id="qna">
     <nav class="subnav" aria-label="신청방법 메뉴"><a href="/apply">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna" aria-current="page">QnA</a></nav>
-    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>자주 묻는 질문</p>
-    <h1 style="margin-top:14px">QnA</h1>
-    <p class="lead">질문을 누르면 답변이 펼쳐집니다.</p>
-    <div class="qna" id="qnaList"></div>
+
+    <header class="cb-head">
+      <img class="cb-head-chibi" src="/assets/sd_think_qna.webp" alt="" width="330" height="408" fetchpriority="high">
+      <div class="cb-head-text">
+        <h1 class="cb-title">QnA</h1>
+        <p class="cb-says" data-guide="qna">궁금한 질문을 눌러 보세요. 답이 바로 펼쳐져요.</p>
+      </div>
+    </header>
+
+    <div class="qna cb-qna" id="qnaList"></div>
+
+    <p class="cb-more">원하는 답이 없나요?<a href="/contact">문의하기 →</a></p>
   </main>
 
   <footer class="ep-footer">

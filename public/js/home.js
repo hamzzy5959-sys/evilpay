@@ -1,7 +1,7 @@
 import { $, el, won, get, toast, ask, channels, frame, popups } from "./common.js";
 import { splitForm, quoteLines } from "./quote.js";
 import { SERVERS, LOGINS, ROUTES, GIFTS, months, agreeItems, checkApply, applyText } from "./apply-form.js";
-import { statsOf } from "./content.js";
+import { mountSlots, drawBar, drawPrice } from "./home-live.js";
 
 let site, pricing, step = 1;
 const STEPS = 5, RESULT = 3, FORM = 4, PICKS = ["month", "server", "login", "route"], FIELDS = ["total", "voucher", "cash"];
@@ -200,18 +200,11 @@ document.querySelectorAll("[data-add]").forEach((b) => {
   };
 });
 
-// 하단 숫자 실적 4칸(관리자 화면 문구·연결에서 바꾼다). 불러오지 못하면 index.html에 적힌 기본값을 보여 준다
-function drawStats(settings) {
-  const box = $("#heroStats");
-  if (settings) box.replaceChildren(...statsOf(settings).map((s) => el("div", { className: "hero-stat" },
-    el("span", { className: "hero-stat-label", textContent: s.label }),
-    el("strong", { className: "hero-stat-value" }, s.value || null, s.unit ? el("em", { textContent: s.unit }) : null))));
-  box.classList.add("ready");
-}
-
 async function loadSite() {
-  const siteLoad = get("/api/site").then((x) => { drawStats(x.settings); return x; }, (e) => { drawStats(); throw e; });
-  const [s, p] = await Promise.all([siteLoad, get("/api/pricing")]);
+  const siteLoad = get("/api/site"), priceLoad = get("/api/pricing");
+  siteLoad.then(drawBar, () => drawBar());        // 하나가 실패해도 나머지 칸은 채운다
+  priceLoad.then(drawPrice, () => drawPrice());
+  const [s, p] = await Promise.all([siteLoad, priceLoad]);
   site = s;
   pricing = p;
   drawSite();
@@ -237,29 +230,7 @@ function initHeroScroll() {
 }
 initHeroScroll();
 
-// 신청방법: 스크롤을 내리면 단계가 하나씩 나타나고 세로선이 따라 채워진다.
-// 한 번 나온 단계는 다시 숨기지 않는다. 스크립트가 없거나 '동작 줄이기'를 켰으면 처음부터 모두 보인다
-function initFlow() {
-  const flow = $("#flow");
-  if (!flow || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const items = [...flow.children];
-  let raf = 0;
-  flow.classList.add("motion");
-  const update = () => {
-    raf = 0;
-    const line = innerHeight * 0.75, box = flow.getBoundingClientRect();
-    const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-    flow.style.setProperty("--fill", end ? 1 : Math.min(1, Math.max(0, (line - box.top) / box.height)).toFixed(4));
-    // 화면 위치는 움직임(transform)의 영향을 받지 않는 offsetTop으로 잰다
-    items.forEach((li) => { if (end || box.top + li.offsetTop < line) li.classList.add("on"); });
-  };
-  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
-  addEventListener("scroll", queue, { passive: true });
-  addEventListener("resize", queue);
-  update();
-}
-initFlow();
-
+mountSlots();
 try {
   await loadSite();
   if (location.hash === "#quote") $("#openSurvey").click(); // 다른 화면의 '견적받기'로 온 경우

@@ -121,7 +121,7 @@ export function stageHtml(view, on = 0) {
 <div class="mvp-item-main">${t.icon ? `<span class="mvp-item-icon" aria-hidden="true">${esc(t.icon)}</span>` : ""}<div><b>${esc(t.item)}</b>${t.desc ? `<p>${esc(t.desc)}</p>` : ""}</div></div>
 ${t.chips.length ? `<div class="mvp-chips">${t.chips.map((c) => `<span>${esc(c)}</span>`).join("")}</div>` : ""}</div>`)}</div>
 </div>
-<div class="mvp-stage-foot"><span class="mvp-hint">구간을 누르면 등급별 대표 보상이 톡! 나와요</span><button type="button" class="mvp-play">일시정지</button></div>
+<div class="mvp-stage-foot"><span class="mvp-hint">구간을 누르면 등급별 대표 보상이 톡! 나와요</span></div>
 </section>`;
 }
 export const tierCardHtml = (t) => `<article class="mvp-tier-card${t.tone === "black" ? " is-black" : ""}">

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/home.css">
   <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/guide.css">
   <title>문의 | 악녀페이</title>
 </head>
 <body>
@@ -27,14 +28,20 @@
   </header>
 
   <main class="wrap page-main">
-    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>상담 채널</p>
-    <h1 style="margin-top:14px">문의</h1>
-    <p class="lead">견적, 예약, 입금 문의는 카카오톡 채널에서 받습니다. 아래 버튼을 누르면 채팅창이 열립니다.</p>
-    <div class="channels" id="channels"></div>
+    <header class="cb-head">
+      <img class="cb-head-chibi" src="/assets/sd_contact_phone.webp" alt="" width="604" height="680" fetchpriority="high">
+      <div class="cb-head-text">
+        <h1 class="cb-title">문의</h1>
+        <p class="cb-says" data-guide="contact">견적·예약·입금 문의는 카카오톡에서 받아요.</p>
+      </div>
+    </header>
+
+    <div class="channels cb-channels" id="channels"></div>
     <p class="empty" id="none" hidden>문의 채널을 준비하고 있습니다. 잠시 후 다시 확인해 주세요.</p>
-    <section id="guide" hidden>
-      <h2>이용 안내</h2>
-      <dl class="rules" id="rules"></dl>
+
+    <section class="cb-sec" id="guide" hidden>
+      <h2 class="cb-h2">이용 안내</h2>
+      <dl class="rules cb-rules" id="rules"></dl>
     </section>
   </main>
 

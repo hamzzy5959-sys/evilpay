@@ -1,13 +1,19 @@
 import { $, el, get, toast, ask, channels, frame } from "./common.js";
-import { kst, isDawn, slotLabel } from "./rules.js";
+import { kst, isDate, isDawn, lastDate, slotLabel } from "./rules.js";
+import { groupSlots, nextDay, notStarted, onHour, openSlots } from "./open-slots.js";
 import { splitForm, quoteLines } from "./quote.js";
 import { GIFTS, months, agreeItems, checkApply, moveMonth, applyText } from "./apply-form.js";
 
-let site, pricing, board, date = "", month = "", request = 0;
+let site, pricing, board, date = "", month = "", request = 0, drawn = "";
+
+// 메인에서 시간을 누르면 /reservation?date=2026-12-27&time=18:00으로 온다. 잘못되거나 지난 날짜면 무시하고 오늘을 연다
+const link = new URLSearchParams(location.search), day = link.get("date") ?? "", hour = (link.get("time") ?? "").match(/^(\d{1,2})(?::00)?$/)?.[1];
+let want = isDate(day) && day >= kst().slice(0, 10) && day <= lastDate() ? { date: day, time: hour ? `${hour.padStart(2, "0")}:00` : "", scrolled: false } : null;
 
 // 시간을 누르면 문의 문구를 복사한다. 메인에서 쓴 신청서가 있으면 희망 일시를 넣은 신청서, 견적만 있으면 견적을 붙인 문구다.
 // 신청 월과 고른 날짜의 달이 다르면 복사하지 않고 신청 월부터 고치게 한다
 function pick(slot) {
+  if (!notStarted(slot)) { drawSlots(); return toast("이미 시작한 시간이에요. 다른 시간을 골라 주세요."); }
   const when = slotLabel(slot.date, slot.time), plain = `${when} 예약 문의드립니다.`;
   let text = plain;
   try {
@@ -87,7 +93,7 @@ function drawCalendar() {
   $("#days").replaceChildren(...Array.from({ length: count }, (_, i) => {
     const d = iso(cy, cm - 1, i + 1);
     const b = el("button", { type: "button", textContent: i + 1, disabled: d < board.first || d > board.last,
-      onclick: () => loadBoard(d).then(() => $("#days [aria-pressed=true]")?.focus()).catch((e) => toast(e.message)) });
+      onclick: () => choose(d).then(() => $("#days [aria-pressed=true]")?.focus()).catch((e) => toast(e.message)) });
     if (!i) b.style.gridColumnStart = new Date(d).getUTCDay() + 1;
     b.setAttribute("aria-label", korean(d));
     b.setAttribute("aria-pressed", d === date);
@@ -95,21 +101,39 @@ function drawCalendar() {
   }));
 }
 
-// 예약 가능한 시간만 보여 준다. 잔여 수와 예약자는 서버에서도 내보내지 않는다
+// 예약 가능한 시간만 새벽·낮·저녁으로 나눠 보여 준다. 잔여 수와 예약자는 서버에서도 내보내지 않는다
 function drawSlots() {
-  const open = board.slots.filter((s) => s.state === "open");
+  const open = openSlots(board), picked = want?.time && want.date === date ? want : null, key = JSON.stringify([board.first, date, open, picked?.time]);
+  if (key === drawn) return;   // 바뀐 것이 없으면 그대로 둬 키보드 초점을 잃지 않는다
+  drawn = key;
   $("#slotTitle").textContent = `${korean(date)} 예약 가능한 시간`;
-  $("#inv").replaceChildren(...(open.length ? open.map((s) => el("button", {
-    type: "button",
-    className: "cell open",
-    onclick: () => pick(s)
-  }, el("b", { textContent: s.time }), el("span", { textContent: isDawn(s.time) ? "새벽" : "예약 가능" })))
-    : [el("p", { className: "empty", textContent: "이 날짜에는 예약 가능한 시간이 없습니다. 다른 날짜를 골라 주세요." })]));
+  const button = (s) => {
+    const on = picked?.time === s.time;
+    const b = el("button", { type: "button", className: `cb-slot${on ? " is-picked" : ""}`, onclick: () => pick(s) }, el("b", { textContent: s.time }), el("span", { textContent: on ? "고른 시간" : isDawn(s.time) ? "새벽" : "예약 가능" }));
+    if (on) b.setAttribute("aria-describedby", "slotNote");
+    return b;
+  };
+  const next = nextDay(date), empty = () => [el("p", { className: "empty", textContent: "이 날짜에는 예약 가능한 시간이 없습니다. 다른 날짜를 골라 주세요." }),
+    date === board.first && next <= board.last ? el("button", { type: "button", className: "btn cb-empty-next", textContent: "내일 시간 보기", onclick: () => choose(next).catch((e) => toast(e.message)) }) : null].filter(Boolean);
+  $("#inv").replaceChildren(...(open.length ? groupSlots(open).map((g) => el("div", { className: "cb-group" },
+    el("h3", { className: "cb-group-title" }, g.name, el("span", { textContent: g.range })), el("div", { className: "cb-inv" }, ...g.slots.map(button)))) : empty()));
+  // 메인에서 고른 시간: 새로고침 뒤에도 강조를 남기고, 스크롤은 처음 한 번만 한다
+  const note = $("#slotNote"), target = $("#inv .is-picked");
+  note.hidden = !picked;
+  if (!picked) return;
+  note.textContent = target ? "한 번 더 누르면 문의 문구가 복사돼요." : "고른 시간은 지금 예약할 수 없어요. 다른 시간을 골라 주세요.";
+  if (!picked.scrolled) { picked.scrolled = true; (target ?? note).scrollIntoView({ block: "center" }); }
 }
 
-async function loadBoard(d = date) {
-  const id = ++request, next = await get(`/api/status${d ? `?date=${d}` : ""}`);
-  if (id !== request || JSON.stringify(next) === JSON.stringify(board)) return; // 늦게 온 응답, 바뀐 것 없는 새로고침은 건너뛴다
+// 손님이 직접 고른 날짜. 메인에서 넘어온 강조는 지운다
+function choose(d) { want = null; return loadBoard(d); }
+
+async function loadBoard(d = "") {
+  const id = ++request;
+  let next = await get(`/api/status${d ? `?date=${d}` : ""}`);
+  // 날짜를 고르지 않았는데 오늘 남은 시간이 없으면(밤 11시 이후, 일찍 다 찬 날) 내일을 연다. 내일을 못 부르면 오늘을 보여 준다
+  if (!d && !openSlots(next).length && nextDay(next.date) <= next.last) next = await get(`/api/status?date=${nextDay(next.date)}`).catch(() => next);
+  if (id !== request) return;   // 늦게 온 응답은 버린다
   const moved = next.date !== date || next.first !== board?.first || next.last !== board?.last;
   board = next;
   date = next.date;
@@ -122,9 +146,11 @@ Promise.all([get("/api/site"), get("/api/pricing")]).then(([s, p]) => {
   frame(s.settings);
 }).catch(() => {});
 
-loadBoard().catch(() => {
+loadBoard(want?.date).catch(() => {
   $("#inv").replaceChildren(el("p", { className: "empty", textContent: "예약 현황을 불러오지 못했습니다. 새로고침해 주세요." }));
 });
 
+// 정각이 되면 방금 시작한 시간을 바로 뺀다
+onHour(() => { if (board) drawSlots(); });
 // 자정이 지나 고른 날짜가 어제가 되면 오늘로 넘어간다
 setInterval(() => { if (!document.hidden) loadBoard(date < kst().slice(0, 10) ? "" : date).catch(() => {}); }, 30e3);

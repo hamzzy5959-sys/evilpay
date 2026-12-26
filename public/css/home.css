@@ -104,7 +104,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
 }
 
 /* --------------------------------------------------------------------------
-   히어로 — 딥 퍼플 풀스크린 (헤더 + 히어로 + 하단 실적 바)
+   히어로 — 딥 퍼플 풀스크린 (헤더 + 히어로)
    -------------------------------------------------------------------------- */
 .hero {
   --sp: 0;
@@ -144,7 +144,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
 
 /* 장미 꽃잎 — 오르카 일러스트 컨테이너(.hero-visual) 안에서만 흐른다.
    overflow:hidden으로 잘려 모바일에서도 배지·타이틀·버튼 영역으로 떨어지지 않는다.
-   z-index 1: 오르카 이미지 위, 카피(z6)·실적 바(z7) 아래.
+   z-index 1: 오르카 이미지 위, 카피(z6)·예약 위젯(z7) 아래.
    모양·색감은 일러스트 속 보라 장미 꽃잎(#5e2154·#7d306d·#9a4385·#461840)과 맞춘 장미 꽃잎 실루엣 */
 .hero-petals {
   position: absolute;
@@ -367,57 +367,6 @@ header.top.landing-header nav a[aria-current="page"]::after {
   background: rgba(48, 28, 82, 0.78);
 }
 
-/* 하단 풀폭 실적 바 (히어로 뒤 오르카가 은은히 비치는 반투명 딥 퍼플) */
-.hero-stats {
-  position: relative;
-  z-index: 7;
-  flex: 0 0 auto;
-  background: linear-gradient(180deg, rgba(24, 14, 44, 0.82) 0%, rgba(15, 9, 28, 0.94) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid rgba(205, 150, 240, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-.hero-stats-inner {
-  width: min(1220px, 100% - 64px);
-  margin: 0 auto;
-  padding: 20px 0 22px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-/* 저장된 숫자를 받기 전에 기본값이 잠깐 보였다 바뀌지 않게 한다. 2.5초가 지나면 스크립트가 없어도 보인다 */
-.hero-stats-inner:not(.ready) { animation: stats-wait 2.5s step-end; }
-@keyframes stats-wait { from { opacity: 0; } to { opacity: 1; } }
-.hero-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-}
-.hero-stat + .hero-stat {
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
-  padding-left: 26px;
-}
-.hero-stat-label {
-  font-size: 13.5px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: rgba(216, 205, 232, 0.66);
-}
-.hero-stat-value {
-  font-size: clamp(24px, 2.1vw, 30px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.hero-stat-value em {
-  font-style: normal;
-  color: var(--lp-accent);
-}
-
 /* --------------------------------------------------------------------------
    태블릿 (768 ~ 1023)
    -------------------------------------------------------------------------- */
@@ -499,7 +448,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
 }
 
 /* --------------------------------------------------------------------------
-   모바일 (<= 767) — 로고/메뉴 2행 헤더, 오르카 상단 + 카피 하단, 실적 2×2
+   모바일 (<= 767) — 로고/메뉴 2행 헤더, 오르카 상단 + 카피 하단
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   :root { --lp-header-h: 96px; }
@@ -538,8 +487,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
 
   /* 히어로: 인앱 브라우저처럼 세로가 짧은 화면에서도 오르카(.hero-visual)와
      카피(.hero-copy)가 겹치지 않도록 위아래 세로 흐름으로 배치한다.
-     첫 화면(헤더 + 오르카 + 타이틀/CTA)이 화면을 채우고, 실적 바(.hero-stats)는
-     그 아래(첫 화면 밖)로 이어져 스크롤할 때 보인다. */
+     예약 위젯(.live-band)까지 첫 화면에 들어오도록 오르카 높이를 줄인다(home-live.css). */
   .hero {
     --m-pad-top: clamp(4px, 1.2svh, 12px);
     --m-gap: clamp(8px, 1.8svh, 18px);
@@ -594,27 +542,6 @@ header.top.landing-header nav a[aria-current="page"]::after {
     height: calc(var(--w, 12px) * 0.9 * 1.25);
     animation-duration: calc(var(--dur, 20s) * 0.62);
   }
-
-  .hero-stats-inner {
-    width: calc(100% - 32px);
-    grid-template-columns: repeat(2, 1fr);
-    padding: 12px 0 13px;
-    row-gap: 0;
-  }
-  .hero-stat { padding: 11px 0; }
-  .hero-stat + .hero-stat {
-    border-left: 0;
-    padding-left: 0;
-  }
-  .hero-stat:nth-child(even) {
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
-    padding-left: 16px;
-  }
-  .hero-stat:nth-child(n + 3) {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-  }
-  .hero-stat-label { font-size: 12px; }
-  .hero-stat-value { font-size: 21px; }
 }
 
 /* 아주 좁은 화면: 버튼 글자가 화면 밖으로 나가지 않게 줄인다 */
@@ -640,25 +567,6 @@ header.top.landing-header nav a[aria-current="page"]::after {
   .hero-btn { height: 42px; }
   .hero-spark.spark-3 { display: none; }
   .hero-orca { object-position: 50% 40%; }
-}
-
-/* 신청방법: 세로선을 따라 단계가 나타난다 (.motion은 home.js가 붙인다) */
-.flow { position: relative; max-width: 640px; margin: 0; padding: 0; list-style: none; counter-reset: flow; display: grid; gap: 72px; }
-.flow::before, .flow::after { content: ""; position: absolute; left: 27px; top: 28px; bottom: 28px; width: 2px; background: var(--line); }
-.flow::after { background: var(--pink-lady); transform: scaleY(var(--fill, 1)); transform-origin: top; }
-.flow li { position: relative; z-index: 1; min-height: 56px; padding: 2px 0 0 84px; counter-increment: flow; }
-.flow li::before { content: counter(flow); position: absolute; left: 0; top: 0; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--pink-lady); background: var(--black); color: var(--pink-lady); font-size: 20px; font-weight: 800; }
-.flow b { display: block; margin-bottom: 4px; font-size: 21px; color: var(--white); }
-.flow p { font-size: 16px; color: var(--ink-muted); }
-.flow.motion li { opacity: 0; transform: translateY(36px); transition: opacity 0.5s ease, transform 0.5s ease; }
-.flow.motion li.on { opacity: 1; transform: none; }
-@media (max-width: 767px) {
-  .flow { gap: 56px; }
-  .flow::before, .flow::after { left: 21px; }
-  .flow li { min-height: 44px; padding-left: 62px; }
-  .flow li::before { width: 44px; height: 44px; font-size: 17px; }
-  .flow b { font-size: 18px; }
-  .flow p { font-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

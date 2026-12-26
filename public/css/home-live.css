@@ -1,0 +1,512 @@
+/* ==========================================================================
+   메인 전용: 히어로 말풍선, 슬림 상태 바, 예약 시간·예상 금액 카드 (#T-24, 시안 v13)
+   ========================================================================== */
+:root {
+  --lv-panel: #120722;
+  --lv-line: rgba(239, 168, 193, 0.32);
+  --lv-line-soft: rgba(255, 255, 255, 0.1);
+  --lv-ink: #f6f0ff;
+  --lv-muted: #c9b8e6;
+  --lv-pink: #efa8c1;
+  --lv-pink-hot: #e85a9e;
+  --lv-plum: #3b2356;
+  --lv-title: "Cafe24Ssurround", "SUIT", sans-serif;
+}
+body.landing { overflow-x: hidden; }
+
+/* --------------------------------------------------------------------------
+   히어로 — 말풍선 + Cafe24Ssurround 제목 (T23 톤)
+   PC 미리보기에서는 1440×900 첫 화면 안에 히어로·위젯이 같이 보이도록
+   스테이지 높이를 480px로 줄였다(실제 메인은 100svh 유지 가능).
+   -------------------------------------------------------------------------- */
+.hero-title {
+  font-family: var(--lv-title);
+  font-weight: normal;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  padding-right: 2px;
+}
+.hero-says {
+  position: relative;
+  display: inline-block;
+  max-width: 440px;
+  margin-top: 14px;
+  padding: 12px 20px 13px;
+  border-radius: 18px;
+  background: #fffafd;
+  color: var(--lv-plum);
+  font-family: var(--lv-title);
+  font-weight: normal;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+}
+.hero-says::after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin-top: -7px;
+  border-radius: 2px;
+  background: #fffafd;
+  transform: rotate(45deg);
+}
+.hero-says b { font-weight: normal; color: var(--lv-pink-hot); }
+
+@media (min-width: 900px) {
+  .hero { height: auto; min-height: 0; }
+  .hero-stage { flex: 0 0 auto; height: 480px; }
+}
+/* 모바일은 한 줄 문구(.hero-sub)를 그대로 쓰고 말풍선은 PC에만 둔다. 예약 위젯이 첫 화면에 들어오게 오르카 높이를 화면에 맞춰 줄인다 */
+.hero-sub { display: none; }
+@media (max-width: 899px) {
+  .hero-says { display: none; }
+  .hero-sub { display: block; }
+  .hero, .hero-stage { min-height: 0; }
+}
+@media (max-width: 767px) {
+  .hero {
+    --m-talk: 14px;
+    --m-vis: clamp(150px, calc(100svh - var(--lp-header-h) - 548px), 330px);
+    min-height: 0;
+  }
+  .hero-stage { min-height: 0; }
+  .hero-title { margin-top: 8px; line-height: 1.08; }
+  .hero-sub { margin-top: 6px; }
+  .hero-cta { margin-top: 14px; }
+}
+
+/* --------------------------------------------------------------------------
+   히어로 바로 아래 — 실시간 위젯 밴드 (기존 실적 4칸 바 자리)
+   -------------------------------------------------------------------------- */
+.live-band {
+  position: relative;
+  z-index: 7;
+  background: linear-gradient(180deg, rgba(24, 14, 44, 0.86) 0%, rgba(15, 9, 28, 0.95) 100%);
+  border-top: 1px solid rgba(205, 150, 240, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 -18px 40px rgba(0, 0, 0, 0.32);
+}
+.live-band .wrap { width: min(1220px, 100% - 64px); }
+
+/* 실시간 점 */
+.live-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5fb7;
+  box-shadow: 0 0 0 3px rgba(255, 95, 183, 0.18), 0 0 10px rgba(255, 95, 183, 0.85);
+  animation: live-pulse 2s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.82); }
+}
+
+/* 시간 칩: 한 줄에 3개. --rows는 home-live.js가 미리 정해 불러온 뒤에도 높이가 바뀌지 않는다 */
+.slot-chips {
+  --rows: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: calc(var(--rows) * 50px + (var(--rows) - 1) * 8px);
+}
+.slot-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 50px;
+  padding: 0 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(239, 168, 193, 0.42);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 17px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.slot-chip b { font-weight: 800; line-height: 1; }
+.slot-chip i { font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: #ffc2dc; }
+.slot-chip:hover { background: var(--lv-pink); border-color: #ffffff; color: #2b1842; transform: translateY(-1px); }
+.slot-chip:hover i { color: #2b1842; }
+.slot-chip.is-wait { border-color: rgba(255, 255, 255, 0.1); pointer-events: none; }
+.slot-empty { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 1.5; color: #d8cde8; }
+
+/* 날짜 탭 오늘/내일 */
+.day-tabs {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.day-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #d6c8ea;
+  font-family: "SUIT", "Pretendard Variable", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.day-tabs button span { font-size: 12.5px; font-weight: 600; opacity: 0.72; }
+.day-tabs button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #ff45b8 0%, #ef1a8f 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(255, 42, 160, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.day-tabs button[aria-pressed="true"] span { opacity: 0.92; }
+.day-tabs.small button { height: 30px; padding: 0 12px; font-size: 13px; }
+
+/* ==========================================================================
+   1안 · 실시간 위젯 4칸 바 (IMG_1757의 4칸 바 형태)
+   ========================================================================== */
+.w4-inner {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.w4-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 17px 22px 18px;
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 0.16s ease;
+}
+.w4-cell + .w4-cell { border-left: 1px solid rgba(255, 255, 255, 0.1); }
+.w4-cell:hover { background: rgba(239, 168, 193, 0.07); }
+.w4-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: rgba(216, 205, 232, 0.72);
+  white-space: nowrap;
+}
+.w4-hours { font-size: 12px; font-weight: 500; color: rgba(216, 205, 232, 0.5); }
+.w4-go { margin-left: auto; font-size: 17px; line-height: 1; color: rgba(255, 255, 255, 0.32); }
+.w4-cell:hover .w4-go { color: #ffd0e4; }
+.w4-value {
+  display: block;
+  min-height: 32px;
+  font-size: clamp(21px, 1.85vw, 26px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.w4-value em { font-style: normal; color: var(--lp-accent); }
+.w4-value .unit { font-size: 0.62em; font-weight: 700; margin-left: 2px; color: var(--lp-accent); }
+.w4-chat { display: flex; align-items: center; gap: 8px; color: var(--lp-accent); }
+.state-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7ff0b6;
+  box-shadow: 0 0 10px rgba(127, 240, 182, 0.85);
+}
+.w4-chat.is-closed { color: #b9a9d4; }
+.w4-chat.is-closed .state-dot { background: #8d7ba8; box-shadow: none; }
+.w4-notice { font-size: 17.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; display: flex; align-items: center; }
+.w4-notice span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 767px) {
+  .live-band .wrap { width: calc(100% - 32px); }
+  .w4-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .w4-cell { padding: 13px 14px 14px; gap: 4px; }
+  .w4-cell + .w4-cell { border-left: 0; }
+  .w4-cell:nth-child(even) { border-left: 1px solid rgba(255, 255, 255, 0.1); }
+  .w4-cell:nth-child(n + 3) { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  .w4-label { flex-wrap: wrap; row-gap: 1px; font-size: 12px; gap: 4px 5px; }
+  .w4-hours { font-size: 11px; letter-spacing: -0.03em; }
+  .w4-go { display: none; }
+  .w4-value { font-size: 19px; min-height: 26px; }
+  .w4-notice { font-size: 14px; }
+}
+
+/* ==========================================================================
+   3안 · 예약 가능 시간 + 빠른 견적 2열 대시보드형
+   ========================================================================== */
+.v3-grid {
+  display: grid;
+  grid-template-columns: 1.06fr 1fr;
+  align-items: stretch;
+  gap: 16px;
+  padding: 16px 0 18px;
+}
+.v3-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 17px 20px 15px;
+  border-radius: 22px;
+  border: 1px solid var(--lv-line);
+  background:
+    radial-gradient(60% 95% at 100% 0%, rgba(155, 81, 224, 0.22), transparent 70%),
+    radial-gradient(50% 80% at 0% 100%, rgba(212, 61, 140, 0.16), transparent 70%),
+    var(--lv-panel);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+}
+.v3-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.v3-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--lv-title);
+  font-weight: normal;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.v3-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffd0e4;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.v3-link:hover { color: #ffffff; }
+.v3-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+.v3-note { font-size: 12.5px; line-height: 1.4; color: rgba(216, 205, 232, 0.55); }
+
+.tier-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.tier-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.045);
+  color: #e7dcfa;
+  font-family: "SUIT", "Pretendard Variable", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+.tier-btn::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone, #efa8c1);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tone, #efa8c1) 70%, transparent);
+}
+.tier-btn:hover { border-color: rgba(239, 168, 193, 0.6); color: #ffffff; }
+.tier-btn[aria-pressed="true"] {
+  border-color: var(--tone, #efa8c1);
+  background: color-mix(in srgb, var(--tone, #efa8c1) 22%, transparent);
+  color: #ffffff;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tone, #efa8c1) 40%, transparent);
+}
+.v3-amount { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.v3-kicker { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--lv-muted); }
+.v3-main {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--lv-title);
+  font-weight: normal;
+  font-size: clamp(30px, 2.6vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #ffc2dc;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.v3-main em { font-style: normal; font-size: 0.58em; margin-left: 2px; }
+.v3-sub { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; line-height: 1.4; color: #e9defa; }
+.v3-sub b { color: #ffffff; }
+.v3-fine { margin: auto 0 0; padding-top: 2px; font-size: 12px; line-height: 1.45; color: rgba(216, 205, 232, 0.55); }
+
+@media (max-width: 767px) {
+  .v3-grid { grid-template-columns: 1fr; gap: 12px; padding: 12px 0 16px; }
+  .v3-card { padding: 14px 14px 13px; border-radius: 18px; gap: 10px; }
+  .v3-title { font-size: 17px; gap: 7px; }
+  .slot-chips { gap: 6px; }
+  .slot-chip { font-size: 16px; }
+  .slot-chip i { font-size: 9.5px; letter-spacing: -0.05em; }
+  .v3-note { font-size: 11.5px; }
+  .tier-btn { height: 32px; font-size: 12.5px; }
+}
+
+/* ==========================================================================
+   v13 · 1안 슬림 상태 바 + 3안 2열 대시보드 혼합 (2026-12-26)
+   - 히어로 바로 아래: 1안 4칸 바 스타일을 줄인 3칸 요약 바
+     ① 오늘 가장 빠른 예약 ② 지금 상담 상태 ③ 최신 중요 공지(중요 뱃지 + 제목)
+   - 그 아래: 3안 2열 대시보드(예약 가능 시간 · 5등급 빠른 예상 금액)
+   ========================================================================== */
+.mixed-band .v13-bar {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.36fr);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.v13-bar .w4-cell { padding: 11px 20px 12px; gap: 3px; }
+.v13-bar .w4-label { font-size: 12.5px; }
+.v13-bar .w4-value { min-height: 26px; font-size: clamp(19px, 1.55vw, 22px); }
+.v13-bar .w4-notice { font-size: 17px; gap: 8px; }
+.v13-bar .w4-notice-cell {
+  background: linear-gradient(90deg, rgba(239, 26, 143, 0.09) 0%, rgba(239, 26, 143, 0) 62%);
+}
+.v13-bar .w4-notice-cell:hover { background: rgba(239, 168, 193, 0.09); }
+
+/* 중요 공지 뱃지(핑크) — 고정 공지가 없으면 .is-soft(테두리형) */
+.badge-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff45b8 0%, #ef1a8f 100%);
+  color: #ffffff;
+  font-family: "SUIT", "Pretendard Variable", sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(255, 42, 160, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.badge-pin.is-soft {
+  background: rgba(239, 168, 193, 0.12);
+  color: #ffd0e4;
+  box-shadow: inset 0 0 0 1px rgba(239, 168, 193, 0.42);
+}
+
+.v13-grid { padding: 14px 0 18px; }
+
+@media (max-width: 767px) {
+  .mixed-band .v13-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v13-bar .w4-cell { padding: 10px 14px 11px; gap: 3px; justify-content: flex-end; }
+  .v13-bar .w4-cell + .w4-cell { border-left: 0; }
+  .v13-bar .w4-cell:nth-child(even) { border-left: 1px solid rgba(255, 255, 255, 0.1); }
+  .v13-bar .w4-cell:nth-child(n + 3) { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  .v13-bar .w4-notice-cell { grid-column: 1 / -1; border-left: 0; }
+  .v13-bar .w4-value { font-size: 18px; min-height: 24px; }
+  .v13-bar .w4-notice { font-size: 15px; gap: 6px; }
+  .v13-bar .w4-notice .badge-pin { height: 20px; padding: 0 8px; font-size: 11px; }
+  .v13-grid { padding: 12px 0 16px; }
+}
+
+/* 자세한 신청방법·QnA 링크 */
+.flow-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 26px;
+}
+.flow-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--cb-line);
+  border-radius: 999px;
+  background: rgba(239, 168, 193, 0.08);
+  color: #ffd6e8;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.flow-links a:hover { background: var(--pink-lady); color: #000; border-color: var(--pink-lady); }
+
+@media (max-width: 767px) {
+  .flow-links { gap: 8px; padding-bottom: 22px; }
+  .flow-links a { height: 42px; padding: 0 15px; font-size: 13.5px; }
+  .v13-bar .w4-notice { height: auto; align-items: flex-start; white-space: normal; }
+  .v13-bar .w4-notice > span { overflow: visible; white-space: normal; }
+}
+/* 첫 화면에서 시간이 상담 버튼(64px)에 가리지 않게 오른쪽을 비운다 */
+@media (max-width: 767px) {
+  .v3-times .slot-chips { padding-right: 60px; }
+}
+/* 짧은 화면(390×664 등): 제목과 가까운 시간까지 첫 화면에 넣는다 */
+@media (max-width: 767px) and (max-height: 745px) {
+  .hero-badge { display: none; }
+  .hero-orca { object-position: 50% 40%; }
+  .hero { --m-talk: 8px; --m-gap: 6px; --m-pad-top: 2px; }
+  .hero-title { margin-top: 0; font-size: 32px; }
+  .hero-sub { margin-top: 3px; }
+  .hero-cta { margin-top: 8px; }
+  .hero-btn { height: 44px; }
+  .v13-bar .w4-cell { padding-block: 6px; gap: 1px; }
+  .v13-grid { padding-top: 6px; }
+  .v3-times { padding-top: 7px; gap: 6px; }
+  .v3-times .day-tabs { padding: 2px; }
+  .v3-times .day-tabs button { height: 28px; padding: 0 9px; }
+  .v3-times .v3-head { padding-right: 60px; }
+  .v3-times .v3-title { font-size: 15px; }
+  .slot-chips { min-height: calc(var(--rows) * 44px + (var(--rows) - 1) * 6px); }
+  .slot-chip { height: 44px; }
+}
+/* 좁은 화면: 날짜 탭이 카드 밖으로 나가지 않게 날짜 숫자를 뺀다(날짜는 시간 칩에 나온다) */
+@media (max-width: 1023px) {
+  .v3-times .day-tabs button span { display: none; }
+}
+@media (max-width: 359px) {
+  .v3-times .v3-title { font-size: 15px; }
+  .v3-times .day-tabs button { padding: 0 9px; }
+  .slot-chip i { font-size: 9px; letter-spacing: -0.05em; }
+  .tier-btn { gap: 3px; font-size: 11.5px; }
+}
+@media (max-width: 359px) {
+  .w4-hours { display: none; }
+  .v3-times .v3-title { font-size: 13.5px; gap: 5px; }
+  .v3-times .day-tabs button { padding: 0 7px; font-size: 12px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tier-btn { gap: 4px; font-size: 12.5px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .v3-times .v3-title { font-size: 17px; }
+}

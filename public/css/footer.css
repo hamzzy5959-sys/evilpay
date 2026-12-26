@@ -5,6 +5,10 @@
 @import url("https://cdn.jsdelivr.net/gh/sunn-us/SUIT/fonts/static/woff2/SUIT.css");
 @font-face{font-family:"Cafe24Ssurround";src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff") format("woff");font-weight:normal;font-style:normal;font-display:swap}
 
+/* 손님 화면 글꼴: 본문 SUIT, 화면 제목 Cafe24Ssurround (#T-24). 관리자 화면은 그대로 둔다 */
+body:not(.admin){--font-sans:"SUIT","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; letter-spacing:-.005em}
+.page-main > h1{font-family:"Cafe24Ssurround",var(--font-sans); font-weight:normal; letter-spacing:-.01em}
+
 .ep-footer,.ep-chat,.ep-pop{
   --plum:#231433; --plum-2:#3b2356; --muted:#74588e; --faint:rgba(35,20,51,.72);
   --pink:#e85a9e; --pink-hot:#d43d8c;
@@ -247,6 +251,14 @@
   .ep-chat{--chat:64px;gap:11px;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}
   .ep-chat-label{font-size:12.5px;padding:9px 12px 9px 10px}
   .ep-pop{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+/* 좁은 화면에서는 스크롤하면 라벨을 접고 얼굴만 남긴다. body.chat-folded(메인·요금·예약현황)는 맨 위에서도 접혀 있다 (#T-24) */
+@media (max-width:900px){
+  .ep-chat-label{transition:opacity .18s ease,transform .18s ease}
+  html.is-scrolled .ep-chat-label,.chat-folded .ep-chat-label{
+    position:absolute; right:0; top:50%; opacity:0; visibility:hidden; pointer-events:none; animation:none;
+    transform:translateY(-50%) translateX(8px) scale(.86);
+  }
 }
 /* 버튼이 하단 오른쪽 글자를 가리지 않게 비켜 둔다 */
 @media (min-width:901px){.ep-bottom{padding-bottom:28px}}
