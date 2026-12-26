@@ -228,7 +228,7 @@
 .ep-chat:hover{transform:translateY(-2px)}
 .ep-chat:focus-visible{outline:3px solid var(--pink-hot);outline-offset:4px;border-radius:50%}
 .ep-pop{
-  position:fixed; z-index:26; color:var(--plum-2);
+  position:fixed; z-index:35; color:var(--plum-2);
   right:calc(20px + env(safe-area-inset-right,0px)); bottom:calc(98px + env(safe-area-inset-bottom,0px));
   width:min(310px,100% - 40px);
 }
