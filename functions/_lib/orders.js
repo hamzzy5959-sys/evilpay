@@ -78,7 +78,7 @@ export async function change(db, before, next, actor) {
 }
 
 // /미입금, 관리자 화면 미입금 탭, 3시간 경과 알림이 같은 목록을 쓴다
-export const unpaid = async (db) => (await db.prepare(`SELECT code,name,slot_date,reserve_time,tier,pay_type,amount,quoted_price,pay_due_at,
+export const unpaid = async (db) => (await db.prepare(`SELECT code,name,slot_date,reserve_time,tier,pay_type,amount,quoted_price,pay_due_at,source,
   unpaid_alerted_at, pay_due_at<=datetime('now') AS overdue FROM orders WHERE status='pending_payment' ORDER BY pay_due_at`).all()).results;
 
 // 엑셀용 CSV: 한글 깨짐 방지 BOM, 수식으로 실행되는 값 차단

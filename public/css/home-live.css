@@ -515,3 +515,5 @@ body.landing { overflow-x: hidden; }
 
 /* 상담 상태 글자는 관리자에서 10자까지 바꿀 수 있다. 띄어쓰기 없이 채워도 잘리지 않게 두 줄을 허용한다 (#T-26) */
 .w4-value.w4-chat { white-space: normal; overflow: visible; overflow-wrap: anywhere; word-break: normal; }
+@media (max-width: 767px) { .v3-head { flex-wrap: wrap; } .v3-head > *, .v3-foot > * { min-width: 0; max-width: 100%; } .v3-card { min-width: 0; } .v3-link, .v3-note, .flow-links a { white-space: normal; overflow-wrap: anywhere; } .rates.cb-compare th, .rates.cb-compare td { white-space: normal; } }
+@media (max-width: 767px) { .v3-title, .w4-label, .w4-label > span, .day-tabs button, .slot-chip, .tier-btn { white-space: normal; overflow-wrap: anywhere; min-width: 0; } }

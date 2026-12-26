@@ -280,9 +280,9 @@ test("MVP혜택 저장: HTML 템플릿·CSS도 PUT settings로 저장되고 /mvp
   assert.equal((await call("GET", "/api/site")).j.settings.mvp_text, legacy);
   const page = (await call("GET", "/mvp")).t;
   assert.ok(page.includes('href="/css/mvp.css"') && page.includes('class="mvp-body" id="mvpText"'), "mvp.html은 mvp.css와 mvp-body를 쓴다");
-  const guide = (await call("GET", "/js/guide.js")).t, admin = (await call("GET", "/js/admin.js")).t, adminPage = (await call("GET", `/${DESK}`)).t;
+  const guide = (await call("GET", "/js/guide.js")).t, admin = (await call("GET", "/js/admin/editors.js")).t, adminPage = (await call("GET", `/${DESK}`)).t;
   assert.ok(guide.includes('./mvp-tiers.js') && guide.includes("renderMvpPage") && guide.includes("mountStage"), "guide.js는 mvp-tiers.js로 렌더한다");
-  assert.ok(admin.includes('./mvp.js') && admin.includes("MVP_TEMPLATE") && admin.includes("mvpPreview") && admin.includes("mvpTierPreview"), "admin.js에 템플릿·미리보기");
+  assert.ok(admin.includes('../mvp.js') && admin.includes("MVP_TEMPLATE") && admin.includes("mvpRest") && admin.includes("mvpTierPreview"), "admin.js에 템플릿·미리보기");
   assert.ok(adminPage.includes('href="/css/mvp.css"'));
   assert.equal((await call("GET", "/js/mvp.js")).s, 200); assert.equal((await call("GET", "/css/mvp.css")).s, 200);
 });
@@ -342,7 +342,7 @@ test("날짜별 정원 여러 칸을 한 번에: 섞어서 저장·되돌리기,
 });
 test("모바일 가로 스크롤 없음: 요금표·관리자 표는 칸 이름을 붙여 카드로 바꾼다", async () => { const { call } = setup(), t = async (p) => (await call("GET", p)).t;
   const css = await t("/css/site.css"); assert.ok(!/\.price-table\s*\{[^}]*min-width:\s*\d{3}/.test(css) && css.includes("content: attr(data-label)"));
-  assert.ok((await t("/js/pricing.js")).includes("dataset.label") && (await t("/js/admin.js")).includes("dataset.label") && (await t("/css/admin.css")).includes("content:attr(data-label)"));
+  assert.ok((await t("/js/pricing.js")).includes("dataset.label") && (await t("/js/admin/pricing.js")).includes("dataset.label") && (await t("/css/admin.css")).includes("content:attr(data-label)"));
   for (const p of ["/contact", "/pricing", "/reservation", "/qna", "/notice"]) assert.ok(!(await t(p)).includes("/admin"), p + " 손님 화면에 관리자 안내 없음");
 });
 test("메인 숫자 실적(#T-24): 메인과 관리자 편집칸에서는 빠지고, 저장된 값과 저장 검사는 남아 있다", async () => { const { call } = setup(), put = (v) => call("PUT", `/api/${DESK}/settings`, { stats_json: typeof v === "string" ? v : JSON.stringify(v) });

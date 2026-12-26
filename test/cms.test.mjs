@@ -169,6 +169,15 @@ test("마이그레이션: 예전 DB에 실행한 구조가 새 스키마와 같�
   old.exec(read("migrations/2026-12-27-t26.sql")); assert.deepEqual(shape(old), shape(fresh)); assert.equal(rows(old), before); assert.deepEqual(old.prepare("PRAGMA table_info(settings)").all().map((x) => x.name), ["key", "value", "rev", "updated_by"]);
   old.exec("INSERT INTO settings(key,value) VALUES('pay_text','예전 코드') ON CONFLICT(key) DO UPDATE SET value=excluded.value"); assert.equal(old.prepare("SELECT value FROM settings WHERE key='pay_text'").get().value, "예전 코드"); });
 
+/* ---------- 관리자 화면·설명서 ---------- */
+test("관리자 메뉴 이름·도움말은 확정안과 같고, 휴대폰 탭은 5개다", () => { const a = read("public/js/admin.js");
+  for (const x of ["오늘", "예약·입금", "자동 예약·알림", "문구 바꾸기", "상담·운영·휴무", "공지·팝업", "요금·단가", "연결·로그인", "변경 기록·되돌리기", "사용 설명서"]) assert.ok(a.includes(`"${x}", "`), x);
+  assert.match(a, /TABS = \[\["home", "오늘"\], \["orders", "예약"\], \["copy", "문구"\], \["talk", "시간·휴무"\], \["more", "더보기"\]\]/); });
+test("사용 설명서: 납품용 파일이 관리자 화면과 같은 글이고, 4번·5번 선택지와 비상 카드 4장이 있다. 본문에는 기술 이름이 없다", async () => {
+  const { page } = await import("../scripts/build-guide.mjs"), { GUIDE } = await import("../public/js/admin/guide-text.js"), html = page(); assert.equal(read("docs/owner-guide.html"), html, "node scripts/build-guide.mjs 를 다시 실행하세요");
+  assert.deepEqual(GUIDE.map(([id]) => id), ["g0", "g1", "g2", "g3", "choose4", "choose5", "g4", "g5", "g6", "g7"]); const body = GUIDE.filter(([id]) => id !== "g7").map(([, , h]) => h).join("");
+  assert.ok(!/KAKAO_|DISCORD_|PAYACTION_|UNPAID_|register-commands|wrangler/.test(body)); assert.equal(GUIDE[3][2].match(/class="mini"/g).length, 4); assert.equal(body.match(/data-pick="4번/g).length, 1); assert.equal(body.match(/data-pick="5-/g).length, 7); assert.ok(!html.includes(DESK)); });
+
 /* ---------- 창 제목·미리보기 ---------- */
 test("창 제목·검색 소개·카톡 미리보기·앱 이름 15칸: 서버가 채우고, 바꾸면 재방문(304)도 새 제목을 받는다", async () => { const { call, adm, env } = setup();
   const url = { "home.seo": "/", "notice.head": "/notice", "apply.head": "/apply", "mvp.head": "/mvp", "pricing.head": "/pricing", "qna.head": "/qna", "reservation.head": "/reservation", "contact.head": "/contact", "terms.head": "/terms", "privacy.head": "/privacy" };

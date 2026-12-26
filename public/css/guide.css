@@ -708,3 +708,4 @@
 .page-main .talk-now b::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #58d68d; }
 .page-main .talk-now b.is-closed::before { background: #9a8fb0; }
 .page-main .cb-rules dd { white-space: pre-line; }
+@media (max-width: 767px) { .page-main .cb-compare th, .page-main .cb-compare td { white-space: normal; overflow-wrap: anywhere; } }

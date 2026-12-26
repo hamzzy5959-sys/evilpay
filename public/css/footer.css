@@ -270,3 +270,5 @@ body:not(.admin){--font-sans:"SUIT","Pretendard Variable",Pretendard,"Apple SD G
 }
 .ep-cta .ep-cta-hours { font-weight: 700; }
 .ep-cta .ep-cta-hours[hidden] { display: none; }
+/* 떠 있는 버튼 글자를 길게 바꿔도 화면 안에 머문다 (#T-26) */
+@media (max-width:767px){.ep-chat-label{max-width:calc(100vw - 130px);white-space:normal;overflow-wrap:anywhere}.ep-channel-inner{flex-wrap:wrap}.ep-channel-inner>*{min-width:0;max-width:100%}.ep-ch-right,.ep-ch-label,.ep-bottom-right{white-space:normal;overflow-wrap:anywhere;min-width:0}}

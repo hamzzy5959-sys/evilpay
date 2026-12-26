@@ -576,3 +576,19 @@ header.top.landing-header nav a[aria-current="page"]::after {
   .hero-visual, .hero-copy { transform: none !important; opacity: 1 !important; }
   .hero-orca { filter: drop-shadow(0 0 20px rgba(160, 90, 230, 0.35)) !important; }
 }
+
+/* 문구를 글자 제한까지 길게 바꿔도 휴대폰에서 화면 밖으로 나가지 않게 줄을 바꾼다 (#T-26) */
+@media (max-width: 767px) {
+  header.top.landing-header nav > a, header.top.landing-header nav .drop-btn { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; min-width: 0; }
+  header.top.landing-header nav .drop { min-width: 0; }
+  header.top.landing-header nav { min-height: 44px; height: auto; }
+  .page-main .subnav { flex-wrap: wrap; }
+  [data-t], .btn, .hero-btn, .cb-title, .slot-chip, .v3-link, .v3-sub, .v3-kicker, .tier-btn { max-width: 100%; overflow-wrap: anywhere; }
+}
+@media (max-width: 767px) {
+  .v3-head { flex-wrap: wrap; gap: 8px; }
+  .v3-link { white-space: normal; }
+  .v3-foot > *, .v3-head > * { min-width: 0; max-width: 100%; }
+  .rates.cb-compare th, .rates.cb-compare td { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .cb-btn, .channel { white-space: normal; }
+}

@@ -117,7 +117,7 @@ onScroll();
 
 // 공지 팝업: 사이트에 노출 중인 팝업을 차례대로 보여 준다. '오늘 그만 보기'를 누르면 그날은 숨긴다
 export function popups(list = []) {
-  const box = $("#pops"); if (!box || !list.length) return;
+  const box = $("#pops"); if (!box || !list.length || PREVIEW) return;
   const today = new Date().toLocaleDateString("sv"); let hide = {}; try { hide = JSON.parse(localStorage.popups ?? "{}"); } catch { /* 무시 */ }
   const pending = list.filter((p) => hide[p.id] !== today);
   const show = () => { const p = pending.shift(); if (!p) return;

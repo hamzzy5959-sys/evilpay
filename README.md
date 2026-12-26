@@ -11,7 +11,7 @@
 - `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡 링크(비어 있으면 버튼 숨김), 이용 안내(운영시간·상담·입금·미입금·유의사항)
 - `public/css/footer.css`: 모든 손님 화면의 푸터와 오른쪽 아래 `✦ 빠른 견적 · 문의` 버튼·카드(버튼과 카드는 `js/common.js`가 만든다). 푸터 HTML은 페이지마다 똑같이 들어 있으니 고칠 때 전부 같이 고친다
 - `public/js/mvp-tiers.js`: MVP 5등급의 캐릭터·말풍선·대표 아이템·상세 혜택(`mvp_json`)의 기본값·검사·화면 조립. 비어 있으면 예전 `mvp_text`의 등급 혜택을 이어받는다. 등급 밖의 글은 `mvp_text`(`js/mvp.js`), 구간 금액은 단가 탭의 필요 충전 금액, 화면 동작은 `js/mvp-stage.js`
-- `public/desk-jruynvp4vj.html`(+`js/admin.js`): **관리자 화면** — 변경 기록, 예약, 미입금(전용 탭: 목록 복사·CSV·입금 확인/취소, 입금 기한·기한 지난 자리 처리 설정), 단가·한도, 시간·정원(시간대별 일괄 변경, −/+, 특정 날짜), 공지·사진, 팝업, 문구·연결
+- `public/desk-jruynvp4vj.html`(+`js/admin.js`, `js/admin/*`): **관리자 화면** — 메뉴 10개. 아래 #T-26 참고
 - `public/privacy.html`, `public/terms.html`: 하단 링크용(관리자 문구 입력)
 - `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `split`, `splitForm`, `quoteLines`, `adminInt`) — 화면·관리자·챗봇 공용
 - `public/js/apply-form.js`: 신청서 항목·검사·복사 문구. 이름·연락처·계정·신분증·바코드는 받지 않고 복사 문구에 빈칸으로만 넣는다. 예약현황에서 고른 날짜의 달이 신청 월과 다르면 신청 월과 이미 쓴 상품권을 다시 확인받은 뒤 복사한다. 확인 항목은 관리자 화면 문구·연결의 `agree_text`(한 줄에 하나)
@@ -31,6 +31,24 @@
 - `functions/img/[key].js`: R2 이미지 서빙
 - `schema.sql`: v5.3 스키마 + 기본값(단가 2,600/2,900, 목표 30/60/90/150/250만, 한도 600,000)
 - `seed.sql`: 샘플 공지 3건·팝업 1건·예약 4건(미입금 2건)
+
+## 문구 편집·관리자 개편 (#T-26)
+**배포 순서: ① `migrations/2026-12-27-t26.sql`을 D1에 한 번 실행 → ② 코드 배포 → ③ `cron` 배포.** 순서가 바뀌면 관리자 저장과 예약현황이 동작하지 않는다. 예전 코드는 새 표 구조에서도 동작하므로 ①을 먼저 해도 된다.
+
+- 문구: `public/js/copy-data.js`(기본 글), `copy-meta.js`(글자 제한·찾는 말·관리자에 보일 이름), `copy.js`(읽기), `copy-check.js`(저장 전 검사). 바꾼 글은 `settings`의 `copy_common`, `copy_home` … 에 기본과 다른 것만 저장한다. HTML에는 `data-t`(글자), `data-ta`(낭독·입력 예시), `data-tl`(링크가 든 글)로 자리를 표시한다. 새 문구를 넣으면 목록과 HTML을 함께 고친다(`test/cms.test.mjs`가 검사)
+- 오류 판단은 글자가 아니라 `code`(`no_price`, `gone`, `bad_date`)로 한다. 서버·로그인·유입 경로·등급도 `id`로 판단한다
+- 상담·작업 시간: `talk.js`, `settings.talk_json`. `hours_text`는 한 번도 저장하지 않았을 때만 읽는다
+- 창 제목·검색 소개·카톡 미리보기·홈 화면 이름: `functions/_middleware.js` → `_lib/pages.js`. 이 주소들은 `_routes.json`에도 있어야 한다. 보안 헤더는 `_headers`와 `pages.js`를 함께 고친다. Pages 설정은 'Fail open'으로 둔다
+- 되돌리기·동시 저장: `functions/_lib/history.js`와 `schema.sql`의 트리거. 항목마다 최근 20번. 보관 기록이 쓰는 사진은 지우지 않는다
+- 관리자 화면: `public/js/admin.js`(메뉴) + `public/js/admin/*`. 미리보기는 관리자 API 아래 `preview`에서만 끼워 넣을 수 있다
+- 디스코드 ID는 `PUT …/discord`에서 봇으로 확인하고 시험 알림까지 성공해야 저장된다
+- 사장님 설명서: `public/js/admin/guide-text.js` → `node scripts/build-guide.mjs` → `docs/owner-guide.html`(납품본)
+
+### 자동 예약·알림 (비밀값이 없으면 꺼져 있다)
+- 카톡 확정 메시지(챗봇 Event API): `KAKAO_REST_API_KEY`, `KAKAO_BOT_ID`, `NOTIFY_ENC_KEY`(긴 임의 값). 이벤트 이름 `reservation_confirmed`, 전달값 `code`·`when`·`message`. 없으면 관리자에 '직접 보내기'로 남는다. cron 워커에도 같은 값을 넣으면 남은 건을 10분마다 다시 보낸다
+- 입금 자동 확인(페이액션): `PAYACTION_API_KEY`, `PAYACTION_MALL_ID`, `PAYACTION_WEBHOOK_KEY`, 웹훅 `POST /api/deposit-hook`. 연결 뒤에도 자동 확정은 관리자에서 따로 켠다
+- **두 서비스의 요청 형식은 실제로 연결해 시험하지 못했다.** 켜기 전에 공식 문서와 대조하고 시험 1건으로 확인한다
+- 입금 계좌는 `risk_text`에 '테스트 사이트'가 남아 있으면 손님에게 안내하지 않는다. 로그인 없는 테스트 배포에는 실제 계좌와 키를 넣지 않는다
 
 ## 내 컴퓨터에서 보기
 Node 22 이상이면 설치할 패키지 없이 `node dev.mjs` → http://localhost:8788 , 관리자 http://localhost:8788/desk-jruynvp4vj (로컬은 `DEV_ADMIN=1`, seed 포함). 테스트는 `npm test`.
@@ -65,8 +83,8 @@ Node 22 이상이면 설치할 패키지 없이 `node dev.mjs` → http://localh
 설정 순서
 1. 디스코드 앱과 봇을 만들어 서버에 초대하고, 비공개 관리자 채널에 봇의 메시지 보내기 권한을 준다.
 2. Pages 비밀값 `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`을 넣고 재배포한다.
-3. 관리자 화면 > 문구·연결에 서버 ID, 관리자 채널 ID, 직원 역할 ID를 저장한다.
-4. 디스코드 앱의 Interactions Endpoint URL에 `https://도메인/api/discord`를 등록한다.
+3. 디스코드 앱의 Interactions Endpoint URL에 `https://도메인/api/discord`를 등록한다.
+4. 관리자 화면 > 연결·로그인에 서버 ID, 관리자 채널 ID, 직원 역할 ID를 넣고 '확인하고 저장'을 누른다.
 5. `DISCORD_APP_ID`, `DISCORD_GUILD_ID`, `DISCORD_BOT_TOKEN` 환경변수로 `node scripts/register-commands.mjs`를 1회 실행한다.
 6. 서버 설정 > 연동에서 직원 역할에 `/예약`, `/미입금` 사용을 허용한다(기본은 서버 관리자만 보임).
 7. `cron` 폴더에서 `wrangler secret put UNPAID_WEBHOOK_URL`(미입금 알림 채널 웹훅) 후 `wrangler deploy`. 운영 DB로 바꾸면 `cron/wrangler.toml`의 D1 ID도 바꾼다.
