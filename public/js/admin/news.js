@@ -11,7 +11,9 @@ function item(kind, x) {
     el("div", { className: "seg" }, button("수정", () => { edit = { kind, item: x }; store.draw(); }), button(on ? "숨기기" : "보이기", (b) => save(b, "PUT", path(kind, x.id), { ...bodyOf(kind, x), [key]: !on }, on ? `${name}를 숨겼습니다.`.replace("팝업를", "팝업을") : `${name}를 다시 보이게 했습니다.`.replace("팝업를", "팝업을")), "alt"),
       link("삭제", async () => { if (await ask({ title: `'${x.title}' ${name}${kind === "notice" ? "를" : "을"} 삭제할까요?`, danger: true, ok: "삭제하기", no: "그대로 두기", body: [WARN] })) save(null, "DELETE", path(kind, x.id), { id: x.id }, `${name}${kind === "notice" ? "를" : "을"} 삭제했습니다.`); }))));
 }
-function editor({ kind, item: x }) {
+function editor({ kind, item }) {
+  // 새로 불러온 뒤에는 최신 글에서 다시 고친다. 예전 글로 덮어쓰지 않게 한다
+  const x = item && (store.data[`${kind}s`].find((n) => n.id === item.id) ?? item);
   const notice = kind === "notice", name = notice ? "공지" : "팝업", title = input(x?.title, "text", { maxLength: notice ? 120 : 80 }), body = area(x?.body, 10), on = tick("손님에게 보이기", x ? (notice ? x.published : x.visible) : true), pin = tick("맨 위에 고정하고 메인에 먼저 보이기", x?.pinned), pv = el("div", { className: "phone" });
   const paint = () => pv.replaceChildren(el("p", { className: "mini", textContent: notice ? "공지사항 화면" : "사이트에 들어오면 뜨는 창" }), el("h3", { textContent: title.value || "제목" }), ...pics.list.slice(0, notice ? 10 : 1).map((k) => el("img", { src: `/img/${k}`, alt: "" })), el("p", { className: "pre", textContent: body.value || "내용" }));
   const pics = pictures(notice ? x?.images ?? [] : x?.r2_key ? [x.r2_key] : [], { max: notice ? 10 : 1, changed: () => paint() });

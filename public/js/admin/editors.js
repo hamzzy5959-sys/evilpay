@@ -1,5 +1,6 @@
 // 문구 바꾸기 안의 긴 글 편집기: 안내 글, QnA, MVP 등급·나머지 글, 신청서 확인 항목, 약관, 사업자 정보, 말풍선, 카톡 미리보기 사진 (#T-26)
-import { $, api, area, ask, button, card, chip, draftOf, el, field, guard, input, note, pictures, S, saveSettings, shrink, sm, store, toast } from "./ui.js";
+import { $, api, area, ask, button, card, chip, draftOf, el, field, input, lateNote, note, pictures, S, saveSettings, shrink, sm, store, toast } from "./ui.js";
+import { changedTexts } from "./draft.js";
 import { AGREE_DEFAULT } from "../apply-form.js";
 import { QNA_MAX, checkQna, qnaOf } from "../content.js";
 import { GUIDE_LINES, GUIDE_MAX, GUIDE_PAGES, guideOf } from "../guide-lines.js";
@@ -9,14 +10,14 @@ import { mountStage } from "../mvp-stage.js";
 
 // key: { 설정 이름: 글 } 임시본 하나와 저장 막대. pack은 저장할 값을 만들고, 잘못됐으면 오류를 던진다
 function editor(id, saved, build, pack) {
-  const d = draftOf(id, saved), state = el("span", { className: "sm" }); state.setAttribute("role", "status"); guard.add(d.dirty);
+  const d = draftOf(id, saved), state = el("span", { className: "sm" }); state.setAttribute("role", "status");
   const paint = () => { const on = d.dirty(); state.textContent = on ? "아직 저장 전입니다." : "바뀐 내용이 없습니다."; go.disabled = undo.disabled = !on; };
-  const go = button("사이트에 반영", (b) => saveSettings(b, () => pack(d.list), undefined, d.reset)), undo = button("변경 취소", async () => { if (await ask({ title: "저장하지 않은 변경을 모두 취소할까요?", ok: "변경 취소", danger: true, no: "계속 고치기" })) { d.reset(); store.draw(); } }, "alt");
+  const go = button("사이트에 반영", (b) => saveSettings(b, () => pack(d.list, d.base), undefined, d.reset, d.revs)), undo = button("변경 취소", async () => { if (await ask({ title: "저장하지 않은 변경을 모두 취소할까요?", ok: "변경 취소", danger: true, no: "계속 고치기" })) { d.reset(); store.draw(); } }, "alt");
   const node = build(d, paint); paint();
-  return [...node, el("div", { className: "bar" }, state, el("div", { className: "seg" }, undo, go))];
+  return [lateNote(d), ...node, el("div", { className: "bar" }, state, el("div", { className: "seg" }, undo, go))];
 }
 const texts = (id, items) => () => { const s = S(), saved = Object.fromEntries(items.map(([k, , , , def]) => [k, s[k] ?? def ?? ""]));
-  return editor(id, saved, (d, paint) => [card("", ...items.map(([k, name, help, rows = 3]) => { const i = area(d.list[k], rows); i.maxLength = 20000; i.oninput = () => { d.list[k] = i.value; paint(); }; return field(name, i, help); }))], (v) => Object.fromEntries(items.map(([k]) => [k, v[k].trim()]).filter(([k, x]) => x !== saved[k].trim()))); };
+  return editor(id, saved, (d, paint) => [card("", ...items.map(([k, name, help, rows = 3]) => { const i = area(d.list[k], rows); i.maxLength = 20000; i.oninput = () => { d.list[k] = i.value; paint(); }; return field(name, i, help); }))], changedTexts); };
 const DUE = "{입금기한}이라고 적으면 '예약·입금'에서 정한 시간으로 자동으로 채워집니다.";
 
 function guide() {

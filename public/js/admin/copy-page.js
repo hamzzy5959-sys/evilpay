@@ -5,11 +5,14 @@ import { fill, isList, readCopy, varsIn } from "../copy.js";
 import { missingVars, multiline, packCopy } from "../copy-check.js";
 import { talkOf, hoursText } from "../talk.js";
 import { $, API, area, ask, button, card, chip, el, field, guard, input, link, note, S, save, sm, store, tag, toast } from "./ui.js";
+import { clashes } from "./draft.js";
 import { EDITORS } from "./editors.js";
 
 const PAGE_URL = { "전체 공통": "/", 메인: "/", 신청방법: "/apply", MVP혜택: "/mvp", "이용 요금": "/pricing", QnA: "/qna", 예약현황: "/reservation", 공지사항: "/notice", 문의: "/contact", 이용약관: "/terms", "개인정보 처리방침": "/privacy", "없는 주소(404)": "/404" };
 const pages = [...new Set(Object.values(META).map((m) => m[0]))], norm = (s) => String(s).replace(/\s/g, "").toLowerCase();
-let at = pages[0], find = "", edits = {}, errors = {}, focusKey = "", previewOn = true, scrollTo = "";
+let at = pages[0], find = "", edits = {}, bases = {}, errors = {}, focusKey = "", previewOn = true, scrollTo = "";
+// bases: 칸마다 고치기 시작할 때의 서버 값. 그 사이 다른 사람이 같은 칸을 바꿨는지 저장 전에 본다
+const edit = (k, v, sv) => { if (!(k in edits)) bases[k] = sv[k] ?? null; edits[k] = v; }, drop = (k) => { delete edits[k]; delete bases[k]; }, clear = () => { edits = {}; bases = {}; errors = {}; };
 guard.add(() => Object.keys(edits).length > 0);
 // 검색 도움: 이 낱말을 찾으면 관련 설정도 함께 보여 준다
 const JUMPS = [[/상담|운영|영업|문의시간|휴무|쉬는/, "상담 가능/불가, 상담·작업 시간, 휴무 바꾸기", "talk"], [/단가|금액|요금|한도/, "요금·단가 바꾸기", "price"], [/공지|팝업/, "공지·팝업 올리기", "news"], [/카톡|카카오|채널/, "카톡 채널 주소 바꾸기", "link"], [/계좌|입금/, "입금 계좌와 입금 기한", "auto"]];
@@ -43,8 +46,8 @@ function one(k, bar) {
     if (!isList(k)) count.textContent = `${[...String(cur())].length}/${max}`; back.hidden = JSON.stringify(cur()) === JSON.stringify(COPY[k]);
     if (vars.length) sample.textContent = r.error ? "" : `손님에게는 이렇게 보여요: ${fill(String(cur()), sampleVars())}`;
     fix.replaceChildren(...(r.missing ? [button("빠진 자리 다시 넣기", () => { ctl.value = `${ctl.value.trimEnd()}${multiline(k) ? "\n" : " "}${missingVars(k, ctl.value).join(" ")}`; ctl.oninput(); ctl.focus(); }, "alt")] : [])); bar(); };
-  const touch = (v) => { const same = JSON.stringify(v) === JSON.stringify(base); if (same) delete edits[k]; else edits[k] = v; state(); preview(); };
-  const back = link("기본 문구로 되돌리기", () => { edits[k] = null; if (!(k in sv)) delete edits[k]; store.draw(); preview(); });
+  const touch = (v) => { const same = JSON.stringify(v) === JSON.stringify(base); if (same) drop(k); else edit(k, v, sv); state(); preview(); };
+  const back = link("기본 문구로 되돌리기", () => { if (k in sv) edit(k, null, sv); else drop(k); store.draw(); preview(); });
   let ctl; if (isList(k)) ctl = listField(k, cur(), touch); else { ctl = multiline(k) ? area(cur(), Math.min(8, COPY[k].split("\n").length + 2)) : input(cur()); ctl.oninput = () => touch(ctl.value); ctl.onfocus = () => look(k); ctl.setAttribute("aria-label", nameOf(k)); }
   // 같은 글자를 쓰는 다른 칸. 저장할 때 함께 바꿀지 묻는다
   node.append(el("div", { className: "row0" }, el("b", { textContent: nameOf(k) }), kind === "낭독" ? tag("화면을 읽어 주는 글") : ""), sm(`${page} · ${where}`), ...(vars.length ? [sm(`${vars.join(", ")}처럼 중괄호로 묶인 글자는 손님마다 자동으로 채워집니다. 지우지 말고 앞뒤 말만 바꿔 주세요.`)] : []), ctl, err, fix, sample, ...(help ? [sm(help)] : []), el("div", { className: "meta" }, el("span", { textContent: isList(k) ? "" : `기본 문구: ${COPY[k].includes("\n") ? `${COPY[k].split("\n")[0]} …` : COPY[k]}` }), count), back); state(); return node;
@@ -53,10 +56,11 @@ const twins = (k) => { const rep = META[k][7]; return rep ? Object.keys(META).fi
 async function apply(b) {
   if (Object.keys(errors).length) { const k = Object.keys(errors)[0]; toast(errors[k]); open(k); return; }
   // 같은 글자가 다른 화면에도 있으면 함께 바꿀지 묻는다
-  const changes = { ...edits }, sv = saved();
+  const changes = { ...edits }, sv = saved(), revs = store.data.revs, late = clashes(edits, bases, sv), say = (k, v) => text(v ?? COPY[k]);
+  if (late.length && !(await ask({ title: "다른 사람이 먼저 바꾼 문구가 있습니다", danger: true, ok: "내 글로 바꾸기", no: "다시 확인하기", body: ["고치는 사이 아래 문구가 다른 곳에서 바뀌었습니다. 이대로 반영하면 그 글이 사라집니다.", el("ul", {}, ...late.map((k) => el("li", { textContent: `${nameOf(k)}: 지금 '${say(k, sv[k])}' → 내 글 '${say(k, edits[k])}'` })))] }))) return open(late[0]);
   for (const [k, v] of Object.entries(edits)) { if (isList(k)) continue; const old = sv[k] ?? COPY[k], also = twins(k).filter((x) => !(x in changes) && (sv[x] ?? COPY[x]) === old); if (!also.length) continue;
     const next = v ?? COPY[k]; if (next !== old && await ask({ title: "같은 글자를 함께 바꿀까요?", ok: "함께 바꾸기", no: "여기만 바꾸기", body: [`'${old}'이(가) 아래 ${also.length}곳에도 있습니다.`, el("ul", {}, ...also.map((x) => el("li", { textContent: `${META[x][0]} · ${META[x][1]}` }))), `새 글자: ${next}`] })) for (const x of also) if (!packCopy(x, next).error) changes[x] = v; }
-  const r = await save(b, "PUT", "copy", { changes, _revs: store.data.revs }, undefined, () => { edits = {}; errors = {}; });
+  const r = await save(b, "PUT", "copy", { changes, _revs: revs }, undefined, clear);
   if (r.failed?.errors) { const k = Object.keys(r.failed.errors)[0]; open(k); }
 }
 export function open(k) { find = ""; at = META[k] ? META[k][0] : k; focusKey = scrollTo = META[k] ? k : ""; store.draw(); requestAnimationFrame(() => { const n = document.getElementById(`c-${k}`); n?.scrollIntoView({ block: "center" }); n?.querySelector("input,textarea")?.focus({ preventScroll: true }); }); }
@@ -67,7 +71,7 @@ export function copyPage() {
   const count = (p) => Object.keys(META).filter((k) => META[k][0] === p).length, touched = (p) => Object.keys(edits).some((k) => META[k][0] === p);
   const pick = (id, name, n) => { const b = el("button", { type: "button", onclick: () => { at = id; find = ""; focusKey = ""; store.draw(); } }, el("span", { textContent: `${name}${PAGE_URL[id] && touched(id) ? " •" : ""}` }), n ? el("small", { textContent: n }) : null); b.setAttribute("aria-pressed", !q && at === id); return b; };
   const side = el("div", { className: "card pages" }, el("h2", { textContent: "화면" }), ...pages.map((p) => pick(p, p, count(p))), el("h2", { textContent: "긴 글과 사진" }), ...EDITORS.map(([id, name]) => pick(id, name)));
-  const bar = el("div", { className: "bar" }), paintBar = () => { const n = Object.keys(edits).length, bad = Object.keys(errors).length; bar.hidden = !n; bar.replaceChildren(el("span", { className: bad ? "err" : "", textContent: bad ? `고칠 곳이 ${bad}칸 있습니다.` : `${n}칸을 바꿨습니다. 아직 손님에게는 안 보입니다.` }), el("div", { className: "seg" }, button("취소", async () => { if (await ask({ title: "바꾼 글자를 모두 되돌릴까요?", ok: "모두 취소", danger: true, no: "계속 고치기" })) { edits = {}; errors = {}; store.draw(); } }, "alt"), button("사이트에 반영", apply))); };
+  const bar = el("div", { className: "bar" }), paintBar = () => { const n = Object.keys(edits).length, bad = Object.keys(errors).length; bar.hidden = !n; bar.replaceChildren(el("span", { className: bad ? "err" : "", textContent: bad ? `고칠 곳이 ${bad}칸 있습니다.` : `${n}칸을 바꿨습니다. 아직 손님에게는 안 보입니다.` }), el("div", { className: "seg" }, button("취소", async () => { if (await ask({ title: "바꾼 글자를 모두 되돌릴까요?", ok: "모두 취소", danger: true, no: "계속 고치기" })) { clear(); store.draw(); } }, "alt"), button("사이트에 반영", apply))); };
   let main;
   if (special) main = el("div", { className: "wide" }, ...special[2]());
   else {

@@ -1,6 +1,7 @@
 // public/js/admin/ui.js : 관리자 화면의 공통 도구 (#T-26). 서버 호출, 저장·되돌리기 알림, 확인 창, 입력칸
 import { $, el } from "../common.js";
 import { kst, label } from "../rules.js";
+import { anyDirty, draftOf as openDraft } from "./draft.js";
 export { $, el, kst, label };
 
 // 관리자 API 주소는 지금 열린 화면 주소에서 만든다. 이 파일은 누구나 볼 수 있으므로 주소를 적지 않는다
@@ -45,8 +46,11 @@ export async function save(btn, method, path, body, done = "사이트에 반영�
     return { failed: e };
   } finally { if (btn) btn.disabled = false; }
 }
-export const saveSettings = (btn, values, done, after) => save(btn, "PUT", "settings", async () => { const v = typeof values === "function" ? await values() : values; return { ...v, _revs: store.data.revs }; }, done, after);
-export const prev = (key) => `prev=${store.data.versions[key] ?? 0}`;
+export const saveSettings = (btn, values, done, after, revs = store.data.revs) => save(btn, "PUT", "settings", async () => { const v = typeof values === "function" ? await values() : values; return { ...v, _revs: revs }; }, done, after);
+export const prev = (key, versions = store.data.versions) => `prev=${versions[key] ?? 0}`;
+// 저장하지 않은 임시본. 다른 메뉴에 다녀와도 남는다
+export const draftOf = (key, saved) => openDraft(key, saved, store.data);
+export const lateNote = (d) => (d.late ? note("고치는 사이 다른 곳에서 저장된 내용이 바뀌었습니다. 같은 글을 고쳤다면 저장되지 않습니다. 적던 글을 복사해 두고 '변경 취소'를 누르면 새 내용이 나옵니다.") : "");
 
 /* ---------- 확인 창 ---------- */
 // check: 이 글을 체크해야 확인 버튼이 눌린다. ok가 null이면 닫기만 있다. 결과: 확인하면 true
@@ -102,11 +106,5 @@ export function pictures(keys, { max = 10, changed = () => {} } = {}) {
     file.value = ""; file.disabled = false; paint(); changed(); };
   paint(); return { list, node: el("div", {}, field(max > 1 ? `사진 (${max}장까지)` : "사진 (1장)", file, "저장을 눌러야 손님 화면에 반영됩니다."), box) };
 }
-// 저장하지 않은 임시본. 다른 메뉴에 다녀와도 남는다
-const drafts = {};
-export function draftOf(key, saved) {
-  const before = JSON.stringify(saved); drafts[key] ??= JSON.parse(before);
-  return { get list() { return drafts[key]; }, dirty: () => JSON.stringify(drafts[key]) !== before, reset: () => { delete drafts[key]; }, before };
-}
-export const guard = new Set();   // 저장하지 않은 내용이 있는지 묻는 함수들. 창을 닫을 때 확인한다
+export const guard = new Set([anyDirty]);   // 저장하지 않은 내용이 있는지 묻는 함수들. 창을 닫을 때 확인한다
 addEventListener("beforeunload", (e) => { if ([...guard].some((fn) => fn())) e.preventDefault(); });

@@ -42,6 +42,8 @@ export function talkState(v, now = Date.now()) {
   const until = Date.parse(v.until), manual = v.mode !== "auto" && until > now;
   return { open: manual ? v.mode === "open" : inRange(v.talk, kst(now).slice(11)), manual, until: manual ? until : null };
 }
+// 다시 저장할 때 함께 보낼 스위치 값. 끝나는 시각이 지났으면 시간표대로(auto)로 정리한다
+export const switchOf = (v, now = Date.now()) => (talkState(v, now).manual ? { mode: v.mode, until: v.until } : { mode: "auto", until: null });
 // 다음 상담이 시작되는 시각(HH:MM). 직접 쉬는 중이면 끝나는 시각이 상담 시간 안인지 본다
 export function nextOpen(v, now = Date.now()) {
   const s = talkState(v, now);

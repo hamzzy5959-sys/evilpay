@@ -7,7 +7,8 @@ import { COPY, SAME } from "../public/js/copy-data.js";
 import { META } from "../public/js/copy-meta.js";
 import { copyOf, groupOf, isList, isMetaKey, keyOf, linkParts, readCopy, setCopy, t, varsIn } from "../public/js/copy.js";
 import { packCopy } from "../public/js/copy-check.js";
-import { hoursLines, hoursText, nextOpen, packTalk, talkOf, talkState } from "../public/js/talk.js";
+import { hoursLines, hoursText, nextOpen, packTalk, switchOf, talkOf, talkState } from "../public/js/talk.js";
+import { anyDirty, changedTexts, clashes, draftOf } from "../public/js/admin/draft.js";
 import { sanitizeMvpHtml, MVP_TEMPLATE } from "../public/js/mvp.js";
 import { applyText, checkApply, months } from "../public/js/apply-form.js";
 import { splitForm } from "../public/js/quote.js";
@@ -133,6 +134,14 @@ test("상담 스위치: 끝나는 시각이 꼭 있어야 하고(최대 24시간
   assert.deepEqual([talkState(v).open, talkState(v).manual], [false, true]); assert.deepEqual([talkState(v, Date.now() + 2.1 * 3600e3).open, talkState(v, Date.now() + 2.1 * 3600e3).manual], [true, false]);
   assert.equal(nextOpen(v), kst(Date.parse(v.until)).slice(11));
   assert.equal((await adm("POST", "orders", { name: "손님", date: D, time: "20:00", amount: 3e5 })).s, 200); assert.equal((await call("GET", `/api/status?date=${D}`)).j.slots.filter((s) => s.state === "open").length, 17); });
+test("상담 스위치의 끝나는 시각이 지난 뒤에도 상담 시간을 저장할 수 있고, 지나기 전이면 스위치를 지킨다", async () => { const { adm, all, env } = setup(), talk = { start: "12:00", end: "06:00" }, h = 3600e3, until = new Date(Date.now() - h).toISOString();
+  env.DB.raw.prepare("INSERT INTO settings(key,value) VALUES('talk_json',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify({ talk, work: null, mode: "closed", until }));
+  const d = await all(), v = talkOf(d.settings), put = (sw) => adm("PUT", "settings", { talk_json: JSON.stringify({ talk: { ...talk, start: "13:00" }, work: null, ...sw }), _revs: d.revs });
+  assert.equal((await put({ mode: v.mode, until: v.until })).s, 400, "예전 화면이 보내던 값"); assert.equal((await put(switchOf(v))).s, 200);
+  const now = talkOf((await all()).settings); assert.deepEqual([now.talk.start, now.mode, now.until], ["13:00", "auto", null]);
+  const on = { talk, work: null, mode: "closed", until: new Date(Date.now() + h).toISOString() }; assert.deepEqual(switchOf(on), { mode: "closed", until: on.until }); assert.deepEqual(switchOf(on, Date.now() + 2 * h), { mode: "auto", until: null });
+  // 화면을 열어 둔 사이 시각이 지날 수 있어, 저장을 누르는 순간의 값으로 보낸다
+  const page = read("public/js/admin/hours.js"); assert.equal(page.match(/\.\.\.switchOf\(v\)/g).length, 2); assert.ok(!page.includes("mode: v.mode")); });
 test("안내 글의 {입금기한}은 설정한 시간으로 채워진다", async () => { const { adm, site } = setup(); assert.match((await site()).settings.unpaid_text, /3시간 안에/); await adm("PUT", "settings", { pay_due_hours: "6" }); assert.match((await site()).settings.unpaid_text, /6시간 안에/); });
 
 /* ---------- 되돌리기와 동시 저장 ---------- */
@@ -143,6 +152,24 @@ test("동시 저장: 늦게 저장한 쪽은 409이고 함께 저장하던 것�
   const price = { tiers: TIERS.map((x) => ({ ...x, voucher_per_10k: 2500 })), cap: 6e5 }; assert.equal((await adm("PUT", `pricing?prev=${prev.price ?? 0}`, price)).s, 200); assert.equal((await adm("PUT", `pricing?prev=${prev.price ?? 0}`, { ...price, cap: 0 })).s, 409);
   for (const [p, b] of [["slots", [{ hour: 12, capacity: 3 }]], ["overrides", { date: D, hour: null, capacity: 0 }]]) { assert.equal((await adm("PUT", `${p}?prev=0`, b)).s, 200); assert.equal((await adm("PUT", `${p}?prev=0`, b)).s, 409, p); }
   const now = await all(); assert.equal(now.settings.biz_text, "먼저"); assert.equal(now.settings.pay_text, v.settings.pay_text); assert.equal(now.settings.voucher_monthly_cap, "600000"); assert.equal(now.tiers[0].voucher_per_10k, 2500); });
+const RULES = ["contact_text", "pay_text", "unpaid_text", "risk_text"], rules = (d) => Object.fromEntries(RULES.map((k) => [k, d.settings[k] ?? ""]));
+test("긴 글 임시본: 열어 둔 사이 다른 사람이 바꾼 글을 덮어쓰지 않는다", async () => { const { adm, all } = setup(), open = async () => { const d = await all(); return draftOf("t-late", rules(d), d); }, put = (d) => adm("PUT", "settings", { ...changedTexts(d.list, d.base), _revs: d.revs });
+  let d = await open(); d.list.risk_text = "사장님 글"; assert.equal(anyDirty(), true);
+  await adm("PUT", "settings", { pay_text: "직원 글" }); d = await open();   // 카톡 주소를 저장하면 목록을 새로 받는다
+  assert.equal(d.late, true); assert.equal(d.list.risk_text, "사장님 글"); assert.deepEqual(changedTexts(d.list, d.base), { risk_text: "사장님 글" });
+  assert.equal((await put(d)).s, 200); d.reset(); assert.equal(anyDirty(), false); d = await open(); assert.deepEqual([d.list.pay_text, d.list.risk_text, d.late], ["직원 글", "사장님 글", false]);
+  // 같은 글을 둘 다 고치면 다시 불러온 뒤에도 409. 변경 취소를 누르면 새 글에서 다시 고칠 수 있다
+  d.list.pay_text = "사장님 입금 글"; await adm("PUT", "settings", { pay_text: "직원 글 2" }); d = await open(); const r = await put(d); assert.equal(r.s, 409); assert.equal(r.j.stale, true); assert.equal((await all()).settings.pay_text, "직원 글 2");
+  d.reset(); d = await open(); assert.equal(d.list.pay_text, "직원 글 2"); d.list.pay_text = "합친 글"; assert.equal((await put(d)).s, 200); d.reset();
+  // QnA·MVP·말풍선처럼 통째로 저장하는 글과 단가도 같은 임시본의 번호를 보낸다
+  const editors = read("public/js/admin/editors.js"), price = read("public/js/admin/pricing.js"); assert.ok(editors.includes("pack(d.list, d.base), undefined, d.reset, d.revs)")); assert.ok(price.includes('prev("price", d.versions)')); });
+test("긴 글 임시본: 반영하고 [방금 수정 되돌리기]를 누르면 입력칸도 되돌린 글이 된다", async () => { const { adm, all } = setup(), open = async () => { const d = await all(); return draftOf("t-undo", rules(d), d); };
+  let d = await open(); const first = d.list.contact_text; d.list.contact_text = "잘못 쓴 글"; const r = await adm("PUT", "settings", { ...changedTexts(d.list, d.base), _revs: d.revs }); assert.equal(r.s, 200); d.reset();
+  d = await open(); assert.equal(d.list.contact_text, "잘못 쓴 글"); assert.equal((await adm("POST", "restore", { items: r.j.undo })).s, 200);
+  d = await open(); assert.equal(d.list.contact_text, first); assert.equal(d.dirty(), false); assert.deepEqual(changedTexts(d.list, d.base), {}); });
+test("문구 칸: 고치는 사이 다른 사람이 같은 칸을 바꿨으면 저장 전에 알린다", () => {
+  assert.deepEqual(clashes({ a: "내 글" }, { a: null }, {}), []); assert.deepEqual(clashes({ a: "내 글" }, { a: "처음" }, { a: "처음", b: "직원" }), []);
+  assert.deepEqual(clashes({ a: "내 글" }, { a: "처음" }, { a: "직원" }), ["a"]); assert.deepEqual(clashes({ a: "내 글" }, { a: null }, { a: "직원" }), ["a"]); assert.deepEqual(clashes({ a: "내 글" }, { a: "처음" }, {}), ["a"]); assert.deepEqual(clashes({ a: "직원" }, { a: "처음" }, { a: "직원" }), []); });
 test("되돌리기: 문구·설정·단가·정원·휴무·공지·팝업이 저장 전과 똑같이 돌아오고, 되돌린 것도 되돌린다", async () => { const { adm, all, env } = setup(), up = async () => (await adm("POST", "images", PNG)).j.key, back = async (r) => { const x = await adm("POST", "restore", { items: r.j.undo }); assert.equal(x.s, 200, x.t); return x; };
   const pick = (v) => JSON.stringify([v.settings, v.tiers, v.slots, v.overrides, v.notices.map(({ updated_at, ...n }) => n), v.popups]);
   const [a, b] = [await up(), await up()], n = (await adm("POST", "notices", { title: "공지", body: "글", published: true, pinned: true, images: [b, a] })).j.id, p = (await adm("POST", "popups", { title: "팝업", body: "글", visible: true, image: a })).j.id;
