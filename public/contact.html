@@ -7,6 +7,7 @@
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/home.css">
+  <link rel="stylesheet" href="/css/footer.css">
   <title>문의 | 악녀페이</title>
 </head>
 <body>
@@ -37,42 +38,160 @@
     </section>
   </main>
 
-  <footer>
-    <div class="wrap">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a class="brand" href="/">
-            <span class="brand-mark" aria-hidden="true">A</span>
-            <span>악녀페이</span>
-          </a>
-          <p>공개 단가와 실시간 예약 현황으로 신뢰할 수 있는 메소작 견적·예약 서비스를 제공합니다.</p>
+  <footer class="ep-footer">
+    <!-- 하트·스파클·리본 그림(푸터와 상담 카드가 같이 쓴다) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="g-heart" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".28" stop-color="#ffd3e7"/>
+          <stop offset=".6" stop-color="#f48fb1"/><stop offset="1" stop-color="#a77bf0"/>
+        </linearGradient>
+        <linearGradient id="g-bow" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffe0ee"/><stop offset=".55" stop-color="#f48fb1"/><stop offset="1" stop-color="#c28cf0"/>
+        </linearGradient>
+        <symbol id="ic-heart" viewBox="0 0 32 30">
+          <path d="M16 27.5C8.5 21.5 3 17.4 3 11.6 3 7.5 6.1 4.6 9.7 4.6c2.7 0 4.9 1.4 6.3 3.7 1.4-2.3 3.6-3.7 6.3-3.7 3.6 0 6.7 2.9 6.7 7 0 5.8-5.5 9.9-13 15.9z" fill="url(#g-heart)" stroke="#fff" stroke-opacity=".95" stroke-width="1.4"/>
+          <path d="M9.4 9.4c.9-1.2 2.2-1.7 3.5-1.5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="ic-spark" viewBox="0 0 24 24">
+          <path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z" fill="currentColor"/>
+        </symbol>
+        <symbol id="ic-bow" viewBox="0 0 64 44">
+          <path d="M32 19C24 5 7 1 3.5 9.5 0 18 9 29 22 27c4.5-.7 8-3.6 10-8z" fill="url(#g-bow)" stroke="#fff" stroke-opacity=".9" stroke-width="1.4"/>
+          <path d="M32 19c8-14 25-18 28.5-9.5C64 18 55 29 42 27c-4.5-.7-8-3.6-10-8z" fill="url(#g-bow)" stroke="#fff" stroke-opacity=".9" stroke-width="1.4"/>
+          <path d="M30 23l-8 18 8-3 2-13z" fill="#e070b4" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>
+          <path d="M34 23l8 18-8-3-2-13z" fill="#e070b4" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>
+          <rect x="26.5" y="14" width="11" height="10" rx="4" fill="#ffd3e7" stroke="#fff" stroke-width="1.4"/>
+        </symbol>
+      </defs>
+    </svg>
+    <!-- 상단 화이트 레이스 프릴 -->
+    <svg class="ep-lace-top" aria-hidden="true">
+      <defs>
+        <pattern id="laceV2" width="30" height="20" patternUnits="userSpaceOnUse">
+          <path d="M0 0H30V4C30 12.5 23.5 19 15 19S0 12.5 0 4z" fill="#fffafd" stroke="#231433" stroke-width="1.3"/>
+          <circle cx="15" cy="9" r="2" fill="#f7dcef" stroke="#231433" stroke-width=".7"/>
+          <circle cx="7.5" cy="4.6" r="1" fill="#231433" opacity=".75"/>
+          <circle cx="22.5" cy="4.6" r="1" fill="#231433" opacity=".75"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="20" fill="url(#laceV2)"/>
+    </svg>
+
+    <!-- 1) 채널 띠 -->
+    <div class="ep-channel">
+      <div class="wrap ep-channel-inner">
+        <div class="ep-ch-left">
+          <span class="ep-ch-avatar"><img src="/assets/footer-avatar-1751.webp" alt="" width="40" height="40"></span>
+          <span class="ep-ch-label"><span class="k">Kakao Talk</span>카톡 상담 · 12:00 ~ 익일 06:00</span>
+          <svg class="ic-heart" aria-hidden="true"><use href="#ic-heart"/></svg>
         </div>
-        <div class="footer-col">
-          <h4>메뉴</h4>
+        <div class="ep-ch-right">
+          <svg class="sp" aria-hidden="true"><use href="#ic-spark"/></svg>
+          <span class="long">카카오톡 채널</span>
+          <span class="handle">@evilpay</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2) 빅 임팩트 타이틀 -->
+    <div class="wrap ep-headline">
+      <h2>믿고 맡기는 메소작,<br class="br-m"> <span class="hl">악녀페이.</span></h2>
+      <svg class="sp a" aria-hidden="true"><use href="#ic-spark"/></svg>
+      <svg class="sp b" aria-hidden="true"><use href="#ic-spark"/></svg>
+      <svg class="sp c" aria-hidden="true"><use href="#ic-spark"/></svg>
+      <svg class="hj" aria-hidden="true"><use href="#ic-heart"/></svg>
+    </div>
+
+    <!-- 3) 다단 그리드 -->
+    <div class="wrap ep-main-grid">
+      <div class="ep-brand">
+        <a class="ep-logo-badge" href="/" aria-label="악녀페이 메인">
+          <img src="/assets/evilpay-logo-round.png" alt="악녀페이" width="842" height="371">
+          <svg class="pin" aria-hidden="true"><use href="#ic-bow"/></svg>
+          <svg class="hj" aria-hidden="true"><use href="#ic-heart"/></svg>
+        </a>
+        <p class="ep-brand-desc">공개 단가와 실시간 예약 현황으로 신뢰할 수 있는 메소작 견적·예약 서비스를 제공합니다.</p>
+      </div>
+
+      <div class="ep-cols">
+        <nav class="ep-col ep-col-menu" aria-label="메뉴">
+          <h3><span class="en">MENU</span>메뉴</h3>
           <ul>
             <li><a href="/">메인</a></li>
             <li><a href="/reservation">예약 현황</a></li>
             <li><a href="/apply">신청방법</a></li>
             <li><a href="/notice">공지사항</a></li>
           </ul>
-        </div>
-        <div class="footer-col">
-          <h4>고객 지원</h4>
+        </nav>
+        <nav class="ep-col ep-col-perks" aria-label="신청·혜택">
+          <h3><span class="en">PERKS</span>신청·혜택</h3>
+          <ul>
+            <li><a href="/mvp">MVP혜택</a></li>
+            <li><a href="/pricing">이용요금</a></li>
+            <li><a href="/qna">QnA</a></li>
+          </ul>
+        </nav>
+        <nav class="ep-col ep-col-support" aria-label="고객지원">
+          <h3><span class="en">SUPPORT</span>고객지원</h3>
           <ul>
             <li><a href="/contact">문의하기</a></li>
             <li><a href="/terms">이용약관</a></li>
             <li><a href="/privacy">개인정보 처리방침</a></li>
           </ul>
+        </nav>
+      </div>
+
+      <div class="ep-cta">
+        <svg class="pin" aria-hidden="true"><use href="#ic-bow"/></svg>
+        <p class="ep-cta-kicker"><span class="mini"><img src="/assets/footer-avatar-1750.webp" alt="" width="28" height="28"></span>Quick Quote</p>
+        <h4>빠른 견적 받기</h4>
+        <p>등급과 충전 금액만 고르면 예상 금액을 바로 확인할 수 있어요.</p>
+        <div class="ep-cta-btns">
+          <a class="ep-btn primary" href="/#quote">빠른 견적 받기 <span class="arr" aria-hidden="true">→</span></a>
+          <a class="ep-btn kakao" data-kakao target="_blank" rel="noopener" hidden>카카오톡 바로 문의</a>
         </div>
       </div>
-      <p id="biz" hidden></p>
-      <div class="footer-bottom">
-        <span>© 악녀페이. All rights reserved.</span>
-        <div class="footer-links">
-          <a href="/terms">이용약관</a>
-          <a href="/privacy">개인정보 처리방침</a>
-        </div>
+    </div>
+
+    <!-- 사업자 정보: 관리자에서 입력하면 common.js가 채우고 보여 준다 -->
+    <div class="wrap ep-biz-row" hidden>
+      <p class="ep-biz">
+        <svg class="hj" aria-hidden="true"><use href="#ic-heart"/></svg>
+        <span id="biz"></span>
+      </p>
+    </div>
+
+    <!-- 물결 구분선 -->
+    <svg class="ep-wave" aria-hidden="true">
+      <defs>
+        <pattern id="waveV2" width="40" height="26" patternUnits="userSpaceOnUse">
+          <path d="M0 13 Q10 4 20 13 T40 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="26" fill="url(#waveV2)"/>
+    </svg>
+
+    <!-- 4) 하단 링크·저작권 -->
+    <div class="wrap ep-bottom">
+      <div class="ep-bottom-left">
+        <a href="/terms">이용약관</a><span class="sep" aria-hidden="true">♡</span>
+        <a href="/privacy">개인정보 처리방침</a>
+        <p class="ep-copy">© 악녀페이. All rights reserved.</p>
       </div>
+      <div class="ep-bottom-right">
+        <svg class="sp" aria-hidden="true"><use href="#ic-spark"/></svg>
+        Evilpay · Meso Agency
+      </div>
+    </div>
+
+    <!-- 우측 하단 치비 캐릭터 포인트 -->
+    <div class="ep-chibi-point" aria-hidden="true">
+      <img src="/assets/footer-chibi-heart.webp" alt="" width="320" height="392" loading="lazy">
+      <svg class="sp s1"><use href="#ic-spark"/></svg>
+      <svg class="sp s2"><use href="#ic-spark"/></svg>
+      <svg class="sp s3"><use href="#ic-spark"/></svg>
+      <svg class="hj"><use href="#ic-heart"/></svg>
     </div>
   </footer>
 

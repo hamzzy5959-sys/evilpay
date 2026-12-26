@@ -18,16 +18,31 @@ export async function ask(text, url, name, failed = "복사하지 못했어요. 
 // 손님 문의 창구는 카카오톡 하나만 쓴다(#80)
 export const channels = (s) => [["kakao_url", "카카오톡"]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));
 
-const TALK_ICON = '<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.46 2 10.7c0 2.72 1.86 5.11 4.66 6.47l-.95 3.47c-.08.3.26.54.52.37l4.16-2.75c.53.05 1.06.08 1.61.08 5.52 0 10-3.4 10-7.64S17.52 3 12 3z"/></svg>';
-
-// 모든 손님 화면 공통: 푸터 사업자 문구와 오른쪽 아래 카카오톡 버튼. 주소가 없으면 버튼을 만들지 않는다
+// 모든 손님 화면 공통: 푸터 사업자 문구, 카카오톡 버튼 주소, 오른쪽 아래 치비 상담 버튼. 카톡 주소가 없으면 카톡 버튼만 숨긴다
 export function frame(s) {
-  if (s.biz_text) { $("#biz").textContent = s.biz_text; $("#biz").hidden = false; }
-  const [talk] = channels(s);
-  if (!talk) return;
-  const link = el("a", { className: "talk", href: talk.url, target: "_blank", rel: "noopener", title: `${talk.name} 문의`, innerHTML: TALK_ICON });
-  link.setAttribute("aria-label", `${talk.name} 문의 (새 창)`);
-  document.body.append(link);
+  if (s.biz_text) { $("#biz").textContent = s.biz_text; $(".ep-biz-row").hidden = false; }
+  const [talk] = channels(s), link = $(".ep-footer [data-kakao]");
+  if (talk) { link.href = talk.url; link.hidden = false; }
+  chat();
+}
+
+// 치비 버튼을 누르면 푸터의 '빠른 견적 받기' 상자와 같은 카드가 열린다. 다시 누르거나 ×, Esc, 바깥을 누르면 닫힌다
+function chat() {
+  if ($(".ep-chat")) return;
+  const card = el("div", { className: "ep-pop", id: "epPop", hidden: true });
+  const btn = el("button", { type: "button", className: "ep-chat" }, el("img", { src: "/assets/footer-avatar-1751.webp", alt: "", width: 64, height: 64 }));
+  const open = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on); btn.setAttribute("aria-label", on ? "빠른 상담 닫기" : "빠른 상담 열기"); };
+  const close = el("button", { type: "button", className: "ep-pop-close", textContent: "×", onclick: () => { open(false); btn.focus(); } });
+  close.setAttribute("aria-label", "닫기");
+  card.setAttribute("role", "group"); card.setAttribute("aria-label", "빠른 상담");
+  card.append(close, $(".ep-footer .ep-cta").cloneNode(true));
+  btn.setAttribute("aria-controls", card.id);
+  btn.addEventListener("click", () => open(card.hidden));
+  card.addEventListener("click", (e) => { if (e.target.closest("a")) open(false); });
+  document.addEventListener("click", (e) => { if (!card.contains(e.target) && !btn.contains(e.target)) open(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) { open(false); btn.focus(); } });
+  open(false);
+  document.body.append(btn, card);
 }
 
 // 메인과 같은 고정 헤더: 스크롤을 내리면 배경을 더 진하게 바꾼다(메인은 home.js도 같이 켠다)

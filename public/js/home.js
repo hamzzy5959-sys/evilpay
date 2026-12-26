@@ -145,6 +145,8 @@ $("#openSurvey").addEventListener("click", () => {
   modal.showModal();
 });
 $("#closeSurvey").addEventListener("click", () => modal.close());
+// 메인에서는 푸터·상담 카드의 '빠른 견적 받기'가 화면 이동 없이 설문을 바로 연다
+document.addEventListener("click", (e) => { if (e.target.closest('a[href="/#quote"]')) { e.preventDefault(); $("#openSurvey").click(); } });
 modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); });
 
 $("#prevStep").addEventListener("click", () => renderStep(step - 1));
