@@ -3,9 +3,9 @@
 젤리 코드(`evilpay-site-v1.zip`)를 바탕으로 `evilpay-quote-v5.3.md`·`evilpay-quote-v5.3-admin-api.md` 기준(단가 2,600/2,900, 한도 60만, 5등급 목표 금액)과 확정 메뉴 4종을 반영한 테스트 배포판입니다.
 
 ## 구성
-- `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, 견적 설문(목표 등급 → 총 충전 금액·상품권·현금, 만 원 단위 → 예상 금액 → 신청서 항목 → 신청서 복사), 신청방법 4단계(스크롤에 따라 나타남)
+- `public/index.html`(+`js/home.js`): **메인** — 견적받기 버튼, 견적 설문(목표 등급 → 총 충전 금액·상품권·현금, 만 원 단위 → 예상 금액 → 신청서 항목 → 신청서 복사). 히어로 아래는 `js/home-live.js`+`css/home-live.css`: 상태 바 3칸(가장 빠른 예약·상담 상태·중요 공지), 가까운 예약 가능 시간, 5등급 예상 금액
 - `public/notice.html`(+`js/notice.js`): **공지사항** — 목록·상세 사진·팝업('오늘 그만 보기')
-- `public/reservation.html`(+`js/reservation.js`): **예약 현황** — 캘린더(이번 달 + 3개월 말일까지)에서 날짜를 고르면 예약 가능한 시간만 표시. 잔여 수·예약자는 API에서도 내보내지 않음
+- `public/reservation.html`(+`js/reservation.js`): **예약 현황** — 캘린더(이번 달 + 3개월 말일까지)에서 날짜를 고르면 예약 가능한 시간만 표시. `?date=2026-12-27&time=18:00`으로 열면 그 시간을 강조하고, 날짜 없이 열었는데 오늘 남은 시간이 없으면 내일을 연다. 잔여 수·예약자는 API에서도 내보내지 않음
 - `public/apply.html`, `mvp.html`, `qna.html`(+`js/guide.js`): **신청방법** 드롭다운의 신청방법·MVP혜택·QnA. MVP혜택·QnA는 관리자 화면 문구·연결에서 입력(QnA는 질문별 추가·수정·삭제·순서 변경)
 - `public/pricing.html`(+`js/pricing.js`): 신청방법 드롭다운의 **이용 요금** — `/api/pricing` 값으로 등급별 표·한도·안내 표시(운영시간은 문의 화면에만)
 - `public/contact.html`(+`js/contact.js`): **문의** — 카카오톡 링크(비어 있으면 버튼 숨김), 이용 안내(운영시간·상담·입금·미입금·유의사항)
@@ -15,7 +15,10 @@
 - `public/privacy.html`, `public/terms.html`: 하단 링크용(관리자 문구 입력)
 - `public/js/quote.js`: v5.3 견적 규칙(`quote`, `need`, `estimate`, `split`, `splitForm`, `quoteLines`, `adminInt`) — 화면·관리자·챗봇 공용
 - `public/js/apply-form.js`: 신청서 항목·검사·복사 문구. 이름·연락처·계정·신분증·바코드는 받지 않고 복사 문구에 빈칸으로만 넣는다. 예약현황에서 고른 날짜의 달이 신청 월과 다르면 신청 월과 이미 쓴 상품권을 다시 확인받은 뒤 복사한다. 확인 항목은 관리자 화면 문구·연결의 `agree_text`(한 줄에 하나)
-- `public/js/content.js`: 메인 숫자 실적 4칸(`stats_json`)과 QnA(`qna_json`)의 기본값·검사. `PUT /api/desk-jruynvp4vj/settings`로 저장하고 `/api/site`로 내보낸다. `qna_json`이 없으면 예전 `qna_text`, 그것도 없으면 안내 문구로 채운다. 빈 목록(`[]`)은 질문 없음
+- `public/css/guide.css`: 메인 밖 손님 화면 6개의 치비 안내 머리와 카드·목록 모양
+- `public/js/guide-lines.js`: 치비 말풍선 문구(`guide_json`, 40자)의 기본값·검사. 기본 문구는 HTML에도 같은 글로 있으니 함께 고친다
+- `public/js/open-slots.js`: 예약 시간 고르기 규칙(메인·예약현황 공용). 이미 시작한 시간은 서버와 화면에서 모두 뺀다(15:00 정각부터 16:00이 첫 시간)
+- `public/js/content.js`: QnA(`qna_json`)의 기본값·검사. 메인 숫자 실적(`stats_json`)은 #T-24에서 화면과 관리자 편집칸을 뺐고 저장된 값만 남겨 둔다. `PUT /api/desk-jruynvp4vj/settings`로 저장하고 `/api/site`로 내보낸다. `qna_json`이 없으면 예전 `qna_text`, 그것도 없으면 안내 문구로 채운다. 빈 목록(`[]`)은 질문 없음
 - `public/js/rules.js`: 날짜·시간·이름 가림
 - `public/js/capacity.js`: 정원 편집 규칙(영업일 묶기·요약). `PUT /api/desk-jruynvp4vj/overrides`는 `items: [{hour, capacity}]`로 여러 칸을 한 번에 받는다(`capacity: null` = 기본 정원)
 - `functions/api/pricing.js`: 공개 `GET /api/pricing` → `{ tiers, cap }`

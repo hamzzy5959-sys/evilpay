@@ -5,11 +5,12 @@ import { AGREE_DEFAULT } from "./apply-form.js";
 import { MVP_TEMPLATE, MVP_MAX } from "./mvp.js";
 import { MVP_TIERS, MVP_LIMIT, checkMvp, mvpTiersOf, mvpView, mvpRest, stageHtml, tierCardHtml } from "./mvp-tiers.js";
 import { mountStage } from "./mvp-stage.js";
-import { STAT_MAX, QNA_MAX, checkStats, checkQna, statsOf, qnaOf } from "./content.js";
+import { GUIDE_LINES, GUIDE_MAX, GUIDE_PAGES, guideOf } from "./guide-lines.js";
+import { QNA_MAX, checkQna, qnaOf } from "./content.js";
 let data, tab = "예약";
 // 저장하지 않은 정원은 여기 남겨, 다른 탭에 다녀오거나 다른 항목을 저장해도 사라지지 않는다. 열어 둔 접기 상태도 마찬가지다
 let capDay = today(), capPart = "전체"; const capDraft = {}, opened = {};
-// 저장하지 않은 숫자 실적·QnA도 같은 방식으로 남긴다
+// 저장하지 않은 QnA도 같은 방식으로 남긴다
 const drafts = {};
 const view = $("#view");
 
@@ -140,7 +141,7 @@ function mvpEditor(title, ta) {
     el("p", { className: "mvp-help lead", textContent: "머리말, 모든 등급 공통, 꼭 확인해 주세요, 기준일, 맨 아래 버튼을 바꾸는 칸입니다. 텍스트 형식([모든 등급 공통] / · 항목 / [꼭 확인해 주세요])이나 HTML·CSS로 쓸 수 있습니다. 등급별 캐릭터와 혜택은 위 'MVP 등급별 캐릭터·혜택'에서 바꾸며, 여기에 남아 있는 예전 등급 카드는 화면에 나오지 않습니다. 비워 두면 기본 글이 나옵니다." }),
     box);
 }
-// 숫자 실적·QnA 편집기 공통: 바뀐 것이 있을 때만 저장할 값을 내고, 저장하면 임시본을 지운다
+// QnA·MVP 등급 편집기 공통: 바뀐 것이 있을 때만 저장할 값을 내고, 저장하면 임시본을 지운다
 function draftOf(key, saved) {
   const before = JSON.stringify(saved); drafts[key] ??= JSON.parse(before);
   return { list: drafts[key], dirty: () => JSON.stringify(drafts[key]) !== before, reset: () => { delete drafts[key]; draw(); } };
@@ -150,23 +151,6 @@ const draftBar = (d) => {
   const paint = () => { const on = d.dirty(); state.textContent = on ? "변경됨 · 아래 '문구·연결 저장'을 눌러야 반영됩니다" : "바뀐 내용이 없습니다"; state.classList.toggle("on", on); undo.disabled = !on; };
   return { node: el("div", { className: "draft-bar" }, state, undo), paint };
 };
-// 메인 하단 숫자 실적 4칸: 입력하는 대로 메인과 같은 색으로 미리 보인다
-function statsEditor() {
-  const d = draftOf("stats", statsOf(data.settings)), bar = draftBar(d);
-  const cards = d.list.map((s, i) => {
-    const title = el("small"), num = el("strong"), box = (key, name, placeholder) => { const n = input(s[key], "text", { maxLength: STAT_MAX[key], placeholder }); n.oninput = () => { s[key] = n.value; paint(); }; return field(name, n); };
-    const paint = () => { title.textContent = s.label; num.replaceChildren(s.value, el("em", { textContent: s.unit })); bar.paint(); };
-    const node = el("fieldset", { className: "st-card" }, el("legend", { textContent: `${i + 1}번째 칸` }), el("div", { className: "st-view" }, title, num),
-      el("div", { className: "form" }, box("label", "이름", "예: 누적 작업"), box("value", "숫자 (흰색)", "예: 12,800"), box("unit", "단위 (분홍색)", "예: 건+")));
-    paint(); return node;
-  });
-  return { node: el("div", {}, el("div", { className: "st-cards" }, ...cards), bar.node), value: () => {
-    if (!d.dirty()) return undefined;
-    const bad = checkStats(d.list);
-    if (bad) { cards[bad.index]?.closest("details").setAttribute("open", ""); cards[bad.index]?.querySelector("input").focus(); throw new Error(bad.error); }
-    return JSON.stringify(d.list);
-  } };
-}
 // QnA: 질문을 누르면 펼쳐서 고치고, 줄마다 순서 변경·삭제, 맨 아래에서 새 질문을 추가한다
 function qnaEditor() {
   const d = draftOf("qna", qnaOf(data.settings, +data.settings.voucher_monthly_cap || 0)), bar = draftBar(d), list = d.list, open = new Set();
@@ -248,10 +232,10 @@ const ABOUT = {
   "변경 기록": "누가 언제 무엇을 바꿨는지 보는 곳입니다. 내가 하지 않은 변경, 특히 카카오톡 주소나 단가가 바뀌어 있으면 관리자 계정부터 확인하세요.",
   공지: "공지사항 메뉴에 올라가는 글과 사진을 관리하는 곳입니다. '노출'을 끄면 손님에게 보이지 않습니다.",
   팝업: "손님이 사이트에 들어오면 바로 뜨는 안내 창을 관리하는 곳입니다. '노출' 상태인 팝업만 뜹니다.",
-  "문구·연결": "메인 화면의 숫자 실적, QnA, MVP 등급별 캐릭터와 혜택, 사이트 곳곳에 보이는 안내 문구와 카카오톡·디스코드 연결을 바꾸는 곳입니다. 여기 내용을 바꿔도 단가나 입금 기한 같은 실제 설정은 바뀌지 않습니다.",
+  "문구·연결": "치비 말풍선, QnA, MVP 등급별 캐릭터와 혜택, 사이트 곳곳에 보이는 안내 문구와 카카오톡·디스코드 연결을 바꾸는 곳입니다. 여기 내용을 바꿔도 단가나 입금 기한 같은 실제 설정은 바뀌지 않습니다.",
 };
 const LOG_NAMES = { kakao_url: "카톡 채널 주소", terms_text: "이용약관", privacy_text: "개인정보 처리방침", biz_text: "사업자 정보", hours_text: "작업 진행 시간", contact_text: "상담 및 문의", pay_text: "입금 안내", unpaid_text: "미입금 주문 안내", risk_text: "이용 전 확인 사항",
-  service_text: "서비스 소개", mvp_text: "MVP혜택 나머지 글", mvp_json: "MVP 등급별 내용", qna_json: "QnA", stats_json: "메인 숫자 실적", agree_text: "신청서 확인 항목", pay_due_hours: "입금 기한(시간)", release_overdue: "기한 지난 자리 풀기(1=사용)", discord_guild_id: "디스코드 서버 ID", discord_admin_channel_id: "디스코드 관리자 채널 ID", discord_admin_role_id: "디스코드 직원 역할 ID" };
+  service_text: "서비스 소개", mvp_text: "MVP혜택 나머지 글", mvp_json: "MVP 등급별 내용", guide_json: "페이지 말풍선", qna_json: "QnA", stats_json: "메인 숫자 실적", agree_text: "신청서 확인 항목", pay_due_hours: "입금 기한(시간)", release_overdue: "기한 지난 자리 풀기(1=사용)", discord_guild_id: "디스코드 서버 ID", discord_admin_channel_id: "디스코드 관리자 채널 ID", discord_admin_role_id: "디스코드 직원 역할 ID" };
 const TABS = {
   예약: () => [fold("예약 직접 등록", "전화·카톡으로 받은 예약을 넣을 때", false, orderForm()), h("예약 목록"), table(["일시", "예약자", "등급", "신청 금액", "입금할 금액", "상태", "출처", ""], data.orders.filter((o) => o.status !== "canceled").map((o) =>
     [label(o.slot_date, o.reserve_time), o.name, o.tier, won(o.amount), o.quoted_price ? won(o.quoted_price) : "미입력", STATUS[o.status], SRC[o.source], act(o)]), "예정된 예약이 없습니다. 위의 '예약 직접 등록'에서 넣을 수 있습니다.")],
@@ -291,10 +275,11 @@ const TABS = {
     const text = (key, title, note) => item(key, title, area(key === "agree_text" ? s[key] ?? AGREE_DEFAULT : s[key]), note);
     const id = (key, title) => item(key, title, input(s[key], "text", { inputMode: "numeric", maxLength: 20 }), "17~20자리 숫자");
     const tall = (n) => { n.querySelector("textarea").rows = 14; return n; };
-    const stats = statsEditor(), qna = qnaEditor(), tier = mvpTierEditor(), mvp = area(s.mvp_text), form = (...kids) => el("div", { className: "form" }, ...kids);
+    const guide = Object.keys(GUIDE_LINES).map((k) => [k, input(guideOf(s)[k] ?? "", "text", { maxLength: GUIDE_MAX, placeholder: GUIDE_LINES[k] })]), qna = qnaEditor(), tier = mvpTierEditor(), mvp = area(s.mvp_text), form = (...kids) => el("div", { className: "form" }, ...kids);
     const filled = (...keys) => { const n = keys.filter((k) => s[k]?.trim()).length; return n === keys.length ? "모두 입력됨" : `${keys.length}개 중 ${n}개 입력됨`; };
     return [h("문구·연결"), help("제목을 누르면 펼쳐집니다. 접어 둔 항목도 아래 저장 버튼 하나로 함께 저장됩니다."),
-      fold("메인 숫자 실적", "메인 화면 하단 4칸", false, help("메인 화면 아래쪽에 나오는 숫자 4칸입니다. 실제 실적과 맞는 값만 적어 주세요."), stats.node),
+      // '메인 숫자 실적' 편집칸은 메인에서 4칸을 빼면서 숨겼다(#T-24). 저장된 stats_json은 지우지 않는다
+      fold("페이지 말풍선", "치비 말풍선 문구 7개", false, help(`각 화면 위쪽 치비가 하는 말입니다. ${GUIDE_MAX}자까지 쓸 수 있고, 비워 두면 칸에 흐리게 보이는 기본 문구가 나옵니다.`), form(...guide.map(([k, i]) => field(GUIDE_PAGES[k], i, true)))),
       fold("QnA", `질문 ${qna.count}개`, false, help("질문을 누르면 펼쳐서 고칠 수 있습니다. ▲▼로 순서를 바꾸고, 맨 아래에서 새 질문을 추가합니다."), qna.node),
       fold("카카오톡", filled("kakao_url"), true, form(
         item("kakao_url", "카톡 채널 주소", input(s.kakao_url, "url", { placeholder: "https://" }), "비우면 손님 화면의 카카오톡 버튼이 사라집니다."))),
@@ -310,8 +295,8 @@ const TABS = {
       fold("사업자 정보", filled("biz_text"), false, form(text("biz_text", "사업자 정보", "모든 손님 화면 맨 아래에 나옵니다."))),
       fold("디스코드 (직원 전용)", filled("discord_guild_id", "discord_admin_channel_id", "discord_admin_role_id"), false, help("예약 알림과 /예약, /미입금 명령에만 씁니다. 손님 화면에는 나오지 않습니다."), form(
         id("discord_guild_id", "서버 ID"), id("discord_admin_channel_id", "관리자 채널 ID"), id("discord_admin_role_id", "직원 역할 ID"))),
-      el("div", { className: "act stick" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => Object.fromEntries([...inputs.map(([k, i]) => [k, i.value]), ["stats_json", stats.value()], ["qna_json", qna.value()], ["mvp_json", tier.value(mvp.value.trim() !== (s.mvp_text ?? "").trim())]].filter(([, v]) => v !== undefined)), "문구와 연결을 저장했습니다.",
-        () => { delete drafts.stats; delete drafts.qna; delete drafts.mvp; fetch("/api/site", { cache: "reload" }).catch(() => {}); })))]; },
+      el("div", { className: "act stick" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => Object.fromEntries([...inputs.map(([k, i]) => [k, i.value]), ["guide_json", JSON.stringify(Object.fromEntries(guide.map(([k, i]) => [k, i.value])))], ["qna_json", qna.value()], ["mvp_json", tier.value(mvp.value.trim() !== (s.mvp_text ?? "").trim())]].filter(([, v]) => v !== undefined)), "문구와 연결을 저장했습니다.",
+        () => { delete drafts.qna; delete drafts.mvp; fetch("/api/site", { cache: "reload" }).catch(() => {}); })))]; },
   "변경 기록": () => { const box = el("div", { className: "log" }, el("p", { className: "empty", textContent: "불러오는 중입니다." }));
     const at = (utc) => kst(Date.parse(`${utc.replace(" ", "T")}Z`)).replace("T", " ");
     api("GET", "audit").then((rows) => box.replaceChildren(table(["시각", "누가", "대상", "바꾸기 전", "바꾼 뒤"], rows.map((r) => [at(r.at), r.actor, (r.code ?? "").replace(/^문구·연결 (\w+)$/, (m, k) => LOG_NAMES[k] ?? m), r.before || "-", r.after || "-"]), "아직 기록이 없습니다.")),

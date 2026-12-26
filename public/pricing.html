@@ -8,9 +8,10 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/home.css">
   <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/guide.css">
   <title>이용 요금 | 악녀페이</title>
 </head>
-<body>
+<body class="chat-folded">
   <header class="top landing-header" id="siteHeader">
     <div class="lh-inner">
       <a class="lh-brand" href="/" aria-label="악녀페이 메인">
@@ -28,15 +29,29 @@
 
   <main class="wrap page-main" id="pricing">
     <nav class="subnav" aria-label="신청방법 메뉴"><a href="/apply">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing" aria-current="page">이용 요금</a><a href="/qna">QnA</a></nav>
-    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>공개 단가표</p>
-    <h1 style="margin-top:14px">이용 요금</h1>
-    <p class="lead">등급별로 얼마를 충전하고, 얼마를 내는지 정리했습니다.</p>
 
-    <section>
-      <h2>등급별 요금</h2>
-      <p class="lead table-help"><b>필요 충전</b>은 등급에 필요한 충전 금액, <b>상품권 사용 시·현금만</b>은 그만큼 충전할 때 내는 예상 금액입니다.</p>
-      <div class="scroll">
-        <table class="rates price-table" role="table">
+    <header class="cb-head">
+      <img class="cb-head-chibi" id="cbHeadChibi" src="/assets/tier_silver.webp" alt="" width="670" height="680" fetchpriority="high">
+      <div class="cb-head-text">
+        <h1 class="cb-title">이용 요금</h1>
+        <p class="cb-says" data-guide="pricing">등급을 고르면 필요한 충전 금액과 예상 금액을 바로 보여 드릴게요.</p>
+      </div>
+    </header>
+
+    <div class="cb-tiers" id="cbTiers" role="group" aria-label="목표 등급"></div>
+
+    <section class="cb-money-card" id="cbCard" aria-label="선택한 등급의 금액">
+      <div class="cb-money-grid" id="cbMoney" aria-live="polite"></div>
+      <div class="cb-notes">
+        <p id="capNote"></p>
+        <p>이번 달 상품권 사용액에 따라 달라질 수 있어요.</p>
+      </div>
+    </section>
+
+    <section class="cb-sec">
+      <h2 class="cb-h2">전체 비교표</h2>
+      <div class="scroll cb-table-wrap">
+        <table class="rates cb-compare" role="table">
           <thead role="rowgroup">
             <tr role="row">
               <th scope="col" role="columnheader">목표 등급</th>
@@ -50,17 +65,14 @@
           <tbody id="rows" role="rowgroup"></tbody>
         </table>
       </div>
-      <p class="fine" id="capNote"></p>
-      <p class="fine">이번 달 상품권 사용액에 따라 달라질 수 있어요.</p>
     </section>
 
-    <section>
-      <h2>안내</h2>
-      <p class="lead">항목을 누르면 내용이 펼쳐집니다.</p>
-      <div class="qna" id="pricingRules"></div>
+    <section class="cb-sec">
+      <h2 class="cb-h2">안내</h2>
+      <div class="qna cb-acc" id="pricingRules"></div>
     </section>
 
-    <p style="margin-top:24px"><a class="btn big" href="/#quote">견적받기 →</a></p>
+    <p class="cb-cta"><a class="btn big" href="/#quote">견적받기 →</a></p>
   </main>
 
   <footer class="ep-footer">

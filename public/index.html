@@ -8,10 +8,11 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/home.css">
   <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/home-live.css">
   <title>악녀페이 | 투명한 견적과 실시간 예약</title>
   <meta name="description" content="간단한 설문으로 예상 금액을 바로 확인하고, 실시간 예약 가능 시간까지 한눈에 확인하세요.">
 </head>
-<body class="landing">
+<body class="landing chat-folded">
 
   <!-- 1. 헤더 (로고 + 메뉴 5종, 핑크 헤어라인) -->
   <header class="top landing-header" id="siteHeader">
@@ -30,12 +31,12 @@
   </header>
 
   <main>
-    <!-- 2. 메인 히어로 (딥 퍼플 히어로 + 장미 꽃잎 모션 + 하단 실적 바) -->
+    <!-- 2. 메인 히어로 (딥 퍼플 히어로 + 장미 꽃잎 모션) -->
     <section class="hero" id="top" aria-label="실시간 예약 중개">
       <div class="hero-stage">
         <div class="hero-glow" aria-hidden="true"></div>
         <div class="hero-visual">
-          <img class="hero-orca" src="/assets/hero-orca-chibi.png" alt="악녀페이 캐릭터 오르카" width="1137" height="856" fetchpriority="high">
+          <img class="hero-orca" src="/assets/hero-orca-chibi.webp" alt="악녀페이 캐릭터 오르카" width="1137" height="856" fetchpriority="high">
           <div class="hero-petals" aria-hidden="true">
             <span class="petal"></span><span class="petal"></span><span class="petal"></span><span class="petal"></span>
             <span class="petal"></span><span class="petal"></span><span class="petal"></span><span class="petal"></span>
@@ -48,47 +49,61 @@
           <p class="hero-badge"><span aria-hidden="true">👑</span> 악녀페이 · 실시간 예약 중개</p>
           <h1 class="hero-title">메이플스토리<br>MVP작<span class="hero-spark spark-1" aria-hidden="true"></span><span class="hero-spark spark-2" aria-hidden="true"></span><span class="hero-spark spark-3" aria-hidden="true"></span></h1>
           <p class="hero-sub">실버부터 블랙까지, 기다림 없이 한 번의 예약으로</p>
+          <p class="hero-says" data-guide="home">실버부터 블랙까지,<br>한 번의 예약으로 <b>끝내 드릴게요.</b></p>
           <div class="hero-cta">
             <button type="button" class="hero-btn primary" id="openSurvey">신청하기 <span aria-hidden="true">→</span></button>
             <a class="hero-btn ghost" href="/reservation">실시간 예약 가능한 시간 보기</a>
           </div>
         </div>
       </div>
-      <div class="hero-stats" aria-label="주요 실적">
-        <div class="hero-stats-inner" id="heroStats">
-          <div class="hero-stat">
-            <span class="hero-stat-label">누적 작업</span>
-            <strong class="hero-stat-value">12,800<em>건+</em></strong>
-          </div>
-          <div class="hero-stat">
-            <span class="hero-stat-label">재이용률</span>
-            <strong class="hero-stat-value">96.4%</strong>
-          </div>
-          <div class="hero-stat">
-            <span class="hero-stat-label">평균 응대</span>
-            <strong class="hero-stat-value"><em>3분 이내</em></strong>
-          </div>
-          <div class="hero-stat">
-            <span class="hero-stat-label">등급 티어</span>
-            <strong class="hero-stat-value"><em>5단계</em></strong>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <!-- 4. 신청방법 (스크롤을 내리면 단계가 하나씩 나타난다) -->
-    <section class="section-block" id="apply">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>신청방법</h2>
-        </div>
-        <ol class="flow" id="flow">
-          <li><b>견적 확인</b><p>예상 금액을 확인하고 신청서 항목을 고릅니다.</p></li>
-          <li><b>시간 선택</b><p>예약현황에서 날짜와 시간을 고릅니다.</p></li>
-          <li><b>카카오톡 문의</b><p>복사된 신청서를 붙여 넣고 빈칸만 채웁니다.</p></li>
-          <li><b>입금 후 진행</b><p>입금이 확인되면 예약한 시간에 진행합니다.</p></li>
-        </ol>
+    <!-- 3. 슬림 상태 바 3칸 + 예약 시간·예상 금액 2열 (home-live.js가 채운다) -->
+    <section class="live-band mixed-band" aria-label="실시간 예약과 빠른 견적">
+      <div class="wrap w4-inner v13-bar" id="w4">
+        <a class="w4-cell" id="w4Fast" href="/reservation">
+          <span class="w4-label"><i class="live-dot" aria-hidden="true"></i><span id="w4FastLabel">오늘 가장 빠른 예약</span><span class="w4-go" aria-hidden="true">›</span></span>
+          <strong class="w4-value" id="w4FastValue">확인 중…</strong>
+        </a>
+        <a class="w4-cell" id="w4Chat" href="/contact">
+          <span class="w4-label">지금 상담 상태<span class="w4-hours" id="w4Hours"></span><span class="w4-go" aria-hidden="true">›</span></span>
+          <strong class="w4-value w4-chat" id="w4ChatValue">확인 중…</strong>
+        </a>
+        <a class="w4-cell w4-notice-cell" id="w4NoticeLink" href="/notice">
+          <span class="w4-label"><span id="w4NoticeLabel">최신 중요 공지</span><span class="w4-go" aria-hidden="true">›</span></span>
+          <strong class="w4-value w4-notice" id="w4NoticeValue"><b class="badge-pin" id="w4NoticeBadge" hidden>중요</b><span id="w4NoticeTitle">확인 중…</span></strong>
+        </a>
       </div>
+      <div class="wrap v3-grid v13-grid">
+        <div class="v3-card v3-times">
+          <div class="v3-head">
+            <h2 class="v3-title"><i class="live-dot" aria-hidden="true"></i>가까운 예약 가능 시간</h2>
+            <div class="day-tabs small" role="group" aria-label="날짜" id="v3Tabs">
+              <button type="button" aria-pressed="true" data-day="today">오늘 <span></span></button>
+              <button type="button" aria-pressed="false" data-day="tomorrow">내일 <span></span></button>
+            </div>
+          </div>
+          <div class="slot-chips" id="v3Slots" aria-live="polite"></div>
+          <div class="v3-foot">
+            <span class="v3-note">누르면 예약현황에서 그 시간을 보여 드려요.</span>
+            <a class="v3-link" href="/reservation">다른 시간도 보기 <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="v3-card v3-price">
+          <div class="v3-head">
+            <h2 class="v3-title">5등급 빠른 예상 금액</h2>
+            <a class="v3-link" href="/pricing">요금 안내 <span aria-hidden="true">›</span></a>
+          </div>
+          <div class="tier-row" role="group" aria-label="등급" id="v3Tiers"></div>
+          <div class="v3-amount">
+            <span class="v3-kicker" id="v3Kicker">확인 중…</span>
+            <strong class="v3-main" id="v3Main">&nbsp;</strong>
+            <span class="v3-sub" id="v3Sub">&nbsp;</span>
+          </div>
+          <p class="v3-fine" id="v3Fine">이번 달 상품권 사용액에 따라 달라질 수 있어요.</p>
+        </div>
+      </div>
+      <p class="wrap flow-links"><a href="/apply">자세한 신청방법 <span aria-hidden="true">→</span></a><a href="/qna">자주 묻는 질문 <span aria-hidden="true">→</span></a></p>
     </section>
   </main>
 

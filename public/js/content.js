@@ -1,8 +1,7 @@
-// public/js/content.js : 메인 숫자 실적 4칸과 QnA의 형식·검사. 손님 화면, 관리자 화면, 저장 API가 같이 쓴다
+// public/js/content.js : QnA와 예전 메인 숫자 실적(#T-24부터 화면에 없음, 저장값만 보존)의 형식·검사. 손님 화면, 관리자 화면, 저장 API가 같이 쓴다
 // 저장 위치는 settings의 stats_json, qna_json(JSON 문자열). 비어 있으면 아래 기본값을 쓴다
 export const STAT_MAX = { label: 12, value: 12, unit: 8 };
 export const QNA_MAX = { items: 50, q: 200, a: 2000, total: 50000 };
-// value는 흰색, unit은 분홍색으로 보인다. 저장 전에는 index.html에 적힌 값과 같다
 export const STATS = [
   { label: "누적 작업", value: "12,800", unit: "건+" },
   { label: "재이용률", value: "96.4%", unit: "" },

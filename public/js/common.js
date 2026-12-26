@@ -1,3 +1,4 @@
+import { guideOf } from "./guide-lines.js";
 export const $ = (s, r = document) => r.querySelector(s);
 export function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; }
 export const won = (n) => n.toLocaleString("ko-KR") + "원";
@@ -18,9 +19,10 @@ export async function ask(text, url, name, failed = "복사하지 못했어요. 
 // 손님 문의 창구는 카카오톡 하나만 쓴다(#80)
 export const channels = (s) => [["kakao_url", "카카오톡"]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));
 
-// 모든 손님 화면 공통: 푸터 사업자 문구, 상담 카드의 카카오톡 버튼 주소. 카톡 주소가 없으면 카톡 버튼만 숨긴다
+// 모든 손님 화면 공통: 푸터 사업자 문구, 치비 말풍선 문구, 상담 카드의 카카오톡 버튼 주소. 카톡 주소가 없으면 카톡 버튼만 숨긴다
 export function frame(s) {
   if (s.biz_text) { $("#biz").textContent = s.biz_text; $(".ep-biz-row").hidden = false; }
+  for (const [k, v] of Object.entries(guideOf(s))) { const n = $(`[data-guide="${k}"]`); if (n) n.textContent = v; }   // 관리자가 바꾼 말풍선 문구
   const [talk] = channels(s), link = $("#epPop [data-kakao]");
   if (talk) { link.href = talk.url; link.hidden = false; }
 }
