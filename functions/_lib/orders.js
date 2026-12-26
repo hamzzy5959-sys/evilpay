@@ -1,8 +1,10 @@
 import { mask, kst } from "../../public/js/rules.js";
 // 디스코드, 챗봇, 관리자 화면이 함께 쓰는 예약 저장 함수
-// 자리를 놓은 건: 설정이 켜져 있고 입금 기한이 지난 미입금 건
+// 자리를 놓은 건: 설정이 켜져 있고 입금 기한이 지난 미입금 건.
+// 입금 자동 확인을 쓰는데 그 연결이 끊겼으면 놓지 않는다. 이미 입금한 손님이 확인되지 않아 자리를 잃을 수 있다(#T-26)
 export const RELEASED = (t) => `(${t}.status='pending_payment' AND ${t}.pay_due_at<=datetime('now')
-  AND EXISTS(SELECT 1 FROM settings WHERE key='release_overdue' AND value='1'))`;
+  AND EXISTS(SELECT 1 FROM settings WHERE key='release_overdue' AND value='1')
+  AND NOT(EXISTS(SELECT 1 FROM settings WHERE key='auto_confirm' AND value='1') AND EXISTS(SELECT 1 FROM integration_health WHERE name='payaction' AND last_fail_at>COALESCE(last_ok_at,''))))`;
 const room = (date, time, code) => `(SELECT COUNT(*) FROM orders o WHERE o.slot_date=${date} AND substr(o.reserve_time,1,2)=substr(${time},1,2)
     AND o.status<>'canceled' AND o.code<>${code} AND NOT ${RELEASED("o")})
   < COALESCE((SELECT capacity FROM slot_overrides WHERE date=${date} AND hour=CAST(substr(${time},1,2) AS INTEGER)),

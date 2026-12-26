@@ -268,3 +268,5 @@ body:not(.admin){--font-sans:"SUIT","Pretendard Variable",Pretendard,"Apple SD G
   .ep-pop{max-height:calc(100dvh - 112px);overflow:auto}
   .ep-pop .ep-cta .pin{display:none}
 }
+.ep-cta .ep-cta-hours { font-weight: 700; }
+.ep-cta .ep-cta-hours[hidden] { display: none; }

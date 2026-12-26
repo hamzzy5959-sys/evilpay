@@ -1,4 +1,5 @@
 // public/js/rules.js : 날짜·시간·이름 가림 규칙. 화면, 관리자 화면, 디스코드가 함께 쓴다 (견적은 quote.js)
+import { t, weekday } from "./copy.js";
 const pad = (n) => String(n).padStart(2, "0");
 const DAY = 864e5;
 export const kst = (now = Date.now()) => new Date(now + 9 * 3600e3).toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM
@@ -37,26 +38,27 @@ export function parseTime(text) {
 }
 
 // 결과: { date, time } 또는 { error }. 시간대 자체의 개방 여부는 저장 SQL이 검사한다
-export function toSchedule(date, time, now = Date.now()) {
-  const d = parseDate(date, now), t = parseTime(time);
-  if (!d) return { error: "날짜는 12/24 또는 2026-12-24처럼 입력해 주세요." };
-  if (!t) return { error: "시간은 20:00, 오후 8시, 새벽 1시처럼 입력해 주세요." };
-  if (Date.parse(`${d}T${t}+09:00`) < now - 3600e3) return { error: "이미 지난 시간입니다." }; // 방금 시작한 건은 60분까지 허용
-  if (d > lastDate(now)) return { error: `${lastDate(now)}까지만 예약할 수 있습니다.` };
-  return { date: d, time: t };
+// tt: 챗봇이 관리자가 바꾼 글로 답할 때 넘긴다. 디스코드·관리자 화면은 기본 글
+export function toSchedule(date, time, now = Date.now(), tt = t) {
+  const d = parseDate(date, now), at = parseTime(time);
+  if (!d) return { error: tt("chatbot.reply") };
+  if (!at) return { error: tt("chatbot.reply_2") };
+  if (Date.parse(`${d}T${at}+09:00`) < now - 3600e3) return { error: tt("chatbot.reply_3") }; // 방금 시작한 건은 60분까지 허용
+  if (d > lastDate(now)) return { error: tt("chatbot.reply_4", { 마지막날짜: lastDate(now) }) };
+  return { date: d, time: at };
 }
 
 // "12/25(금) 01:00 · 24일 밤 영업분"
-export function label(date, time) {
-  const d = new Date(date), w = "일월화수목금토"[d.getUTCDay()];
-  const night = time < "06:00" ? ` · ${new Date(d - DAY).getUTCDate()}일 밤 영업분` : "";
+export function label(date, time, tt = t) {
+  const d = new Date(date), w = weekday(date, tt);
+  const night = time < "06:00" ? ` ${tt("chatbot.reply_5", { 전날: new Date(d - DAY).getUTCDate() })}` : "";
   return `${date.slice(5, 7)}/${date.slice(8)}(${w}) ${time}${night}`;
 }
 
 // 새벽 칸(00~05시)인지. 손님 예약 현황은 달력 날짜 기준이라 전날 영업분 대신 "새벽"으로 적는다(#T-10)
 export const isDawn = (time) => time < "06:00";
 // "12/25(금) 새벽 01:00"
-export const slotLabel = (date, time) => `${date.slice(5, 7)}/${date.slice(8)}(${"일월화수목금토"[new Date(date).getUTCDay()]}) ${isDawn(time) ? "새벽 " : ""}${time}`;
+export const slotLabel = (date, time) => `${date.slice(5, 7)}/${date.slice(8)}(${weekday(date)}) ${isDawn(time) ? `${t("common.word.dawn")} ` : ""}${time}`;
 
 // 견적 계산은 v5.3부터 public/js/quote.js(quote, need, estimate, adminInt)가 맡는다
 

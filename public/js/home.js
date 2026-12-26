@@ -1,6 +1,7 @@
-import { $, el, won, get, toast, ask, channels, frame, popups } from "./common.js";
+import { $, el, won, get, loadSite as fetchSite, toast, ask, channels, frame, popups } from "./common.js";
 import { splitForm, quoteLines } from "./quote.js";
-import { SERVERS, LOGINS, ROUTES, GIFTS, months, agreeItems, checkApply, applyText } from "./apply-form.js";
+import { t, tierName } from "./copy.js";
+import { servers, logins, routes, gifts, months, agreeItems, checkApply, applyText } from "./apply-form.js";
 import { slotLabel, isDate } from "./rules.js";
 import { mountSlots, drawBar, drawPrice } from "./home-live.js";
 
@@ -43,54 +44,54 @@ function drawTotal() {
 function drawSplit() {
   const q = calc(), note = $("#splitNote");
   note.classList.toggle("bad", !!q.error);
-  note.textContent = q.error === "문의" ? "단가·한도 정보가 아직 준비되지 않았습니다." : q.error
-    ?? `상품권 ${man(q.voucher)} + 현금 ${man(q.cash)} = 총 ${man(q.amount)}`;
+  note.textContent = q.code === "no_price" ? t("home.survey_js") : q.error
+    ?? t("home.survey_js_2", { 상품권금액: man(q.voucher), 현금금액: man(q.cash), 총금액: man(q.amount) });
   ["voucher", "cash"].forEach((id) => $(`#${id}`).setAttribute("aria-invalid", q.field === id));
 }
 
 function message() {
   const q = pricing && calc();
-  if (!q || q.error) return "MVP작 문의드립니다.";
-  return ["MVP작 문의드립니다.", ...quoteLines(q)].join("\n");
+  if (!q || q.error) return t("home.survey_js_3");
+  return [t("home.survey_js_3"), ...quoteLines(q)].join("\n");
 }
 
 function drawResult() {
   const q = calc(), line = $("#line"), price = $("#price"), detail = $("#detail");
   detail.replaceChildren();
   if (q.error) {
-    line.textContent = q.error === "문의" ? "단가·한도 정보가 아직 준비되지 않았습니다." : q.error;
-    price.textContent = q.error === "문의" ? "문의" : "-";
+    line.textContent = q.code === "no_price" ? t("home.survey_js") : q.error;
+    price.textContent = q.code === "no_price" ? t("common.word.ask_price") : "-";
     return;
   }
-  line.textContent = `${q.tier} · 총 ${man(q.amount)} 충전`;
+  line.textContent = t("home.survey_js_4", { 등급: tierName(q.tier), 총금액: man(q.amount) });
   price.textContent = won(q.total);
   // 만 원당 단가는 설문에 표시하지 않는다
   const row = (name, amount, sum) => amount ? el("p", { textContent: `${name} ${man(amount)} → ${won(sum)}` }) : null;
-  detail.append(...[row("상품권", q.voucher, q.voucherPrice), row("현금", q.cash, q.cashPrice)].filter(Boolean));
+  detail.append(...[row(t("common.word.voucher"), q.voucher, q.voucherPrice), row(t("common.word.cash"), q.cash, q.cashPrice)].filter(Boolean));
 }
 
 // 신청서(4단계): 개인정보가 아닌 항목만 읽는다
 const applyForm = () => ({ ...Object.fromEntries(PICKS.map((id) => [id, $(`#${id}`).value])),
-  used: Object.fromEntries(GIFTS.map(([id]) => [id, $(`#${id}`).value])),
+  used: Object.fromEntries(gifts().map(([id]) => [id, $(`#${id}`).value])),
   agreed: [...document.querySelectorAll("#agree input:checked")].map((x) => x.value) });
 const applied = () => checkApply(applyForm(), calc(), pricing.cap, agreeItems(site.settings.agree_text));
 
 function drawApply(saved) {
-  const fill = (id, list) => $(`#${id}`).replaceChildren(el("option", { value: "", textContent: "선택" }),
+  const fill = (id, list) => $(`#${id}`).replaceChildren(el("option", { value: "", textContent: t("home.survey_js_5") }),
     ...list.map((x) => { const [value, textContent] = [].concat(x, x); return el("option", { value, textContent }); }));
-  fill("month", months()); fill("server", SERVERS); fill("login", LOGINS); fill("route", ROUTES);
-  $("#gifts").replaceChildren(...GIFTS.map(([id, name]) => el("label", {}, el("span", { textContent: name }),
+  fill("month", months()); fill("server", servers()); fill("login", logins()); fill("route", routes());
+  $("#gifts").replaceChildren(...gifts().map(([id, name]) => el("label", {}, el("span", { textContent: name }),
     el("input", { id, inputMode: "numeric", autocomplete: "off", maxLength: 5, placeholder: "0" }))));
   $("#agree").replaceChildren(...agreeItems(site.settings.agree_text).map((text, i) => el("label", {},
     el("input", { type: "checkbox", id: `agree${i}`, value: text, checked: !!saved?.agreed?.includes(text) }), el("span", { textContent: text }))));
   PICKS.forEach((id) => { $(`#${id}`).value = saved?.[id] ?? ""; if ($(`#${id}`).selectedIndex < 0) $(`#${id}`).value = ""; });
   if (pick && [...$("#month").options].some((o) => o.value === pick.date.slice(0, 7))) $("#month").value = pick.date.slice(0, 7);
-  GIFTS.forEach(([id]) => { $(`#${id}`).value = saved?.used?.[id] ?? ""; });
+  gifts().forEach(([id]) => { $(`#${id}`).value = saved?.used?.[id] ?? ""; });
 }
 
 function applyError(a) {
   $("#applyNote").textContent = a?.error ?? "";
-  [...PICKS, ...GIFTS.map(([id]) => id)].forEach((id) => $(`#${id}`).setAttribute("aria-invalid", a?.field === id));
+  [...PICKS, ...gifts().map(([id]) => id)].forEach((id) => $(`#${id}`).setAttribute("aria-invalid", a?.field === id));
 }
 
 function remember() {
@@ -101,11 +102,11 @@ function remember() {
 function renderStep(next) {
   step = Math.max(1, Math.min(STEPS, next));
   document.querySelectorAll(".survey-pane").forEach((p) => { p.hidden = +p.dataset.step !== step; });
-  $("#stepBadge").textContent = `${step} / ${STEPS}`;
+  $("#stepBadge").textContent = t("home.survey", { 현재: step, 전체: STEPS });
   $("#surveyBar").style.width = `${step / STEPS * 100}%`;
   $("#prevStep").hidden = step === 1;
   $("#nextStep").hidden = step === STEPS;
-  $("#nextStep").textContent = { 2: "예상 금액 보기 →", 3: "신청서 작성 →", 4: "신청서 만들기 →" }[step] ?? "다음 →";
+  $("#nextStep").textContent = t({ 2: "home.survey_js_6", 3: "home.survey_js_7", 4: "home.survey_js_8" }[step] ?? "home.survey_js_9");
   $("#resetStep").hidden = step !== STEPS;
   if (!pricing) return;
   if (step === 1) drawTotal();
@@ -117,12 +118,12 @@ function renderStep(next) {
 
 function drawSite() {
   const s = site.settings, list = tiers(), keep = picked("tier") ?? list[0]?.name;
-  $("#tiers").replaceChildren(...list.map((t) => el("label", {},
-    el("input", { type: "radio", name: "tier", value: t.name, checked: t.name === keep }),
-    el("span", { textContent: t.name })
+  $("#tiers").replaceChildren(...list.map((x) => el("label", {},
+    el("input", { type: "radio", name: "tier", value: x.name, checked: x.name === keep }),
+    el("span", { textContent: tierName(x.name) })
   )));
   const cap = pricing.cap ?? 0;
-  $("#capText").textContent = cap ? `(최대 ${man(cap)})` : "(지금은 사용할 수 없습니다)";
+  $("#capText").textContent = cap ? t("home.survey_js_10", { 월한도: man(cap) }) : t("home.survey_js_11");
   $("#voucher").disabled = !cap;
   if (!cap) $("#voucher").value = "";
   const ch = channels(s);
@@ -130,15 +131,15 @@ function drawSite() {
     type: "button",
     className: "btn alt",
     style: "flex:1",
-    textContent: c.name ? `이 견적으로 ${c.name} 문의` : "견적 문구 복사",
+    textContent: c.name ? t("home.survey_js_12", { 이름: c.name }) : t("home.survey_js_13"),
     onclick: () => ask(message(), c.url, c.name)
   })));
   const [talk] = ch;
-  $("#send").replaceChildren(el("button", { type: "button", className: "btn", style: "flex:1", textContent: talk ? `복사하고 ${talk.name} 열기` : "신청서 복사",
+  $("#send").replaceChildren(el("button", { type: "button", className: "btn", style: "flex:1", textContent: talk ? t("home.survey_js_14", { 이름: talk.name }) : t("home.survey_js_15"),
     onclick: async () => {
       const copied = await ask($("#applyText").value, talk?.url, talk?.name);
       $("#sendNote").classList.toggle("bad", !copied);
-      $("#sendNote").textContent = copied ? "신청서를 복사했습니다. 카카오톡에 붙여 넣고 빈칸을 채워 주세요." : "자동으로 복사하지 못했습니다. 위 신청서를 길게 눌러 직접 복사해 주세요.";
+      $("#sendNote").textContent = copied ? t("home.survey_js_16") : t("common.error_3");
       if (!copied) $("#applyText").select();
     } }));
   drawApply();
@@ -158,14 +159,14 @@ modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); 
 
 $("#prevStep").addEventListener("click", () => renderStep(step - 1));
 function goNext() {
-  if (!pricing) return toast("단가 정보를 불러오지 못했습니다. 새로고침해 주세요.");
+  if (!pricing) return toast(t("common.error_4"));
   if (step === 1 && totalError()) {   // 총 금액이 있어야 2단계로 넘어간다
     toast(totalError());
     $("#total").focus();
     return;
   }
   const q = calc();
-  if (step === 2 && q.error && q.error !== "문의") {   // 합계가 맞아야 결과로 넘어간다
+  if (step === 2 && q.error && q.code !== "no_price") {   // 합계가 맞아야 결과로 넘어간다
     drawSplit();
     toast(q.error);
     $(`#${q.field}`)?.focus();
@@ -210,9 +211,9 @@ document.querySelectorAll("[data-add]").forEach((b) => {
 });
 
 async function loadSite() {
-  const siteLoad = get("/api/site"), priceLoad = get("/api/pricing");
+  const siteLoad = fetchSite(), priceLoad = get("/api/pricing");
   siteLoad.then(drawBar, () => drawBar());        // 하나가 실패해도 나머지 칸은 채운다
-  priceLoad.then(drawPrice, () => drawPrice());
+  Promise.allSettled([priceLoad, siteLoad]).then(([p]) => drawPrice(p.value));   // 바꾼 문구가 온 뒤에 그린다
   const [s, p] = await Promise.all([siteLoad, priceLoad]);
   site = s;
   pricing = p;
@@ -248,11 +249,11 @@ try {
     drawApply(JSON.parse(sessionStorage.apply ?? "null"));
     const q = JSON.parse(sessionStorage.quote ?? "null");
     if (q) {
-      const t = [...document.querySelectorAll("input[name=tier]")].find((x) => x.value === q.tier);
-      if (t) t.checked = true;
+      const saved = [...document.querySelectorAll("input[name=tier]")].find((x) => x.value === q.tier);
+      if (saved) saved.checked = true;
       FIELDS.forEach((id) => { if (!$(`#${id}`).disabled) $(`#${id}`).value = q[id] ?? ""; });
     }
   } catch { /* 무시 */ }
 } catch {
-  toast("단가 정보를 불러오지 못했습니다. 새로고침해 주세요.");
+  toast(t("common.error_4"));
 }

@@ -512,3 +512,6 @@ body.landing { overflow-x: hidden; }
 @media (min-width: 768px) and (max-width: 1023px) {
   .v3-times .v3-title { font-size: 17px; }
 }
+
+/* 상담 상태 글자는 관리자에서 10자까지 바꿀 수 있다. 띄어쓰기 없이 채워도 잘리지 않게 두 줄을 허용한다 (#T-26) */
+.w4-value.w4-chat { white-space: normal; overflow: visible; overflow-wrap: anywhere; word-break: normal; }

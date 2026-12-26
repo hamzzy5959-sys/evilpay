@@ -1,5 +1,7 @@
 // public/js/content.js : QnA와 예전 메인 숫자 실적(#T-24부터 화면에 없음, 저장값만 보존)의 형식·검사. 손님 화면, 관리자 화면, 저장 API가 같이 쓴다
 // 저장 위치는 settings의 stats_json, qna_json(JSON 문자열). 비어 있으면 아래 기본값을 쓴다
+import { t } from "./copy.js";
+import { hoursLines, talkOf } from "./talk.js";
 export const STAT_MAX = { label: 12, value: 12, unit: 8 };
 export const QNA_MAX = { items: 50, q: 200, a: 2000, total: 50000 };
 export const STATS = [
@@ -51,8 +53,8 @@ export function statsOf(s) {
 // 예전 형식(qna_text): 빈 줄로 나눈 묶음마다 첫 줄은 질문, 나머지는 답변
 const parse = (text) => text.trim().split(/\n\s*\n/).map((b) => { const [q, ...a] = b.trim().split("\n"); return { q, a: a.join("\n") }; }).filter((x) => x.q);
 // QnA를 아직 쓰지 않았으면 이미 등록된 안내 문구로 채운다
-const basic = (s, cap) => [["운영시간이 어떻게 되나요?", s.hours_text], ["문의는 어떻게 하나요?", s.contact_text], ["입금하면 언제 진행되나요?", s.pay_text],
-  ["입금하지 않은 예약은 어떻게 되나요?", s.unpaid_text], ["상품권은 얼마까지 쓸 수 있나요?", cap > 0 ? `월 ${cap.toLocaleString("ko-KR")}원까지 상품권 단가가 적용되고, 넘는 금액은 현금 단가로 계산됩니다.` : ""]]
+const basic = (s, cap) => [[t("qna.fallback"), hoursLines(talkOf(s)).join("\n")], [t("qna.fallback_2"), s.contact_text], [t("qna.fallback_3"), s.pay_text],
+  [t("qna.fallback_4"), s.unpaid_text], [t("qna.fallback_5"), cap > 0 ? t("qna.fallback_answer", { 월한도: `${cap.toLocaleString("ko-KR")}원` }) : ""]]
   .filter(([, a]) => a).map(([q, a]) => ({ q, a }));
 // 관리자가 모두 지우고 저장한 목록([])은 빈 목록 그대로 보여 준다
 export function qnaOf(s, cap) {

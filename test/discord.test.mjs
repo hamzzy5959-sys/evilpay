@@ -9,9 +9,9 @@ const hex = (b) => Buffer.from(b).toString("hex"), PUB = hex(await crypto.subtle
 
 async function setup(t, { ids = true } = {}) {
   const env = makeEnv({ DEV_ADMIN: "1", DISCORD_PUBLIC_KEY: PUB, DISCORD_BOT_TOKEN: "t", UNPAID_WEBHOOK_URL: "https://hook", WAITS: [] }), calls = [];
-  t.mock.method(globalThis, "fetch", async (u, o) => { calls.push([String(u), JSON.parse(o.body)]); return new Response("{}"); });
+  t.mock.method(globalThis, "fetch", async (u, o) => { if (String(u).endsWith(`/channels/${C}`)) return Response.json({ guild_id: G }); if (String(u).endsWith("/roles")) return Response.json([{ id: R }]); calls.push([String(u), JSON.parse(o.body)]); return new Response("{}"); });
   const adm = async (m, p, b) => { const r = await handle(new Request(`${O}/api/${DESK}/${p}`, { method: m, headers: { origin: O }, body: b && JSON.stringify(b) }), env); await Promise.all(env.WAITS); return { s: r.status, ...(await r.json()) }; };
-  if (ids) assert.equal((await adm("PUT", "settings", { discord_guild_id: G, discord_admin_role_id: R, discord_admin_channel_id: C })).s, 200);
+  if (ids) { assert.equal((await adm("PUT", "discord", { guild: G, role: R, channel: C })).s, 200); assert.equal(calls.length, 1); calls.length = 0; }   // 시험 알림까지 성공해야 저장된다
   let n = 1;
   const disc = async (i, more = {}) => {
     const body = JSON.stringify({ id: String(n++), guild_id: G, channel_id: C, member: { roles: more.roles ?? [R], user: { username: "boss" } }, ...i }), ts = String(more.ts ?? Math.floor(Date.now() / 1000));
@@ -69,7 +69,12 @@ test("미입금 알림: 오전 보류, 실패하면 다음에 재시도, 건당 
   assert.equal(await run(k.env, ok, at("13")), 1); assert.equal(await run(k.env, ok, at("13")), 0); assert.equal(n, 1); });
 test("손님 화면·공개 API에 디스코드가 없고, 잘못된 ID는 저장 거부", async (t) => { const k = await setup(t);
   for (const p of ["/", "/pricing", "/notice", "/contact", "/js/common.js", "/js/contact.js", "/js/home.js", "/api/site"]) { const x = await (await handle(new Request(O + p), k.env)).text(); assert.ok(!/discord|디스코드|1{18}/i.test(x), p); }
-  assert.equal((await k.adm("PUT", "settings", { discord_guild_id: "abc" })).s, 400); });
+  assert.equal((await k.adm("PUT", "settings", { discord_guild_id: "abc" })).s, 400);
+  // 형식은 맞지만 없는 채널·역할·다른 서버면 저장하지 않고 예전 연결을 지킨다(#T-26)
+  for (const bad of [{ guild: "abc", channel: C, role: R }, { guild: G, channel: "444444444444444444", role: R }, { guild: G, channel: C, role: "555555555555555555" }, { guild: "666666666666666666", channel: C, role: R }, { guild: "", channel: "", role: "" }]) assert.equal((await k.adm("PUT", "discord", bad)).s, 400, JSON.stringify(bad));
+  assert.equal((await k.adm("GET", "all")).settings.discord_admin_channel_id, C);
+  assert.equal((await k.press("ping")).data.content.includes("연결이 확인"), true); assert.ok((await k.adm("GET", "all")).health.discord_command.last_ok_at);
+  assert.equal((await k.adm("PUT", "discord", { guild: "", channel: "", role: "", disconnect: true })).s, 200); });
 test("명령어 정의: 필수 항목이 선택 항목보다 앞, 기본은 서버 관리자만", () => {
   for (const c of commands) assert.equal(c.default_member_permissions, "0");
   for (const s of commands[0].options) { const r = s.options.map((o) => !!o.required); assert.deepEqual(r, [...r].sort((a, b) => b - a), s.name); } });

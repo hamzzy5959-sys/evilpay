@@ -18,26 +18,26 @@
 <body>
   <header class="top landing-header" id="siteHeader">
     <div class="lh-inner">
-      <a class="lh-brand" href="/" aria-label="악녀페이 메인">
-        <img src="/assets/evilpay-logo-round.png" alt="악녀페이" width="118" height="52">
+      <a class="lh-brand" href="/" aria-label="악녀페이 메인" data-ta="aria-label=common.nav">
+        <img src="/assets/evilpay-logo-round.png" alt="악녀페이" width="118" height="52" data-ta="alt=common.nav_2">
       </a>
-      <nav aria-label="메뉴">
-        <a href="/">메인</a>
-        <a href="/notice">공지사항</a>
-        <div class="drop"><button type="button" class="drop-btn" aria-expanded="false" aria-controls="applyMenu">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply" aria-current="page">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna">QnA</a></div></div>
-        <a href="/reservation">예약현황</a>
-        <a href="/contact">문의하기</a>
+      <nav aria-label="메뉴" data-ta="aria-label=common.nav_3">
+        <a href="/" data-t="common.nav_4">메인</a>
+        <a href="/notice" data-t="common.nav_5">공지사항</a>
+        <div class="drop"><button type="button" class="drop-btn" aria-expanded="false" aria-controls="applyMenu" data-t="common.nav_6">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply" aria-current="page" data-t="common.nav_6">신청방법</a><a href="/mvp" data-t="common.nav_7">MVP혜택</a><a href="/pricing" data-t="common.nav_8">이용 요금</a><a href="/qna" data-t="common.nav_9">QnA</a></div></div>
+        <a href="/reservation" data-t="common.nav_10">예약현황</a>
+        <a href="/contact" data-t="common.nav_11">문의하기</a>
       </nav>
     </div>
   </header>
 
   <main class="wrap page-main" id="apply">
-    <nav class="subnav" aria-label="신청방법 메뉴"><a href="/apply" aria-current="page">신청방법</a><a href="/mvp">MVP혜택</a><a href="/pricing">이용 요금</a><a href="/qna">QnA</a></nav>
+    <nav class="subnav" aria-label="신청방법 메뉴" data-ta="aria-label=apply.body"><a href="/apply" aria-current="page" data-t="common.nav_6">신청방법</a><a href="/mvp" data-t="common.nav_7">MVP혜택</a><a href="/pricing" data-t="common.nav_8">이용 요금</a><a href="/qna" data-t="common.nav_9">QnA</a></nav>
 
     <header class="cb-head">
       <img class="cb-head-chibi" src="/assets/sd_wand_board.webp" alt="" width="606" height="680" fetchpriority="high">
       <div class="cb-head-text">
-        <h1 class="cb-title">신청방법</h1>
+        <h1 class="cb-title" data-t="apply.body_2">신청방법</h1>
         <p class="cb-says" data-guide="apply">네 단계면 끝나요. 1번부터 차근차근 따라오세요!</p>
       </div>
     </header>
@@ -45,20 +45,20 @@
     <!-- 예약현황에서 고른 시간(/apply?date=&time=)을 이어받아 보여 준다 (guide.js) -->
     <div class="apply-pick" id="applyPick" hidden>
       <div class="apply-pick-text">
-        <p class="apply-pick-label">선택한 예약 시간</p>
+        <p class="apply-pick-label" data-t="apply.body_3">선택한 예약 시간</p>
         <p class="apply-pick-when" id="applyPickWhen"></p>
       </div>
-      <a class="btn" id="applyPickGo" href="/#quote">이 시간으로 신청서 쓰기 →</a>
+      <a class="btn" id="applyPickGo" href="/#quote" data-t="apply.body_4">이 시간으로 신청서 쓰기 →</a>
     </div>
 
-    <ol class="cb-steps" aria-label="이용 절차">
-      <li><b>견적 확인</b><p>메인 <a href="/#quote">견적</a>에서 등급과 충전 금액을 넣고 예상 금액을 확인한 뒤, 서버와 로그인 방식 등 신청서 항목을 고릅니다.</p></li>
-      <li><b>날짜·시간 선택</b><p><a href="/reservation">예약현황</a> 캘린더에서 날짜를 고르고 예약 가능한 시간을 누릅니다.</p></li>
-      <li><b>카카오톡 문의</b><p>복사된 신청서를 카카오톡에 붙여 넣고 이름, 연락처, 계정 빈칸만 채웁니다. 신분증과 바코드 사진도 카카오톡으로 보냅니다. <a href="/contact">문의하기</a></p></li>
-      <li><b>입금 후 진행</b><p>입금이 확인되면 예약이 확정되고, 예약한 시간에 진행합니다.</p></li>
+    <ol class="cb-steps" aria-label="이용 절차" data-ta="aria-label=apply.body_5">
+      <li><b data-t="apply.body_6">견적 확인</b><p data-tl="apply.body_7">메인 <a href="/#quote">견적</a>에서 등급과 충전 금액을 넣고 예상 금액을 확인한 뒤, 서버와 로그인 방식 등 신청서 항목을 고릅니다.</p></li>
+      <li><b data-t="apply.body_8">날짜·시간 선택</b><p data-t="apply.body_9"><a href="/reservation" data-t="common.nav_10">예약현황</a> 캘린더에서 날짜를 고르고 예약 가능한 시간을 누릅니다.</p></li>
+      <li><b data-t="apply.body_10">카카오톡 문의</b><p data-t="apply.body_11">복사된 신청서를 카카오톡에 붙여 넣고 이름, 연락처, 계정 빈칸만 채웁니다. 신분증과 바코드 사진도 카카오톡으로 보냅니다. <a href="/contact" data-t="common.nav_11">문의하기</a></p></li>
+      <li><b data-t="apply.body_12">입금 후 진행</b><p data-t="apply.body_13">입금이 확인되면 예약이 확정되고, 예약한 시간에 진행합니다.</p></li>
     </ol>
 
-    <div class="cb-actions"><a class="btn big" href="/#quote">견적받기 →</a><a class="btn big alt" href="/reservation">예약 가능한 시간 보기</a></div>
+    <div class="cb-actions"><a class="btn big" href="/#quote" data-t="apply.body_14">견적받기 →</a><a class="btn big alt" href="/reservation" data-t="apply.body_15">예약 가능한 시간 보기</a></div>
   </main>
 
   <footer class="ep-footer">
@@ -106,20 +106,20 @@
       <div class="wrap ep-channel-inner">
         <div class="ep-ch-left">
           <span class="ep-ch-avatar"><img src="/assets/chibi_orca_v2_profile.webp" alt="" width="40" height="40"></span>
-          <span class="ep-ch-label"><span class="k">Kakao Talk</span>카톡 상담 · 12:00 ~ 익일 06:00</span>
+          <span class="ep-ch-label" data-t="common.footer_2"><span class="k" data-t="common.footer">Kakao Talk</span>카톡 상담 · 12:00 ~ 익일 06:00</span>
           <svg class="ic-heart" aria-hidden="true"><use href="#ic-heart"/></svg>
         </div>
         <div class="ep-ch-right">
           <svg class="sp" aria-hidden="true"><use href="#ic-spark"/></svg>
-          <span class="long">카카오톡 채널</span>
-          <span class="handle">@evilpay</span>
+          <span class="long" data-t="common.footer_3">카카오톡 채널</span>
+          <span class="handle" data-t="common.footer_4">@evilpay</span>
         </div>
       </div>
     </div>
 
     <!-- 2) 빅 임팩트 타이틀 -->
     <div class="wrap ep-headline">
-      <h2>믿고 맡기는 메소작,<br class="br-m"> <span class="hl">악녀페이.</span></h2>
+      <h2 data-t="common.footer_5">믿고 맡기는 MVP작,<br class="br-m"> <span class="hl" data-t="common.footer_6">악녀페이.</span></h2>
       <svg class="sp a" aria-hidden="true"><use href="#ic-spark"/></svg>
       <svg class="sp b" aria-hidden="true"><use href="#ic-spark"/></svg>
       <svg class="sp c" aria-hidden="true"><use href="#ic-spark"/></svg>
@@ -129,38 +129,38 @@
     <!-- 3) 다단 그리드 -->
     <div class="wrap ep-main-grid">
       <div class="ep-brand">
-        <a class="ep-logo-badge" href="/" aria-label="악녀페이 메인">
-          <img src="/assets/evilpay-logo-round.png" alt="악녀페이" width="842" height="371">
+        <a class="ep-logo-badge" href="/" aria-label="악녀페이 메인" data-ta="aria-label=common.footer_7">
+          <img src="/assets/evilpay-logo-round.png" alt="악녀페이" width="842" height="371" data-ta="alt=common.footer_8">
           <svg class="pin" aria-hidden="true"><use href="#ic-bow"/></svg>
           <svg class="hj" aria-hidden="true"><use href="#ic-heart"/></svg>
         </a>
-        <p class="ep-brand-desc">공개 단가와 실시간 예약 현황으로 신뢰할 수 있는 메소작 견적·예약 서비스를 제공합니다.</p>
+        <p class="ep-brand-desc" data-t="common.footer_9">공개 단가와 실시간 예약현황으로 신뢰할 수 있는 MVP작 견적·예약 서비스를 제공합니다.</p>
       </div>
 
       <div class="ep-cols">
-        <nav class="ep-col ep-col-menu" aria-label="메뉴">
-          <h3><span class="en">MENU</span>메뉴</h3>
+        <nav class="ep-col ep-col-menu" aria-label="메뉴" data-ta="aria-label=common.footer_10">
+          <h3 data-t="common.footer_10"><span class="en" data-t="common.footer_11">MENU</span>메뉴</h3>
           <ul>
-            <li><a href="/">메인</a></li>
-            <li><a href="/reservation">예약 현황</a></li>
-            <li><a href="/apply">신청방법</a></li>
-            <li><a href="/notice">공지사항</a></li>
+            <li><a href="/" data-t="common.footer_12">메인</a></li>
+            <li><a href="/reservation" data-t="common.footer_13">예약현황</a></li>
+            <li><a href="/apply" data-t="common.footer_14">신청방법</a></li>
+            <li><a href="/notice" data-t="common.footer_15">공지사항</a></li>
           </ul>
         </nav>
-        <nav class="ep-col ep-col-perks" aria-label="신청·혜택">
-          <h3><span class="en">PERKS</span>신청·혜택</h3>
+        <nav class="ep-col ep-col-perks" aria-label="신청·혜택" data-ta="aria-label=common.footer_16">
+          <h3 data-t="common.footer_16"><span class="en" data-t="common.footer_17">PERKS</span>신청·혜택</h3>
           <ul>
-            <li><a href="/mvp">MVP혜택</a></li>
-            <li><a href="/pricing">이용요금</a></li>
-            <li><a href="/qna">QnA</a></li>
+            <li><a href="/mvp" data-t="common.footer_18">MVP혜택</a></li>
+            <li><a href="/pricing" data-t="common.footer_19">이용 요금</a></li>
+            <li><a href="/qna" data-t="common.footer_20">QnA</a></li>
           </ul>
         </nav>
-        <nav class="ep-col ep-col-support" aria-label="고객지원">
-          <h3><span class="en">SUPPORT</span>고객지원</h3>
+        <nav class="ep-col ep-col-support" aria-label="고객지원" data-ta="aria-label=common.footer_21">
+          <h3 data-t="common.footer_21"><span class="en" data-t="common.footer_22">SUPPORT</span>고객지원</h3>
           <ul>
-            <li><a href="/contact">문의하기</a></li>
-            <li><a href="/terms">이용약관</a></li>
-            <li><a href="/privacy">개인정보 처리방침</a></li>
+            <li><a href="/contact" data-t="common.footer_23">문의하기</a></li>
+            <li><a href="/terms" data-t="common.footer_24">이용약관</a></li>
+            <li><a href="/privacy" data-t="common.footer_25">개인정보 처리방침</a></li>
           </ul>
         </nav>
       </div>
@@ -188,13 +188,13 @@
     <!-- 4) 하단 링크·저작권 -->
     <div class="wrap ep-bottom">
       <div class="ep-bottom-left">
-        <a href="/terms">이용약관</a><span class="sep" aria-hidden="true">♡</span>
-        <a href="/privacy">개인정보 처리방침</a>
-        <p class="ep-copy">© 악녀페이. All rights reserved.</p>
+        <a href="/terms" data-t="common.footer_24">이용약관</a><span class="sep" aria-hidden="true">♡</span>
+        <a href="/privacy" data-t="common.footer_25">개인정보 처리방침</a>
+        <p class="ep-copy" data-t="common.footer_26">© 악녀페이. All rights reserved.</p>
       </div>
-      <div class="ep-bottom-right">
+      <div class="ep-bottom-right" data-t="common.footer_27">
         <svg class="sp" aria-hidden="true"><use href="#ic-spark"/></svg>
-        Evilpay · Meso Agency
+        Evilpay · MVP작
       </div>
     </div>
 

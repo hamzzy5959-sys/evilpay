@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/*","/img/*"],"exclude":[]}
+{"version":1,"include":["/api/*","/img/*","/","/notice","/apply","/mvp","/pricing","/qna","/reservation","/contact","/terms","/privacy","/site.webmanifest"],"exclude":[]}

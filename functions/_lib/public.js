@@ -1,10 +1,15 @@
 import { kst, lastDate } from "../../public/js/rules.js";
 import { RELEASED } from "./orders.js";
 import { loadPricing } from "./pricing-store.js";
+import { adminInt } from "./quote.js";
+import { COPY_GROUPS } from "../../public/js/copy.js";
 
 // 손님에게 내보내도 되는 설정만 적는다. 디스코드는 직원 전용이라 어떤 값도 내보내지 않는다
 export const PUBLIC_KEYS = ["hours_text", "contact_text", "pay_text", "unpaid_text",
-  "kakao_url", "service_text", "risk_text", "biz_text", "terms_text", "privacy_text", "mvp_text", "mvp_json", "qna_text", "qna_json", "stats_json", "agree_text", "guide_json"];
+  "kakao_url", "service_text", "risk_text", "biz_text", "terms_text", "privacy_text", "mvp_text", "mvp_json", "qna_text", "qna_json", "agree_text", "guide_json", "talk_json",
+  ...COPY_GROUPS.filter((g) => g !== "copy_chatbot")];
+// 안내 글의 {입금기한}은 관리자에서 정한 시간으로 채워, 기한만 바꿔도 글이 어긋나지 않게 한다(#T-26)
+const DUE_TEXT = ["contact_text", "pay_text", "unpaid_text", "risk_text", "agree_text", "qna_text", "qna_json", "terms_text"];
 const rows = async (stmt) => (await stmt.all()).results;
 
 export async function site(db) {
@@ -14,8 +19,9 @@ export async function site(db) {
     rows(db.prepare("SELECT id,title,body,r2_key AS image FROM popups WHERE visible=1 ORDER BY id DESC LIMIT 3")),
     rows(db.prepare("SELECT id,title,pinned,created_at FROM notices WHERE published=1 ORDER BY pinned DESC,id DESC LIMIT 5")),
   ]);
+  const due = `${adminInt(settings.find((s) => s.key === "pay_due_hours")?.value) ?? 3}시간`;
   return { tiers: pricing.tiers, cap: pricing.cap, popups, notices,
-    settings: Object.fromEntries(settings.filter((s) => PUBLIC_KEYS.includes(s.key)).map((s) => [s.key, s.value])) };
+    settings: Object.fromEntries(settings.filter((s) => PUBLIC_KEYS.includes(s.key)).map((s) => [s.key, DUE_TEXT.includes(s.key) ? s.value.replaceAll("{입금기한}", due) : s.value])) };
 }
 
 // 달력 날짜 하나의 시간대별 잔여 (디스코드 시간 자동완성)

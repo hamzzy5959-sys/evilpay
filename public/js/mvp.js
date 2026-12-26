@@ -1,7 +1,8 @@
 // MVP혜택 화면에서 등급 5개를 뺀 나머지 글(mvp_text)을 다룬다. 등급별 내용과 화면 조립은 mvp-tiers.js
-// - 관리자가 저장한 문구가 HTML(<div>, <ul>, <style> 포함)이면 정화해서 그대로 쓰고,
+// - 관리자가 저장한 문구가 HTML(<div>, <ul> 등 허용한 태그)이면 정화해서 그대로 쓰고,
 // - 예전 텍스트 형식([실버] 30만 캐시 / · 항목 / [모든 등급 공통] ...)이면 읽어서 HTML로 바꾼다.
 // 문서 객체를 쓰지 않는다 — node --test에서도 그대로 불러 쓸 수 있게 순수 함수만 둔다.
+import { t as tt } from "./copy.js";
 export const MVP_QUOTE_HREF = "/#quote";
 export const MVP_CONTACT_HREF = "/contact";
 export const MVP_MAX = 20000; // 설정 저장 글자 수 상한
@@ -101,8 +102,8 @@ const list = (items) => `<ul class="mvp-list">${items.map((x) => `<li>${esc(x)}<
 
 export function ctaHtml(lead = "") {
   return `${lead ? `<p class="mvp-cta-lead">${esc(lead)}</p>\n` : ""}<div class="mvp-cta-row">
-  <a class="mvp-btn-p" href="${MVP_QUOTE_HREF}">내 등급 견적 보기 →</a>
-  <a class="mvp-btn-g" href="${MVP_CONTACT_HREF}">카카오톡으로 문의하기</a>
+  <a class="mvp-btn-p" href="${MVP_QUOTE_HREF}">${esc(tt("mvp.cta"))}</a>
+  <a class="mvp-btn-g" href="${MVP_CONTACT_HREF}">${esc(tt("mvp.cta_2"))}</a>
 </div>`;
 }
 
@@ -123,17 +124,25 @@ export function mvpToHtml(d) {
 const HTML_TAG = /<(?:div|section|article|ul|ol|li|p|h[1-6]|span|strong|em|b|i|br|hr|a|img|style|table|thead|tbody|tr|td|th|dl|dt|dd|figure|figcaption)\b[^>]*>/i;
 export const isMvpHtml = (text) => HTML_TAG.test(String(text ?? ""));
 
-// 관리자가 직접 쓸 수 있는 HTML은 살리되 실행 코드는 걷어낸다 (CSP와 이중 방어)
+// 관리자가 쓴 HTML은 허용한 태그와 속성만 남긴다(#T-26). 나쁜 것을 찾아 지우는 방식은 새 수법을 놓치므로 쓰지 않는다. CSP와 이중 방어
+const TAGS = new Set("div section article header footer ul ol li p h2 h3 h4 h5 h6 span strong em b i u s small br hr a img table thead tbody tr td th dl dt dd figure figcaption blockquote".split(" "));
+const DROP = /<(script|style|iframe|object|embed|template|svg|math|noscript|textarea|select|title|xmp|noembed|noframes|plaintext)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
+const ATTRS = { class: /^[\w\- ]{0,200}$/, alt: /^[^<>]{0,200}$/, width: /^\d{1,4}$/, height: /^\d{1,4}$/ };
+const HREF = /^(?:\/(?![/\\])[\w\-./?=&#%]*|#[\w-]*|https:\/\/pf\.kakao\.com\/[\w\-./?=&#%]*)$/, SRC = /^\/(?:assets|img)\/(?!.*\.\.)[\w\-./]+$/;
+const decode = (v) => v.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|quot|lt|gt|apos|colon|tab|newline));?/gi, (m, h, d, n) => (n ? { amp: "&", quot: '"', lt: "<", gt: ">", apos: "'", colon: ":", tab: "", newline: "" }[n.toLowerCase()] : (() => { try { return String.fromCodePoint(h ? parseInt(h, 16) : +d); } catch { return ""; } })()));
 export function sanitizeMvpHtml(html) {
-  let s = String(html ?? "");
-  s = s.replace(/<(script|iframe|object|embed|link|meta|base|form|template|svg|math)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-  s = s.replace(/<\/?(?:script|iframe|object|embed|link|meta|base|form|input|button|textarea|select|option|svg|math)\b[^>]*\/?>/gi, "");
-  s = s.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
-  s = s.replace(/\b(href|src|xlink:href|action|formaction|poster)\s*=\s*(["']?)\s*(?:javascript|vbscript|data)\s*:[^"'\s>]*\2/gi, (m, attr, q) => `${attr}=${q}#${q}`);
-  s = s.replace(/@import\b[^;]*;?/gi, "");
-  s = s.replace(/expression\s*\(/gi, "(");
-  s = s.replace(/url\s*\(\s*["']?\s*(?:javascript|vbscript|data):[^)]*\)/gi, "none");
+  let s = String(html ?? "").replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(DROP, "");
+  s = s.replace(/<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>|<(?![a-zA-Z/])|<\/?[^>]*$|</g, (m, close, name, rest) => {
+    if (!name) return m === "<" ? "&lt;" : "";
+    const tag = name.toLowerCase(); if (!TAGS.has(tag)) return "";
+    if (close) return ["br", "hr", "img"].includes(tag) ? "" : `</${tag}>`;
+    const kept = [];
+    for (const [, k, a, b, c] of rest.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g)) {
+      const key = k.toLowerCase(), v = decode(a ?? b ?? c ?? "").trim(), rule = key === "href" && tag === "a" ? HREF : key === "src" && tag === "img" ? SRC : Object.hasOwn(ATTRS, key) ? ATTRS[key] : null;
+      if (rule?.test(v) && !kept.some((x) => x.startsWith(` ${key}=`))) kept.push(` ${key}="${esc(v)}"`);
+    }
+    return `<${tag}${kept.join("")}>`;
+  });
   // 어떤 형식으로 저장돼 있어도 이 문장은 화면에 내보내지 않는다 (줄 단위로 제거)
-  s = s.replace(new RegExp(`[^\\n<>]*(?:제휴한\\s*)?공식\\s*서비스가\\s*아닙니다\\.?[^\\n<>]*`, "g"), "");
-  return s.trim();
+  return s.replace(/[^\n<>]*(?:제휴한\s*)?공식\s*서비스가\s*아닙니다\.?[^\n<>]*/g, "").trim();
 }

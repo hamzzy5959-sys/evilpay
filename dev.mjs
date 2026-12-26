@@ -1,5 +1,6 @@
 // 로컬 실행용: node dev.mjs → http://localhost:8788 (Node 22 이상, 설치할 패키지 없음). 데이터는 메모리에만 있다. 배포에는 쓰지 않는다
 import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -19,10 +20,18 @@ export function makeEnv(extra = {}, { seed = false } = {}) {
       run: async () => ({ meta: { changes: Number(q().run(named).changes) } }) };
   };
   const files = new Map();
-  return { DB: { raw: s, prepare: (x) => stmt(x), batch: async (l) => { s.exec("BEGIN"); try { const r = []; for (const x of l) r.push(await x.run()); s.exec("COMMIT"); return r; } catch (e) { s.exec("ROLLBACK"); throw e; } } },
+  return { ASSETS: { fetch: async (r) => asset(new URL(r.url).pathname) }, DB: { raw: s, prepare: (x) => stmt(x), batch: async (l) => { s.exec("BEGIN"); try { const r = []; for (const x of l) r.push(await x.run()); s.exec("COMMIT"); return r; } catch (e) { s.exec("ROLLBACK"); throw e; } } },
     IMAGES: { files, put: async (k, v) => files.set(k, v), get: async (k) => (files.has(k) ? { body: files.get(k) } : null), delete: async (l) => l.forEach((k) => files.delete(k)) }, ...extra };
 }
 
+// Pages의 정적 파일. 배포에서는 Cloudflare가 준다
+async function asset(path) {
+  const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : `${path.slice(1)}.html`;
+  if (file.includes("..")) return new Response(null, { status: 404 });
+  const ext = file.split(".").pop(), type = { html: "text/html", css: "text/css", js: "text/javascript", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", webp: "image/webp", webmanifest: "application/manifest+json" }[ext];
+  try { const b = await readFile(new URL(`public/${file}`, root)); return new Response(b, { headers: { "content-type": `${type || "application/octet-stream"}${type?.startsWith("text/") ? "; charset=utf-8" : ""}`, etag: `"${createHash("md5").update(b).digest("hex")}"` } }); }
+  catch { return new Response(await readFile(new URL("public/404.html", root)), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } }); }
+}
 export async function handle(request, env) {
   const path = new URL(request.url).pathname, ctx = { request, env, data: {}, params: {}, waitUntil: (p) => { env.WAITS?.push(p); } };
   const call = async (file) => { const m = await import(new URL(file, root)); const f = m.onRequest ?? m[`onRequest${request.method[0]}${request.method.slice(1).toLowerCase()}`]; return f ? f(ctx) : new Response(null, { status: 405 }); };
@@ -32,11 +41,9 @@ export async function handle(request, env) {
     return call(`functions/api/${DESK}/_middleware.js`);
   }
   if (path.startsWith("/img/")) { ctx.params.key = path.slice(5); return call("functions/img/[key].js"); }
-  if (["/api/site", "/api/status", "/api/notices", "/api/kakao-skill", "/api/discord", "/api/pricing"].includes(path)) return call(`functions${path}.js`);
-  const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : `${path.slice(1)}.html`;
-  if (file.includes("..")) return new Response(null, { status: 404 });
-  const type = { html: "text/html", css: "text/css", js: "text/javascript", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[file.split(".").pop()];
-  try { return new Response(await readFile(new URL(`public/${file}`, root)), { headers: { "content-type": `${type || "application/octet-stream"}${type && type.startsWith("text/") ? "; charset=utf-8" : ""}` } }); } catch { return new Response(await readFile(new URL("public/404.html", root)), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } }); }
+  if (["/api/site", "/api/status", "/api/notices", "/api/kakao-skill", "/api/discord", "/api/pricing", "/api/deposit-hook"].includes(path)) return call(`functions${path}.js`);
+  ctx.next = () => asset(path);
+  return call("functions/_middleware.js");
 }
 
 if (process.argv[1] && resolve(fileURLToPath(import.meta.url)).toLowerCase() === resolve(process.argv[1]).toLowerCase()) {

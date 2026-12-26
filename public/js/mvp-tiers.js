@@ -1,6 +1,7 @@
 // /mvp 등급 5개의 캐릭터·말풍선·대표 아이템·상세 혜택. 손님 화면, 관리자 화면, 저장 API가 같이 쓴다 (#T-22)
 // 저장 위치는 settings의 mvp_json(JSON 문자열). 등급 카드 말고 나머지 글(머리말·공통·유의사항·기준일·버튼)은 예전처럼 mvp_text가 맡는다
 // 문서 객체를 쓰지 않는다. 화면 동작(구간 전환·자동 순환)은 mvp-stage.js
+import { t as tt, tierName } from "./copy.js";
 import { esc, isMvpHtml, parseMvp, sanitizeMvpHtml, mvpToHtml, MVP_TEMPLATE } from "./mvp.js";
 
 export const MVP_LIMIT = { who: 20, line: 200, pill: 20, sub: 100, icon: 16, item: 30, desc: 120, chip: 30, chips: 4, title: 30, row: 120, rows: 12, groups: 4 };
@@ -103,38 +104,40 @@ export const mvpImages = (json) => { try { const l = JSON.parse(json || "null");
 // 화면에 그릴 값: 고정 정보 + 저장값 + 단가 탭의 구간 금액
 export function mvpView(list, pricing = []) {
   return list.map((t, i) => { const base = MVP_TIERS[i], won = pricing.find((p) => p.name === base.name)?.target_amount || base.cash;
-    return { ...t, name: base.name, tone: base.tone, src: t.img ? `/img/${t.img}` : base.img, cash: `${(won / 1e4).toLocaleString("ko-KR")}만` }; });
+    return { ...t, name: base.name, shown: tierName(base.name), tone: base.tone, src: t.img ? `/img/${t.img}` : base.img, cash: `${(won / 1e4).toLocaleString("ko-KR")}만` }; });
 }
 const chibi = (t, more = "") => `<img src="${esc(t.src)}" alt=""${more}>`;
 
 // 5등급의 말풍선·치비·아이템 카드를 모두 겹쳐 그리고 하나만 보인다. 등급이 바뀌어도 높이가 그대로라 아래 글이 밀리지 않는다
 export function stageHtml(view, on = 0) {
   const cls = (i, name) => `${name}${i === on ? " is-on" : ""}`, each = (f) => view.map(f).join("");
-  return `<section class="mvp-stage mvp-tone-${view[on].tone}" aria-label="등급 구간별 대표 보상">
-<div class="mvp-steps" role="group" aria-label="MVP 등급 구간">${each((t, i) => `<button type="button" class="mvp-step" data-step="${i}" aria-pressed="${i === on}"><b>${esc(t.name)}</b><span>${esc(t.cash)}</span></button>`)}</div>
+  return `<section class="mvp-stage mvp-tone-${view[on].tone}" aria-label="${esc(tt("mvp.frame_8"))}">
+<div class="mvp-steps" role="group" aria-label="${esc(tt("mvp.frame_7"))}">${each((t, i) => `<button type="button" class="mvp-step" data-step="${i}" aria-pressed="${i === on}"><b>${esc(t.shown)}</b><span>${esc(t.cash)}</span></button>`)}</div>
 <div class="mvp-gauge" aria-hidden="true"><i style="width:${(on + 1) * 20}%"></i></div>
 <div class="mvp-scene">
 <div class="mvp-says">${each((t, i) => `<div class="${cls(i, "mvp-say")}" data-at="${i}"><b>${esc(t.who)}</b><p>${esc(t.line)}</p></div>`)}</div>
 <div class="mvp-chibis" aria-hidden="true">${each((t, i) => `<div class="${cls(i, "mvp-chibi")}" data-at="${i}">${chibi(t)}</div>`)}</div>
-<div class="mvp-items">${each((t, i) => `<div class="${cls(i, "mvp-item")}" data-at="${i}"><span class="mvp-tok" aria-hidden="true">톡!</span>
-<div class="mvp-item-head"><span>${esc(t.name)} 대표 보상</span><span class="mvp-item-cash">${esc(t.cash)} 캐시</span></div>
+<div class="mvp-items">${each((t, i) => `<div class="${cls(i, "mvp-item")}" data-at="${i}"><span class="mvp-tok" aria-hidden="true">${esc(tt("mvp.frame_4"))}</span>
+<div class="mvp-item-head"><span>${esc(tt("mvp.frame_5", { 등급: t.shown }))}</span><span class="mvp-item-cash">${esc(tt("mvp.frame_6", { 금액: t.cash }))}</span></div>
 <div class="mvp-item-main">${t.icon ? `<span class="mvp-item-icon" aria-hidden="true">${esc(t.icon)}</span>` : ""}<div><b>${esc(t.item)}</b>${t.desc ? `<p>${esc(t.desc)}</p>` : ""}</div></div>
 ${t.chips.length ? `<div class="mvp-chips">${t.chips.map((c) => `<span>${esc(c)}</span>`).join("")}</div>` : ""}</div>`)}</div>
 </div>
-<div class="mvp-stage-foot"><span class="mvp-hint">구간을 누르면 등급별 대표 보상이 톡! 나와요</span></div>
+<div class="mvp-stage-foot"><span class="mvp-hint">${esc(tt("mvp.frame_3"))}</span></div>
 </section>`;
 }
 export const tierCardHtml = (t) => `<article class="mvp-tier-card${t.tone === "black" ? " is-black" : ""}">
-<div class="mvp-tier-head"><h3 class="mvp-tier-badge mvp-t-${t.tone}">${esc(t.name)} <span class="mvp-cash">· ${esc(t.cash)} 캐시</span></h3>${t.pill ? `<span class="mvp-pill">${esc(t.pill)}</span>` : ""}</div>
+<div class="mvp-tier-head"><h3 class="mvp-tier-badge mvp-t-${t.tone}">${esc(t.shown)} <span class="mvp-cash">· ${esc(tt("mvp.frame_6", { 금액: t.cash }))}</span></h3>${t.pill ? `<span class="mvp-pill">${esc(t.pill)}</span>` : ""}</div>
 <div class="mvp-guide mvp-tone-${t.tone}">${chibi(t, ' loading="lazy"')}<div class="mvp-guide-say"><b>${esc(t.who)}</b><p>${esc(t.line)}</p></div></div>
 ${t.sub ? `<div class="mvp-tier-sub">${esc(t.sub)}</div>` : ""}
 <div class="mvp-cols">${t.groups.map((g) => `<div class="mvp-grp">${g.title ? `<div class="mvp-grp-title">${esc(g.title)}</div>` : ""}<ul class="mvp-list">${g.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>
 </article>`;
 
 // mvp_text에서 등급 카드·추천 카드를 뺀 나머지 글. 등급 카드가 있던 자리에 새 스테이지와 카드가 들어간다
+// 나머지 글을 따로 쓰지 않았을 때의 맨 아래 버튼 두 개는 문구 칸(mvp.cta)을 따른다
+const defaultRest = () => MVP_TEMPLATE.replace("내 등급 견적 보기 →", () => esc(tt("mvp.cta"))).replace("카카오톡으로 문의하기", () => esc(tt("mvp.cta_2")));
 const block = (name) => new RegExp(`<section\\b[^>]*\\b${name}\\b[^>]*>[\\s\\S]*?</section>`, "i");
 export function mvpRest(text) {
-  const raw = String(text ?? "").trim() || MVP_TEMPLATE;
+  const raw = String(text ?? "").trim() || defaultRest();
   const html = (isMvpHtml(raw) ? sanitizeMvpHtml(raw) : mvpToHtml({ ...parseMvp(raw), tiers: [] })).replace(block("mvp-rec-grid"), "")
     .replace(/<div class="mvp-info-box">(\s*<h3>[^<]*(?:확인|유의|주의)[^<]*<\/h3>[\s\S]*?<\/ul>)\s*<\/div>/, '<div class="mvp-info-box is-warn"><div>$1</div><img src="/assets/sd_think_qna.webp" alt="" width="330" height="408" loading="lazy"></div>');
   const grid = html.match(block("mvp-tier-grid")), at = grid ? grid.index : html.match(/^(?:\s*<p class="mvp-lead">[\s\S]*?<\/p>)*/)[0].length;
@@ -142,5 +145,5 @@ export function mvpRest(text) {
 }
 export function renderMvpPage(s, pricing) {
   const view = mvpView(mvpTiersOf(s), pricing), { head, tail } = mvpRest(s.mvp_text);
-  return `${head}<h2 class="mvp-h2">등급이 오를수록, 혜택도 커져요</h2>${stageHtml(view)}<h2 class="mvp-h2">등급별 혜택</h2><section class="mvp-tier-grid" aria-label="등급별 혜택">${view.map(tierCardHtml).join("")}</section>${tail}`;
+  return `${head}<h2 class="mvp-h2">${esc(tt("mvp.frame"))}</h2>${stageHtml(view)}<h2 class="mvp-h2">${esc(tt("mvp.frame_2"))}</h2><section class="mvp-tier-grid" aria-label="${esc(tt("mvp.frame_2"))}">${view.map(tierCardHtml).join("")}</section>${tail}`;
 }
