@@ -203,6 +203,8 @@ const hit = (k, q) => norm(`${META[k][4] ?? ""}${text(COPY[k])}${text(saved()[k]
 
 export function copyPage() {
   closeOverlays();
+  // 저장·되돌리기·취소 뒤에는 서버 값 기준으로 copyDraft를 다시 맞춰, 옛 임시본이 새 미리보기를 덮지 않게 한다
+  applyDraft();
   const q = norm(find), special = EDITORS.find(([id]) => id === at && !q), search = input(find, "search", { placeholder: "사이트에서 본 글자를 그대로 적어 보세요. 예: 상담 불가, 운영시간, 신청하기", id: "copyFind" }); search.setAttribute("aria-label", "바꿀 글자 찾기");
   const count = (p) => Object.keys(META).filter((k) => META[k][0] === p).length, touched = (p) => Object.keys(edits).some((k) => META[k][0] === p);
   const bar = el("div", { className: "bar" }), paintBar = () => { const n = Object.keys(edits).length, bad = Object.values(errors).filter(Boolean).length; bar.hidden = !n; bar.replaceChildren(el("span", { className: bad ? "err" : "", textContent: bad ? `고칠 곳이 ${bad}칸 있습니다.` : `${n}칸 바꿈 · 아직 손님에게는 안 보입니다.` }), el("div", { className: "seg" }, button("취소", async () => { if (await ask({ title: "바꾼 글자를 모두 되돌릴까요?", ok: "모두 취소", danger: true, no: "계속 고치기" })) { clear(); live(true); store.draw(); } }, "alt"), button("사이트에 반영", apply))); };
