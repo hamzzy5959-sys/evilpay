@@ -205,6 +205,16 @@ test("모든 손님 페이지 헤더·푸터가 메인과 같다", async () => {
   for (const k of ["hours_text", "contact_text", "pay_text", "unpaid_text", "risk_text"]) assert.ok(cj.includes(k), "문의 화면 " + k);
 });
 
+test("푸터 2안과 치비 상담 버튼(#T-21): 모든 손님 화면에 있고 노란 말풍선 버튼은 없다", async () => { const { call } = setup();
+  for (const p of ["/", "/notice", "/apply", "/mvp", "/pricing", "/qna", "/reservation", "/contact", "/privacy", "/terms", "/404"]) {
+    const { t } = await call("GET", p), f = t.match(/<footer class="ep-footer">[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(f && t.includes('href="/css/footer.css"'), p);
+    for (const x of ['id="biz"', 'href="/#quote"', "data-kakao", 'href="/terms"', 'href="/privacy"']) assert.ok(f.includes(x), `${p} ${x}`);
+    for (const [, src] of f.matchAll(/src="([^"]+)"/g)) assert.equal((await call("GET", src)).s, 200, src);
+  }
+  const js = (await call("GET", "/js/common.js")).t, css = (await call("GET", "/css/footer.css")).t;
+  assert.ok(js.includes("ep-chat") && !/TALK_ICON|"talk"/.test(js)); assert.ok(!css.includes("url(\"data:"), "CSP가 data: 그림을 막는다"); });
+
 test("MVP혜택 시안 템플릿: 카드 구성·금지 문구 없음·저장 상한 이내", () => {
   const t = MVP_TEMPLATE;
   assert.equal((t.match(/class="mvp-rec-card"/g) || []).length, 3);

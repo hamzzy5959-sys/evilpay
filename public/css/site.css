@@ -890,40 +890,8 @@ header.top nav .drop .drop-menu a::after { display: none; }
 .channel { padding: 15px 26px; }
 
 /* ==========================================================================
-   10. FOOTER, TOAST, POPUPS, KAKAOTALK BUTTON
+   10. TOAST, POPUPS (푸터와 상담 버튼은 footer.css)
    ========================================================================== */
-footer {
-  background: var(--surface-1);
-  border-top: 1px solid var(--line);
-  padding: 52px 0 40px;
-  color: var(--ink-muted);
-  font-size: 14.5px;
-}
-.footer-grid {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 36px;
-  padding-bottom: 32px;
-  border-bottom: 1px solid var(--line);
-}
-.footer-brand p { margin-top: 12px; font-size: 14px; max-width: 34ch; }
-.footer-col h4 { font-size: 13px; font-weight: 700; color: var(--light-pink); margin-bottom: 12px; }
-.footer-col ul { list-style: none; padding: 0; display: grid; gap: 8px; }
-.footer-col a { font-size: 14px; }
-.footer-col a:hover { color: var(--white); }
-.footer-bottom {
-  padding-top: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13.5px;
-  color: var(--ink-subtle);
-}
-.footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
-footer #biz { white-space: pre-wrap; margin-top: 14px; font-size: 13px; color: var(--ink-subtle); }
-
 .toast {
   position: fixed;
   left: 50%;
@@ -958,28 +926,6 @@ dialog:not(.survey-dialog) h2 { font-size: 20px; margin-bottom: 10px; }
 dialog:not(.survey-dialog) img { width: 100%; border-radius: var(--radius-sm); margin: 14px 0; }
 dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color: var(--ink-muted); font-size: 15px; }
 
-.talk {
-  position: fixed;
-  right: calc(16px + env(safe-area-inset-right, 0px));
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  z-index: 25;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #FEE500;
-  color: #191919;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  transition: transform 0.15s ease;
-}
-.talk:hover { transform: translateY(-2px); }
-.talk:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
-/* 맨 아래까지 내려도 버튼이 푸터 링크를 가리지 않게 비워 둔다 */
-@media (max-width: 1279px) {
-  body { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-}
-
 /* ==========================================================================
    11. PC 웹사이트 전용 레이아웃 (Desktop: >= 1024px)
    ========================================================================== */
@@ -1004,7 +950,6 @@ dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color
   .feature-grid { grid-template-columns: repeat(2, 1fr); }
   .steps { grid-template-columns: repeat(2, 1fr); }
   .inv { grid-template-columns: repeat(4, 1fr); }
-  .footer-grid { grid-template-columns: 1fr 1fr; }
 }
 
 /* ==========================================================================
@@ -1035,11 +980,8 @@ dialog:not(.survey-dialog) p { white-space: pre-wrap; margin: 10px 0 22px; color
   .cell.open span { padding-inline: 7px; }
 
   .section-block { padding-block: 52px; }
-  .feature-grid, .steps, .footer-grid { grid-template-columns: 1fr; gap: 14px; }
+  .feature-grid, .steps { grid-template-columns: 1fr; gap: 14px; }
   .inv { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  /* 푸터 메뉴는 두 칸으로 나란히 둬 길이를 줄인다 */
-  .footer-grid { grid-template-columns: 1fr 1fr; }
-  .footer-brand { grid-column: 1 / -1; }
   .rules { grid-template-columns: 1fr; }
 
   /* 요금표: 가로로 밀지 않아도 되게 등급마다 카드로 바꾼다 */

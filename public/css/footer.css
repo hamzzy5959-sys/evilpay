@@ -1,0 +1,259 @@
+/* ==========================================================================
+   푸터(2안: 파스텔 라벤더·핑크 치비 배너형)와 오른쪽 아래 치비 상담 버튼·카드 (#T-21)
+   모든 손님 화면이 home.css 다음에 불러온다. 버튼과 카드는 common.js의 frame()이 만든다
+   ========================================================================== */
+@import url("https://cdn.jsdelivr.net/gh/sunn-us/SUIT/fonts/static/woff2/SUIT.css");
+@font-face{font-family:"Cafe24Ssurround";src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff") format("woff");font-weight:normal;font-style:normal;font-display:swap}
+
+.ep-footer,.ep-chat,.ep-pop{
+  --plum:#231433; --plum-2:#3b2356; --muted:#74588e; --faint:rgba(35,20,51,.72);
+  --pink:#e85a9e; --pink-hot:#d43d8c;
+  --title:"Cafe24Ssurround","SUIT",sans-serif;
+  --sans:"SUIT","Pretendard Variable","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;
+  --wrap:1260px;
+  font:400 15px/1.65 var(--sans);
+}
+.ep-footer .wrap{width:min(var(--wrap),100% - 96px)}
+.ep-footer :focus-visible,.ep-pop :focus-visible{outline-color:var(--plum)}
+
+.ep-footer{
+  position:relative; isolation:isolate; overflow:hidden;
+  color:var(--plum-2);
+  background:
+    radial-gradient(760px 420px at 88% -6%, rgba(255,255,255,.75), transparent 62%),
+    radial-gradient(620px 420px at 2% 102%, rgba(214,180,250,.55), transparent 66%),
+    linear-gradient(148deg,#fbd3e7 0%, #f6d2f1 30%, #ecd2f9 62%, #ddc9fa 100%);
+  border-top:2px solid var(--plum);
+}
+/* 은은한 스파클·하트 패턴 (화이트) */
+.ep-footer::before{
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background-image:url("/assets/footer-sparkle.svg");
+  background-size:180px 180px; opacity:.65;
+}
+
+/* 상단 화이트 레이스 프릴 */
+.ep-lace-top{display:block;width:100%;height:20px;position:relative;z-index:2;margin-top:-2px}
+
+/* 1) 채널 띠 */
+.ep-channel{border-bottom:1px dashed rgba(35,20,51,.26)}
+.ep-channel-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0 13px}
+.ep-ch-left{display:flex;align-items:center;gap:12px;min-width:0}
+.ep-ch-avatar{width:40px;height:40px;flex:0 0 auto;border-radius:50%;overflow:hidden;
+  border:2px solid #fff;box-shadow:0 0 0 1.5px var(--plum), 0 4px 12px rgba(150,70,140,.28)}
+.ep-ch-avatar img{width:100%;height:100%;object-fit:cover;transform:scale(1.1)}
+.ep-ch-label{font-size:13.5px;font-weight:600;color:var(--plum);letter-spacing:.01em;white-space:nowrap}
+.ep-ch-label .k{font:800 10.5px/1 var(--sans);color:var(--pink-hot);letter-spacing:.16em;margin-right:8px}
+.ep-ch-left .ic-heart{width:15px;height:14px;flex:0 0 auto;margin-left:2px;filter:drop-shadow(0 2px 3px rgba(190,80,150,.25))}
+.ep-ch-right{display:flex;align-items:center;gap:8px;white-space:nowrap;
+  font:700 12.5px/1 var(--sans);letter-spacing:.02em;color:var(--plum-2)}
+.ep-ch-right .handle{font-family:var(--title);font-size:17px;font-weight:normal;color:var(--pink-hot);letter-spacing:0}
+.ep-ch-right .sp{width:11px;height:11px;color:var(--pink)}
+
+/* 2) 빅 임팩트 타이틀 */
+.ep-headline{padding:32px 0 26px;position:relative}
+.ep-headline h2{
+  font-family:var(--title); font-weight:normal; color:var(--plum);
+  font-size:clamp(31px, 5.35vw, 77px); line-height:1.16; letter-spacing:-.025em;
+  text-shadow:0 2px 0 rgba(255,255,255,.65);
+}
+.ep-headline .hl{
+  color:var(--pink-hot);
+  text-shadow:0 2px 0 rgba(255,255,255,.65), 0 8px 22px rgba(212,61,140,.25);
+}
+.ep-headline .br-m{display:none}
+.ep-headline .sp{position:absolute;color:var(--pink);pointer-events:none}
+.ep-headline .sp.a{width:22px;height:22px;top:26px;right:17%;color:#fff;filter:drop-shadow(0 0 6px rgba(212,61,140,.45))}
+.ep-headline .sp.b{width:12px;height:12px;top:104px;right:7%;color:#b48cf0}
+.ep-headline .sp.c{width:10px;height:10px;top:38px;left:57%;color:#fff}
+.ep-headline .hj{position:absolute;right:4%;top:34px;width:30px;height:28px;transform:rotate(12deg);filter:drop-shadow(0 4px 8px rgba(190,70,140,.35))}
+
+/* 3) 다단 그리드 */
+.ep-main-grid{
+  display:grid; grid-template-columns:minmax(210px,.92fr) minmax(0,2.32fr) minmax(268px,1.06fr);
+  gap:38px; align-items:start; padding-bottom:34px;
+}
+.ep-brand{display:block}
+.ep-logo-badge{
+  position:relative; width:118px; height:118px; border-radius:50%;
+  display:grid; place-items:center;
+  background:radial-gradient(circle at 34% 28%, #4a2470 0%, #241238 60%, #180d28 100%);
+  border:2px solid #fff;
+  box-shadow:0 0 0 1.5px var(--plum), 0 0 0 6px rgba(255,255,255,.65), 0 0 0 7.5px rgba(35,20,51,.30), 0 14px 30px rgba(140,70,150,.34);
+}
+.ep-logo-badge::before{
+  content:""; position:absolute; inset:6px; border-radius:50%;
+  border:1px dashed rgba(248,187,208,.55); pointer-events:none;
+}
+.ep-logo-badge img{width:92px;height:auto;filter:drop-shadow(0 0 8px rgba(244,143,177,.55))}
+.ep-logo-badge .pin{position:absolute;width:48px;height:33px;top:-22px;right:-12px;transform:rotate(14deg);filter:drop-shadow(0 3px 5px rgba(90,30,90,.35))}
+.ep-logo-badge .hj{position:absolute;width:22px;height:21px;bottom:-4px;right:0;filter:drop-shadow(0 3px 5px rgba(190,70,140,.35))}
+.ep-brand-desc{margin-top:20px;font-size:13.5px;line-height:1.72;color:var(--muted);max-width:24ch;font-weight:500}
+
+.ep-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;padding-top:8px}
+.ep-col h3{
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  font-family:var(--title);font-weight:normal;font-size:16px;letter-spacing:-.01em;color:var(--plum);margin-bottom:14px;
+}
+.ep-col h3 .en{font:800 10px/1 var(--sans);letter-spacing:.18em;color:var(--pink-hot)}
+.ep-col ul{display:grid;gap:9px;list-style:none;padding:0}
+.ep-col a{position:relative;display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:500;color:var(--plum-2);transition:color .15s}
+.ep-col a::before{content:"♡";font-size:10.5px;line-height:1;color:var(--pink-hot);opacity:.85;transform:translateY(-1px)}
+.ep-col a:hover{color:var(--pink-hot)}
+
+/* 우측 액션 박스 */
+.ep-cta{
+  position:relative; border-radius:20px; padding:22px 22px 20px;
+  background:#fffafd;
+  border:1.5px solid var(--plum);
+  box-shadow:5px 5px 0 rgba(35,20,51,.9), 0 16px 30px rgba(140,70,150,.22);
+}
+.ep-cta::before{ /* 레이스 내곽선 */
+  content:""; position:absolute; inset:5px; border-radius:15px;
+  border:1px dashed rgba(212,61,140,.38); pointer-events:none;
+}
+.ep-cta .pin{position:absolute;width:52px;height:36px;top:-24px;right:18px;transform:rotate(8deg);filter:drop-shadow(0 4px 6px rgba(90,30,90,.3))}
+.ep-cta-kicker{display:flex;align-items:center;gap:8px;font:800 10.5px/1 var(--sans);letter-spacing:.18em;color:var(--pink-hot)}
+.ep-cta-kicker .mini{width:28px;height:28px;border-radius:50%;overflow:hidden;border:1.5px solid var(--plum);flex:0 0 auto}
+.ep-cta-kicker .mini img{width:100%;height:100%;object-fit:cover;transform:scale(1.12)}
+.ep-cta h4{font-family:var(--title);font-weight:normal;font-size:23px;letter-spacing:-.01em;color:var(--plum);margin-top:9px}
+.ep-cta p{font-size:12.5px;line-height:1.6;color:var(--muted);margin-top:6px;font-weight:500}
+.ep-cta-btns{display:grid;gap:8px;margin-top:14px}
+.ep-btn{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:12px;font-weight:700;font-size:14px;letter-spacing:-.01em;transition:filter .12s}
+.ep-btn:hover{filter:brightness(1.05)}
+.ep-btn.primary{color:#fff;background:linear-gradient(180deg,#7a4fb8 0%,#231433 100%);box-shadow:0 6px 0 rgba(35,20,51,.22)}
+.ep-btn.kakao{color:var(--plum);background:#fee500;border:1.5px solid var(--plum);box-shadow:0 3px 0 rgba(35,20,51,.9)}
+.ep-btn .arr{font-weight:800}
+
+/* 사업자 정보 */
+.ep-biz-row{padding:0 0 10px}
+.ep-biz{
+  white-space:pre-wrap;display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.65;color:var(--faint);
+  padding-right:170px;font-weight:500;
+}
+.ep-biz .hj{width:12px;height:11px;flex:0 0 auto;margin-top:3px;opacity:.9}
+
+/* 물결 구분선 */
+.ep-wave{display:block;width:100%;height:26px;color:var(--plum)}
+
+/* 4) 하단 */
+.ep-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:18px 0 24px;padding-right:176px}
+.ep-bottom-left{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:6px}
+.ep-bottom-left a{font-size:13px;font-weight:700;color:var(--plum);letter-spacing:.01em}
+.ep-bottom-left a:hover{color:var(--pink-hot)}
+.ep-bottom-left .sep{color:var(--pink-hot);opacity:.9;font-size:11px}
+.ep-copy{flex-basis:100%;font-size:12px;color:var(--faint);margin-top:2px;letter-spacing:.01em;font-weight:500}
+.ep-bottom-right{font:800 10.5px/1 var(--sans);letter-spacing:.2em;color:rgba(35,20,51,.62);white-space:nowrap;display:flex;align-items:center;gap:8px}
+.ep-bottom-right .sp{width:9px;height:9px;color:var(--pink-hot)}
+
+/* 우측 하단 치비 캐릭터 포인트 */
+.ep-chibi-point{
+  position:absolute; right:max(28px, calc((100% - var(--wrap))/2 + 4px)); bottom:0;
+  width:136px; z-index:3; pointer-events:none;
+}
+.ep-chibi-point img{width:100%;height:auto;
+  filter:drop-shadow(0 10px 16px rgba(120,50,120,.35)) drop-shadow(0 0 0 rgba(255,255,255,1)) drop-shadow(0 0 1.5px rgba(35,20,51,.45));
+}
+.ep-chibi-point .sp{position:absolute;color:#fff;filter:drop-shadow(0 0 5px rgba(212,61,140,.55))}
+.ep-chibi-point .sp.s1{width:18px;height:18px;top:-6px;left:-14px}
+.ep-chibi-point .sp.s2{width:10px;height:10px;top:22px;right:-8px;color:#b48cf0}
+.ep-chibi-point .sp.s3{width:8px;height:8px;top:58%;left:-20px;color:var(--pink-hot)}
+.ep-chibi-point .hj{position:absolute;width:18px;height:17px;top:8%;right:-12px;filter:drop-shadow(0 3px 5px rgba(190,70,140,.4))}
+
+
+/* ============ 모바일 ============ */
+@media (max-width: 900px){
+  .ep-footer .wrap{width:calc(100% - 40px)}
+  .ep-channel-inner{padding:12px 0 11px;gap:8px}
+  .ep-ch-avatar{width:30px;height:30px}
+  .ep-ch-left{gap:8px}
+  .ep-ch-label{font-size:11.5px;letter-spacing:0}
+  .ep-ch-label .k{display:none}
+  .ep-ch-right{font-size:0;gap:4px}
+  .ep-ch-right .long{display:none}
+  .ep-ch-right .handle{font-size:15px}
+  .ep-ch-right .sp{width:9px;height:9px}
+  .ep-headline{padding:22px 0 18px}
+  .ep-headline h2{font-size:clamp(28px, 8.2vw, 44px);line-height:1.22;letter-spacing:-.025em}
+  .ep-headline .br-m{display:inline}
+  .ep-headline .sp.a{width:15px;height:15px;top:18px;right:12%}
+  .ep-headline .sp.b{top:70px;right:2%}
+  .ep-headline .sp.c{display:none}
+  .ep-headline .hj{width:20px;height:19px;right:3%;top:20px}
+  .ep-main-grid{grid-template-columns:1fr;gap:22px;padding-bottom:20px}
+  .ep-brand{display:flex;align-items:center;gap:16px}
+  .ep-logo-badge{width:84px;height:84px;flex:0 0 auto;box-shadow:0 0 0 1.5px var(--plum), 0 0 0 4px rgba(255,255,255,.7), 0 0 0 5px rgba(35,20,51,.28), 0 10px 20px rgba(140,70,150,.3)}
+  .ep-logo-badge img{width:64px}
+  .ep-logo-badge::before{inset:4px}
+  .ep-logo-badge .pin{width:34px;height:24px;top:-16px;right:-8px}
+  .ep-logo-badge .hj{width:15px;height:14px;bottom:-3px;right:-2px}
+  .ep-brand-desc{margin-top:0;font-size:12.5px;line-height:1.6;max-width:none}
+  .ep-cols{grid-template-columns:1fr 1fr;gap:20px 14px;padding-top:0}
+  .ep-col h3{margin-bottom:10px;font-size:15px}
+  .ep-col ul{gap:8px}
+  .ep-col a{font-size:13.5px}
+  .ep-col-support{grid-column:1 / -1}
+  .ep-col-support ul{display:flex;flex-wrap:wrap;gap:8px 20px}
+  .ep-cta{padding:20px 18px 18px;border-radius:18px;box-shadow:4px 4px 0 rgba(35,20,51,.9), 0 12px 24px rgba(140,70,150,.22)}
+  .ep-cta .pin{width:42px;height:29px;top:-20px;right:16px}
+  .ep-cta h4{font-size:21px}
+  .ep-biz{padding-right:0;font-size:11.5px}
+  .ep-biz-row{padding-bottom:26px}
+  .ep-bottom{flex-direction:column;align-items:flex-start;gap:10px;padding:14px 0 18px;padding-right:126px}
+  .ep-bottom-right{font-size:10px;letter-spacing:.16em}
+  .ep-chibi-point{width:112px;right:6px;bottom:4px}
+  .ep-chibi-point .sp.s1{width:14px;height:14px;top:-4px;left:-8px}
+  .ep-chibi-point .sp.s2{width:8px;height:8px;top:16px;right:-4px}
+  .ep-chibi-point .sp.s3{width:7px;height:7px;top:56%;left:-10px}
+  .ep-chibi-point .hj{width:14px;height:13px;right:-6px}
+}
+@media (max-width: 359px){
+  .ep-headline h2{font-size:27px}
+  .ep-ch-label{font-size:10.5px}
+  .ep-cols{grid-template-columns:1fr 1fr;gap:16px 10px}
+  .ep-col a{font-size:12.5px}
+}
+
+/* ---------- 치비 상담 버튼 + 카드 ---------- */
+.ep-chat{
+  --chat:64px;
+  position:fixed; z-index:26; padding:0; cursor:pointer;
+  right:calc(16px + env(safe-area-inset-right,0px)); bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:var(--chat); height:var(--chat); border-radius:50%;
+  background:#fbddeb; border:2.5px solid #fff;
+  box-shadow:0 0 0 1.5px var(--plum),0 8px 22px rgba(60,20,70,.45);
+  transition:transform .15s ease;
+}
+.ep-chat img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.ep-chat:hover{transform:translateY(-2px)}
+.ep-chat:focus-visible{outline:3px solid var(--pink-hot);outline-offset:4px;border-radius:50%}
+.ep-pop{
+  position:fixed; z-index:35; color:var(--plum-2);
+  right:calc(20px + env(safe-area-inset-right,0px)); bottom:calc(98px + env(safe-area-inset-bottom,0px));
+  width:min(310px,100% - 40px);
+}
+.ep-pop .ep-cta .pin{right:auto;left:18px;transform:rotate(-8deg)}
+.ep-pop-close{
+  position:absolute; z-index:1; top:10px; right:10px; width:40px; height:40px; padding:0; cursor:pointer;
+  border:0; border-radius:50%; background:none; color:var(--plum); font:700 22px/1 var(--sans);
+}
+.ep-pop-close:hover{background:#fbddeb}
+
+/* 맨 아래까지 내려도 상담 버튼이 푸터 글자와 치비를 가리지 않게, 치비를 버튼 왼쪽에 세운다 */
+@media (max-width:1439px){
+  .ep-chibi-point{right:104px}
+  .ep-bottom,.ep-biz{padding-right:256px}
+}
+@media (max-width:900px){
+  .ep-chat{--chat:56px}
+  .ep-pop{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  .ep-chibi-point{right:86px;width:92px;bottom:0}
+  .ep-biz{padding-right:0}
+  .ep-bottom{padding-right:172px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .ep-bottom-right{white-space:normal;line-height:1.5}
+}
+/* 가로로 눕힌 휴대폰: 카드가 화면보다 길면 안에서 스크롤한다 */
+@media (max-height:420px){
+  .ep-pop{max-height:calc(100dvh - 104px);overflow:auto}
+  .ep-pop .ep-cta .pin{display:none}
+}
