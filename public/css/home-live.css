@@ -517,3 +517,4 @@ body.landing { overflow-x: hidden; }
 .w4-value.w4-chat { white-space: normal; overflow: visible; overflow-wrap: anywhere; word-break: normal; }
 @media (max-width: 767px) { .v3-head { flex-wrap: wrap; } .v3-head > *, .v3-foot > * { min-width: 0; max-width: 100%; } .v3-card { min-width: 0; } .v3-link, .v3-note, .flow-links a { white-space: normal; overflow-wrap: anywhere; } .rates.cb-compare th, .rates.cb-compare td { white-space: normal; } }
 @media (max-width: 767px) { .v3-title, .w4-label, .w4-label > span, .day-tabs button, .slot-chip, .tier-btn { white-space: normal; overflow-wrap: anywhere; min-width: 0; } }
+@media (max-width: 767px) { .v3-foot .v3-link { flex: none; max-width: 60%; } }
