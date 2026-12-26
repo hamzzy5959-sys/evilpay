@@ -140,10 +140,20 @@ function drawSite() {
 }
 
 const modal = $("#surveyModal");
-$("#openSurvey").addEventListener("click", () => {
+function openSurvey() {
+  if (modal.open) return;
   renderStep(1);
   modal.showModal();
-});
+}
+$("#openSurvey").addEventListener("click", openSurvey);
+// 다른 화면의 '빠른 견적 받기'(/#openSurvey)로 들어오면 설문을 바로 연다. 다시 눌러도 열리도록 주소에서 지운다
+function surveyFromHash() {
+  if (location.hash !== "#openSurvey") return;
+  history.replaceState(null, "", location.pathname + location.search);
+  openSurvey();
+}
+window.addEventListener("hashchange", surveyFromHash);
+surveyFromHash();
 $("#closeSurvey").addEventListener("click", () => modal.close());
 modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); });
 

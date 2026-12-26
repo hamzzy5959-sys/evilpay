@@ -257,7 +257,7 @@ const TABS = {
       fold("메인 숫자 실적", "메인 화면 하단 4칸", false, help("메인 화면 아래쪽에 나오는 숫자 4칸입니다. 실제 실적과 맞는 값만 적어 주세요."), stats.node),
       fold("QnA", `질문 ${qna.count}개`, false, help("질문을 누르면 펼쳐서 고칠 수 있습니다. ▲▼로 순서를 바꾸고, 맨 아래에서 새 질문을 추가합니다."), qna.node),
       fold("카카오톡", filled("kakao_url"), true, form(
-        item("kakao_url", "카톡 채널 주소", input(s.kakao_url, "url", { placeholder: "https://" }), "비우면 손님 화면의 카카오톡 버튼이 사라집니다."))),
+        item("kakao_url", "카톡 채널 주소", input(s.kakao_url, "url", { placeholder: "https://" }), "비우면 손님 화면의 카카오톡 문의 버튼이 사라집니다."))),
       fold("이용 안내 문구", filled("hours_text", "contact_text", "pay_text", "unpaid_text", "risk_text"), false, help("이용 요금과 문의 화면에 나옵니다. 비워 두면 그 항목은 표시하지 않습니다."), form(
         text("hours_text", "작업 진행 시간", "문의 화면에만 나옵니다."), text("contact_text", "상담 및 문의"), text("pay_text", "입금 안내", "손님에게 보이는 문구입니다."), text("unpaid_text", "미입금 주문 안내", "손님에게 보이는 문구입니다. 실제 입금 기한은 미입금 탭에서 정합니다."), text("risk_text", "이용 전 확인 사항"), text("service_text", "서비스 소개", "지금은 손님 화면에 표시되지 않는 문구입니다."))),
       fold("MVP혜택", filled("mvp_text"), false, item("mvp_text", "", mvp, "", mvpEditor("신청방법 메뉴의 MVP혜택 (텍스트 또는 HTML·CSS 직접 작성)", mvp))),

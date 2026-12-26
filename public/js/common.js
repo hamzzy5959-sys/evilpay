@@ -18,16 +18,36 @@ export async function ask(text, url, name, failed = "복사하지 못했어요. 
 // 손님 문의 창구는 카카오톡 하나만 쓴다(#80)
 export const channels = (s) => [["kakao_url", "카카오톡"]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));
 
-const TALK_ICON = '<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.46 2 10.7c0 2.72 1.86 5.11 4.66 6.47l-.95 3.47c-.08.3.26.54.52.37l4.16-2.75c.53.05 1.06.08 1.61.08 5.52 0 10-3.4 10-7.64S17.52 3 12 3z"/></svg>';
-
-// 모든 손님 화면 공통: 푸터 사업자 문구와 오른쪽 아래 카카오톡 버튼. 주소가 없으면 버튼을 만들지 않는다
+// 모든 손님 화면 공통: 푸터 사업자 문구와 오른쪽 아래 치비 버튼
 export function frame(s) {
   if (s.biz_text) { $("#biz").textContent = s.biz_text; $("#biz").hidden = false; }
-  const [talk] = channels(s);
-  if (!talk) return;
-  const link = el("a", { className: "talk", href: talk.url, target: "_blank", rel: "noopener", title: `${talk.name} 문의`, innerHTML: TALK_ICON });
-  link.setAttribute("aria-label", `${talk.name} 문의 (새 창)`);
-  document.body.append(link);
+  chibi(channels(s)[0]);
+}
+
+// 치비 버튼(#T-21): 누르면 '빠른 견적 받기 + 카카오톡 바로 문의' 카드가 열린다. 카톡 주소가 없으면 카톡 버튼만 뺀다
+function chibi(talk) {
+  if ($(".chibi")) return;
+  const face = () => el("img", { src: "/assets/avatar_1751.png", alt: "", width: 260, height: 260 });
+  const btn = el("button", { type: "button", className: "chibi-btn" }, face());
+  const close = el("button", { type: "button", className: "chibi-close", textContent: "×" });
+  const quote = el("a", { className: "chibi-link quote", href: "/#openSurvey", textContent: "빠른 견적 받기 →" });
+  const chat = talk ? el("a", { className: "chibi-link kakao", href: talk.url, target: "_blank", rel: "noopener", textContent: `${talk.name} 바로 문의` }) : null;
+  const card = el("div", { className: "chibi-card", id: "chibiCard", hidden: true },
+    el("p", { className: "chibi-kicker" }, face(), "Quick Quote"), el("h2", { id: "chibiTitle", textContent: "빠른 견적 받기" }),
+    el("p", { textContent: "등급과 충전 금액만 고르면 예상 금액을 바로 확인할 수 있어요." }), quote, chat, close);
+  card.setAttribute("role", "group");
+  card.setAttribute("aria-labelledby", "chibiTitle");
+  close.setAttribute("aria-label", "닫기");
+  btn.setAttribute("aria-controls", "chibiCard");
+  const open = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on); btn.setAttribute("aria-label", on ? "빠른 견적·문의 닫기" : "빠른 견적·문의 열기"); };
+  const box = el("div", { className: "chibi" }, btn, card);
+  open(false);
+  btn.addEventListener("click", () => open(card.hidden));
+  close.addEventListener("click", () => { open(false); btn.focus(); });
+  [quote, chat].forEach((a) => a?.addEventListener("click", () => open(false)));
+  document.addEventListener("click", (e) => { if (!box.contains(e.target)) open(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) { open(false); btn.focus(); } });
+  document.body.append(box);
 }
 
 // 메인과 같은 고정 헤더: 스크롤을 내리면 배경을 더 진하게 바꾼다(메인은 home.js도 같이 켠다)

@@ -629,7 +629,7 @@ header.top.landing-header nav a[aria-current="page"]::after {
   .hero-cta { flex-wrap: wrap; }
   .hero-btn, .hero-btn.ghost { flex: 1 1 100%; }
 }
-/* 초소형 화면(폭 360px 미만): 버튼이 두 줄로 쌓여도 카톡 플로팅 버튼에 가리지 않게 비주얼 높이·간격을 줄인다 */
+/* 초소형 화면(폭 360px 미만): 버튼이 두 줄로 쌓여도 치비 플로팅 버튼에 가리지 않게 비주얼 높이·간격을 줄인다 */
 @media (max-width: 359px) {
   .hero {
     --m-gap: 8px;
