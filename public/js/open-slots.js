@@ -9,13 +9,12 @@ export const notStarted = (s, now = Date.now()) => `${s.date}T${s.time}` > kst(n
 export const openSlots = (board, now) => (board?.slots ?? []).filter((s) => s.state === "open" && notStarted(s, now));
 export const nextDay = (date) => new Date(Date.parse(date) + 864e5).toISOString().slice(0, 10);
 
-// 메인에 보일 시간. 오늘 = 가까운 3개, 내일 = 새벽·낮·저녁에서 가장 이른 1개씩.
-// 오늘이 3개보다 적으면 모자란 만큼 새벽을 이른 순서로 채운다. 내일 칸은 최대 6개
+// 메인에 보일 시간. 탭마다 최대 6개. 오늘은 가까운 순서, 내일은 새벽·낮·저녁에서 번갈아 고른다(#344).
+// 오늘이 3개보다 적으면 이어지는 내일 새벽으로 3개까지 채운다. 오늘이 0개면 비워 두고 화면이 내일을 먼저 연다
 export function nearSlots(today, tomorrow) {
-  const near = today.slice(0, 3), lack = 3 - near.length, dawn = tomorrow.filter((s) => isDawn(s.time));
-  const picks = groupSlots(tomorrow).map((g) => g.slots[0]);
-  const more = dawn.filter((s) => !picks.includes(s)).slice(0, lack);
-  return { today: near.length ? [...near, ...dawn.slice(0, lack)] : [], tomorrow: [...picks, ...more].sort((a, b) => (a.time < b.time ? -1 : 1)) };
+  const near = today.slice(0, 6), dawn = tomorrow.filter((s) => isDawn(s.time)), groups = groupSlots(tomorrow).map((g) => g.slots), picks = [];
+  for (let i = 0; i < 6; i++) for (const g of groups) if (g[i] && picks.length < 6) picks.push(g[i]);
+  return { today: near.length ? [...near, ...dawn.slice(0, Math.max(0, 3 - near.length))] : [], tomorrow: picks.sort((a, b) => (a.time < b.time ? -1 : 1)) };
 }
 
 // "12:00 ~ 익일 06:00" 같은 운영시간 문구로 지금 상담 중인지. 시각 두 개를 읽을 수 없으면 null

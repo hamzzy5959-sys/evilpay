@@ -424,13 +424,13 @@ test("챗봇 반복 예약(#T-20): 한 사람은 미입금 2건까지, 10억 원
   await send(p); await send({ ...p, time: "21:00" }); assert.match((await send({ ...p, time: "22:00" })).t, /이미 2건/); assert.equal((await unpaid()).length, 2); });
 test("동시에 몰려도 정원을 넘지 않는다(#T-20)", async () => { const { send, unpaid } = kakao();
   await Promise.all(Array.from({ length: 30 }, (_, i) => send({ pay: "현금" }, `u${i}`))); assert.equal((await unpaid()).length, 1); });
-test("메인 예약 위젯(#T-24): 오늘 3개 + 내일 새벽·낮·저녁 1개씩, 모자라면 새벽으로 채우고 시작한 시간은 뺀다", () => {
+test("메인 예약 위젯(#T-24): 탭마다 최대 6개, 내일은 새벽·낮·저녁에서 고르게, 오늘이 모자라면 새벽으로 채우고 시작한 시간은 뺀다", () => {
   const board = (date, hours) => ({ date, slots: hours.map((h) => ({ date, time: `${String(h).padStart(2, "0")}:00`, state: "open" })) }), T = "2026-12-26", N = "2026-12-27", H = [0, 1, 2, 3, 4, 5, ...Array.from({ length: 12 }, (_, i) => i + 12)];
   const near = (time, today = H, next = H) => { const now = Date.parse(`${T}T${time}:00+09:00`), r = nearSlots(openSlots(board(T, today), now), openSlots(board(N, next), now)); return { today: r.today.map((s) => +s.time.slice(0, 2) + (s.date === N ? 24 : 0)), tomorrow: r.tomorrow.map((s) => +s.time.slice(0, 2)) }; };
-  assert.deepEqual(near("14:59"), { today: [15, 16, 17], tomorrow: [0, 12, 18] });
-  assert.deepEqual(near("15:00").today, [16, 17, 18]);
-  assert.deepEqual(near("22:30"), { today: [23, 24, 25], tomorrow: [0, 1, 2, 12, 18] });
-  assert.deepEqual(near("23:00"), { today: [], tomorrow: [0, 1, 2, 3, 12, 18] });
+  assert.deepEqual(near("14:59"), { today: [15, 16, 17, 18, 19, 20], tomorrow: [0, 1, 12, 13, 18, 19] });
+  assert.deepEqual(near("15:00").today, [16, 17, 18, 19, 20, 21]);
+  assert.deepEqual(near("22:30"), { today: [23, 24, 25], tomorrow: [0, 1, 12, 13, 18, 19] });
+  assert.deepEqual(near("23:00"), { today: [], tomorrow: [0, 1, 12, 13, 18, 19] });
   assert.deepEqual(near("23:00", H, [18]), { today: [], tomorrow: [18] }); assert.deepEqual(near("23:00", H, []), { today: [], tomorrow: [] });
   const b = board(T, [20]); b.slots[0].state = "full"; assert.deepEqual(openSlots(b, 0), []); assert.deepEqual(openSlots(undefined), []);
   const talk = (t) => talkOpen("12:00 ~ 익일 06:00", Date.parse(`${T}T${t}:00+09:00`)); assert.deepEqual(["11:59", "12:00", "23:00", "05:59", "06:00"].map(talk), [false, true, true, true, false]); assert.equal(talkOpen("상담 문의"), null);

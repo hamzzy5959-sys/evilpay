@@ -107,15 +107,14 @@ body.landing { overflow-x: hidden; }
   50% { opacity: 0.55; transform: scale(0.82); }
 }
 
-/* 시간 칩: 한 줄에 3개. --rows는 home-live.js가 미리 정해 불러온 뒤에도 높이가 바뀌지 않는다 */
+/* 시간 칩: 한 줄에 3개씩 두 줄. 자리를 미리 잡아 불러온 뒤나 탭을 바꿀 때 아래 내용이 밀리지 않는다 */
 .slot-chips {
-  --rows: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-content: center;
   gap: 8px;
   flex: 1 1 auto;
-  min-height: calc(var(--rows) * 50px + (var(--rows) - 1) * 8px);
+  min-height: 108px;
 }
 .slot-chip {
   display: flex;
@@ -486,7 +485,7 @@ body.landing { overflow-x: hidden; }
   .v3-times .day-tabs button { height: 28px; padding: 0 9px; }
   .v3-times .v3-head { padding-right: 60px; }
   .v3-times .v3-title { font-size: 15px; }
-  .slot-chips { min-height: calc(var(--rows) * 44px + (var(--rows) - 1) * 6px); }
+  .slot-chips { min-height: 94px; }
   .slot-chip { height: 44px; }
 }
 /* 좁은 화면: 날짜 탭이 카드 밖으로 나가지 않게 날짜 숫자를 뺀다(날짜는 시간 칩에 나온다) */

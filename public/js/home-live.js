@@ -10,9 +10,6 @@ const today = () => kst().slice(0, 10);
 const boards = new Map();   // 날짜 → /api/status 응답
 let tab = "today", touched = false, loaded = false, drawn = "", request = 0;
 
-// 자리를 미리 잡아 불러온 뒤 아래 내용이 밀리지 않게 한다. 오늘 남은 시간이 3개보다 적으면 내일 칸이 두 줄이 된다
-const reserve = (count) => box.style.setProperty("--rows", Math.max(1, Math.ceil(count / 3)));
-
 function chip(s) {
   const day = s.date === today() ? "오늘" : "내일", label = slotLabel(s.date, s.time);
   const a = el("a", { className: "slot-chip", href: `/reservation?date=${s.date}&time=${s.time}` },
@@ -38,7 +35,6 @@ function drawSlots() {
     b.hidden = !near[b.dataset.day].length;
     b.setAttribute("aria-pressed", b.dataset.day === tab);
   });
-  reserve(Math.max(near.today.length, near.tomorrow.length));
   box.replaceChildren(...(list.length ? list.map(chip) : [el("p", { className: "slot-empty", textContent: "예약현황에서 원하는 날짜를 골라 보세요." })]));
   const first = open[0] ?? next[0];
   $("#w4FastLabel").textContent = first ? `${open[0] ? "오늘" : "내일"} 가장 빠른 예약` : "예약 가능한 시간";
@@ -56,9 +52,7 @@ async function loadSlots() {
 }
 
 export function mountSlots() {
-  const wait = kst() >= `${today()}T21:00` ? 6 : 3;
-  reserve(wait);
-  box.replaceChildren(...Array.from({ length: wait }, () => { const n = el("span", { className: "slot-chip is-wait" }); n.setAttribute("aria-hidden", "true"); return n; }));
+  box.replaceChildren(...Array.from({ length: 6 }, () => { const n = el("span", { className: "slot-chip is-wait" }); n.setAttribute("aria-hidden", "true"); return n; }));
   tabs.forEach((b) => b.addEventListener("click", () => { touched = true; tab = b.dataset.day; drawSlots(); }));
   // 방문이 가장 많은 화면이라 30초마다 부르지 않는다. 화면에 돌아왔을 때와 날짜가 바뀌었을 때만 새로 부른다
   const back = () => { if (document.hidden) return; if (loaded) drawSlots(); loadSlots(); };
