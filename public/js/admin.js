@@ -2,7 +2,9 @@ import { $, el, won, day, toast } from "./common.js";
 import { label, kst } from "./rules.js";
 import { MAX, PARTS, HOURS, hourName, clampCap, today, slotDate, byDay, summary, dayChange } from "./capacity.js";
 import { AGREE_DEFAULT } from "./apply-form.js";
-import { renderMvp, MVP_TEMPLATE, MVP_MAX } from "./mvp.js";
+import { MVP_TEMPLATE, MVP_MAX } from "./mvp.js";
+import { MVP_TIERS, MVP_LIMIT, checkMvp, mvpTiersOf, mvpView, mvpRest, stageHtml, tierCardHtml } from "./mvp-tiers.js";
+import { mountStage } from "./mvp-stage.js";
 import { STAT_MAX, QNA_MAX, checkStats, checkQna, statsOf, qnaOf } from "./content.js";
 let data, tab = "예약";
 // 저장하지 않은 정원은 여기 남겨, 다른 탭에 다녀오거나 다른 항목을 저장해도 사라지지 않는다. 열어 둔 접기 상태도 마찬가지다
@@ -63,13 +65,13 @@ function pictures(keys) {
   file.onchange = async () => { for (const f of file.files) try { list.push((await api("POST", "images", await shrink(f))).key); paint(); } catch (e) { toast(e.message); } file.value = ""; };
   paint(); return { list, node: el("div", { className: "full" }, field("사진 (저장을 눌러야 반영됩니다)", file), box) };
 }
-async function shrink(f) { // 올리기 전에 긴 변 1600px로 줄여 저장 공간을 아낀다
+async function shrink(f, max = 1600, other = "image/jpeg") { // 올리기 전에 긴 변을 줄여 저장 공간을 아낀다. 배경이 투명한 그림은 other를 image/png로 준다
   let img; try { img = await createImageBitmap(f); } catch { throw new Error("열 수 없는 사진입니다. JPG, PNG, WEBP로 올리세요."); }
-  const r = Math.min(1, 1600 / Math.max(img.width, img.height)), c = el("canvas", { width: Math.round(img.width * r), height: Math.round(img.height * r) });
+  const r = Math.min(1, max / Math.max(img.width, img.height)), c = el("canvas", { width: Math.round(img.width * r), height: Math.round(img.height * r) });
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   const blob = (type) => new Promise((ok) => c.toBlob(ok, type, 0.85));
   const webp = await blob("image/webp");
-  return webp?.type === "image/webp" ? webp : blob("image/jpeg"); // 아이폰 사파리는 webp 대신 큰 PNG를 만들어 5MB를 넘길 수 있다
+  return webp?.type === "image/webp" ? webp : blob(other); // 아이폰 사파리는 webp 대신 큰 PNG를 만들어 5MB를 넘길 수 있다
 }
 function noticeForm(n) {
   const title = input(n?.title, "text", { maxLength: 120 }), body = area(n?.body), pin = check("상단 고정", n?.pinned), pub = check("노출", n?.published ?? 1), pics = pictures(n?.images ?? []);
@@ -122,20 +124,20 @@ function capEditor(key, saved, own, text, submit) {
   node.addEventListener("part", paintParts); paintParts(); paint();
   return node;
 }
-// MVP혜택 편집기: 예전 텍스트 형식도, 직접 쓴 HTML·CSS도 저장할 수 있고 저장 전에 카드 모양을 실시간으로 보여 준다
+// MVP혜택 나머지 글 편집기: 예전 텍스트 형식도, 직접 쓴 HTML·CSS도 저장할 수 있고 저장 전에 카드 모양을 실시간으로 보여 준다
 function mvpEditor(title, ta) {
   ta.classList.add("mvp-src"); ta.spellcheck = false;
   const box = el("div", { className: "mvp-body mvp-preview", id: "mvpPreview" }), count = el("span", { className: "mvp-count" });
   const live = el("input", { type: "checkbox", checked: true, id: "mvpLive" }), liveLabel = el("label", { className: "mvp-live", htmlFor: "mvpLive" }, live, "실시간 미리보기");
   const tally = () => { count.textContent = `${ta.value.length.toLocaleString("ko-KR")} / ${MVP_MAX.toLocaleString("ko-KR")}자`; count.classList.toggle("over", ta.value.length > MVP_MAX); };
-  const paint = () => { tally(); box.innerHTML = renderMvp(ta.value) || '<p class="mvp-lead">미리보기에 표시할 내용이 없습니다.</p>'; };
+  const paint = () => { tally(); const { head, tail } = mvpRest(ta.value); box.innerHTML = `${head}<p class="mvp-lead">— 이 자리에 성장 스테이지와 등급별 카드가 들어갑니다 —</p>${tail}`; };
   let timer; ta.addEventListener("input", () => { tally(); if (!live.checked) return; clearTimeout(timer); timer = setTimeout(paint, 200); });
-  const loadTemplate = () => { if (!ta.value.trim() || ta.value.trim() === MVP_TEMPLATE.trim() || confirm("입력 중인 MVP혜택 문구를 시안 기본 템플릿으로 바꿀까요?")) { ta.value = MVP_TEMPLATE; paint(); } };
+  const loadTemplate = () => { if (!ta.value.trim() || ta.value.trim() === MVP_TEMPLATE.trim() || confirm("입력 중인 MVP혜택 문구를 기본 템플릿으로 바꿀까요?")) { ta.value = MVP_TEMPLATE; paint(); } };
   paint();
   return el("div", { className: "full mvp-edit" },
     el("label", { className: "mvp-label" }, el("span", { textContent: title }), ta),
-    el("div", { className: "mvp-tools" }, button("시안 기본 템플릿 불러오기", loadTemplate), button("미리보기", paint, true), liveLabel, count),
-    el("p", { className: "mvp-help lead", textContent: "예전 텍스트 형식([실버] 30만 캐시 / · 항목 / [모든 등급 공통] / [꼭 확인해 주세요])을 저장하면 등급별 카드로 바꿔 그립니다. HTML(<div>, <ul>, <style> 등)을 직접 쓰면 그 HTML·CSS를 그대로 적용합니다. '시안 기본 템플릿 불러오기'로 카드형 기본본을 넣을 수 있습니다." }),
+    el("div", { className: "mvp-tools" }, button("기본 템플릿 불러오기", loadTemplate), button("미리보기", paint, true), liveLabel, count),
+    el("p", { className: "mvp-help lead", textContent: "머리말, 모든 등급 공통, 꼭 확인해 주세요, 기준일, 맨 아래 버튼을 바꾸는 칸입니다. 텍스트 형식([모든 등급 공통] / · 항목 / [꼭 확인해 주세요])이나 HTML·CSS로 쓸 수 있습니다. 등급별 캐릭터와 혜택은 위 'MVP 등급별 캐릭터·혜택'에서 바꾸며, 여기에 남아 있는 예전 등급 카드는 화면에 나오지 않습니다. 비워 두면 기본 글이 나옵니다." }),
     box);
 }
 // 숫자 실적·QnA 편집기 공통: 바뀐 것이 있을 때만 저장할 값을 내고, 저장하면 임시본을 지운다
@@ -197,6 +199,44 @@ function qnaEditor() {
     return JSON.stringify(list);
   } };
 }
+// MVP 등급 5개: 등급을 골라 캐릭터·말풍선·대표 아이템·상세 혜택을 고치고, 손님 화면과 같은 모양을 바로 본다
+let mvpAt = 0;
+function mvpTierEditor() {
+  const d = draftOf("mvp", mvpTiersOf(data.settings)), bar = draftBar(d), L = MVP_LIMIT;
+  const tabs = el("div", { className: "chips" }), form = el("div"), box = el("div", { className: "mvp-body mvp-preview", id: "mvpTierPreview" });
+  let timer;
+  const preview = () => { const view = mvpView(d.list, data.tiers); box.innerHTML = `${stageHtml(view, mvpAt)}<section class="mvp-tier-grid">${tierCardHtml(view[mvpAt])}</section>`; mountStage(box, { index: mvpAt, play: false, onSelect: go }); };
+  const changed = () => { bar.paint(); clearTimeout(timer); timer = setTimeout(preview, 150); };
+  const go = (i) => { mvpAt = i; paint(); };
+  const paint = () => {
+    const t = d.list[mvpAt], name = MVP_TIERS[mvpAt].name;
+    const box1 = (key, title, note, long) => { const n = long ? area(t[key]) : input(t[key]); n.maxLength = L[key]; n.oninput = () => { t[key] = n.value; changed(); }; return field(title, n, long || key === "sub" || key === "desc", note); };
+    const rows = (o, key, title, note) => { const n = area(o[key].join("\n")); n.oninput = () => { o[key] = n.value.split("\n"); changed(); }; return field(title, n, true, note); };
+    const file = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp" }), face = el("img", { src: mvpView(d.list)[mvpAt].src, alt: `${name} 캐릭터` });
+    file.onchange = async () => { if (!file.files[0]) return; file.disabled = true;
+      try { t.img = (await api("POST", "images", await shrink(file.files[0], 900, "image/png"))).key; } catch (e) { toast(e.message); }
+      changed(); if (form.contains(file)) paint(); };
+    const back = button("기본 치비로 되돌리기", () => { t.img = ""; changed(); paint(); }, true); back.disabled = !t.img;
+    const group = (g, i) => { const title = input(g.title); title.maxLength = L.title; title.oninput = () => { g.title = title.value; changed(); };
+      return el("fieldset", { className: "st-card" }, el("legend", { textContent: `혜택 묶음 ${i + 1}` }), el("div", { className: "mt-group" }, field("묶음 제목", title), rows(g, "items", "혜택 (한 줄에 하나)"),
+        button("이 묶음 삭제", () => { if (confirm(`'${g.title || `묶음 ${i + 1}`}' 묶음을 삭제할까요? 저장을 눌러야 손님 화면에서 사라집니다.`)) { t.groups.splice(i, 1); changed(); paint(); } }, true))); };
+    const add = button("+ 혜택 묶음 추가", () => { t.groups.push({ title: "", items: [] }); changed(); paint(); }, true); add.disabled = t.groups.length >= L.groups;
+    tabs.replaceChildren(...MVP_TIERS.map((x, i) => chip(x.name, i === mvpAt, () => { go(i); tabs.children[i].focus(); })));
+    form.replaceChildren(el("h3", { textContent: `${name} 캐릭터와 말풍선` }), el("div", { className: "mt-face" }, face, el("div", {}, field("캐릭터 이미지", file, false, "배경이 투명한 PNG나 WEBP를 권합니다."), back)),
+      el("div", { className: "form" }, box1("who", "말풍선 이름"), box1("pill", "추천 표시 (카드 위)"), box1("line", "말풍선 설명", `${L.line}자까지`, true), box1("sub", "한 줄 소개")),
+      el("h3", { textContent: `${name} 대표 아이템 ('톡!' 카드)` }), el("div", { className: "form" }, box1("icon", "아이콘 (이모지)"), box1("item", "아이템 이름"), box1("desc", "아이템 설명"), rows(t, "chips", "혜택 칩 (한 줄에 하나)", `${L.chips}개까지, 하나에 ${L.chip}자까지`)),
+      el("h3", { textContent: `${name} 상세 혜택` }), el("div", { className: "st-cards" }, ...t.groups.map(group)), el("div", { className: "qa-add" }, add));
+    bar.paint(); preview();
+  };
+  paint();
+  return { node: el("div", {}, tabs, form, el("h3", { textContent: "미리보기" }), box, bar.node), value: (restChanged) => {
+    // 등급 내용을 한 번도 저장하지 않았으면 예전 글에서 이어받아 보여 주고 있다. 그 글을 바꿀 때 함께 저장해 사라지지 않게 한다
+    if (!d.dirty() && (data.settings.mvp_json || !restChanged)) return undefined;
+    const bad = checkMvp(d.list);
+    if (bad) { form.closest("details").open = true; if (bad.index !== undefined) go(bad.index); form.scrollIntoView({ block: "start" }); throw new Error(bad.error); }
+    return JSON.stringify(d.list);
+  } };
+}
 const steps = (list) => el("ol", { className: "howto" }, ...list.map((t) => el("li", { textContent: t })));
 // 탭을 하는 일에 따라 묶고, 탭을 열면 맨 위에 무엇을 하는 곳인지 먼저 보여 준다
 const GROUPS = [["매일 확인", ["예약", "미입금"]], ["예약 규칙", ["단가", "시간·정원"]], ["손님 화면", ["공지", "팝업", "문구·연결"]], ["보안", ["변경 기록"]]];
@@ -208,10 +248,10 @@ const ABOUT = {
   "변경 기록": "누가 언제 무엇을 바꿨는지 보는 곳입니다. 내가 하지 않은 변경, 특히 카카오톡 주소나 단가가 바뀌어 있으면 관리자 계정부터 확인하세요.",
   공지: "공지사항 메뉴에 올라가는 글과 사진을 관리하는 곳입니다. '노출'을 끄면 손님에게 보이지 않습니다.",
   팝업: "손님이 사이트에 들어오면 바로 뜨는 안내 창을 관리하는 곳입니다. '노출' 상태인 팝업만 뜹니다.",
-  "문구·연결": "메인 화면의 숫자 실적, QnA, 사이트 곳곳에 보이는 안내 문구와 카카오톡·디스코드 연결을 바꾸는 곳입니다. 여기 내용을 바꿔도 단가나 입금 기한 같은 실제 설정은 바뀌지 않습니다.",
+  "문구·연결": "메인 화면의 숫자 실적, QnA, MVP 등급별 캐릭터와 혜택, 사이트 곳곳에 보이는 안내 문구와 카카오톡·디스코드 연결을 바꾸는 곳입니다. 여기 내용을 바꿔도 단가나 입금 기한 같은 실제 설정은 바뀌지 않습니다.",
 };
 const LOG_NAMES = { kakao_url: "카톡 채널 주소", terms_text: "이용약관", privacy_text: "개인정보 처리방침", biz_text: "사업자 정보", hours_text: "작업 진행 시간", contact_text: "상담 및 문의", pay_text: "입금 안내", unpaid_text: "미입금 주문 안내", risk_text: "이용 전 확인 사항",
-  service_text: "서비스 소개", mvp_text: "MVP혜택", qna_json: "QnA", stats_json: "메인 숫자 실적", agree_text: "신청서 확인 항목", pay_due_hours: "입금 기한(시간)", release_overdue: "기한 지난 자리 풀기(1=사용)", discord_guild_id: "디스코드 서버 ID", discord_admin_channel_id: "디스코드 관리자 채널 ID", discord_admin_role_id: "디스코드 직원 역할 ID" };
+  service_text: "서비스 소개", mvp_text: "MVP혜택 나머지 글", mvp_json: "MVP 등급별 내용", qna_json: "QnA", stats_json: "메인 숫자 실적", agree_text: "신청서 확인 항목", pay_due_hours: "입금 기한(시간)", release_overdue: "기한 지난 자리 풀기(1=사용)", discord_guild_id: "디스코드 서버 ID", discord_admin_channel_id: "디스코드 관리자 채널 ID", discord_admin_role_id: "디스코드 직원 역할 ID" };
 const TABS = {
   예약: () => [fold("예약 직접 등록", "전화·카톡으로 받은 예약을 넣을 때", false, orderForm()), h("예약 목록"), table(["일시", "예약자", "등급", "신청 금액", "입금할 금액", "상태", "출처", ""], data.orders.filter((o) => o.status !== "canceled").map((o) =>
     [label(o.slot_date, o.reserve_time), o.name, o.tier, won(o.amount), o.quoted_price ? won(o.quoted_price) : "미입력", STATUS[o.status], SRC[o.source], act(o)]), "예정된 예약이 없습니다. 위의 '예약 직접 등록'에서 넣을 수 있습니다.")],
@@ -251,7 +291,7 @@ const TABS = {
     const text = (key, title, note) => item(key, title, area(key === "agree_text" ? s[key] ?? AGREE_DEFAULT : s[key]), note);
     const id = (key, title) => item(key, title, input(s[key], "text", { inputMode: "numeric", maxLength: 20 }), "17~20자리 숫자");
     const tall = (n) => { n.querySelector("textarea").rows = 14; return n; };
-    const stats = statsEditor(), qna = qnaEditor(), mvp = area(s.mvp_text), form = (...kids) => el("div", { className: "form" }, ...kids);
+    const stats = statsEditor(), qna = qnaEditor(), tier = mvpTierEditor(), mvp = area(s.mvp_text), form = (...kids) => el("div", { className: "form" }, ...kids);
     const filled = (...keys) => { const n = keys.filter((k) => s[k]?.trim()).length; return n === keys.length ? "모두 입력됨" : `${keys.length}개 중 ${n}개 입력됨`; };
     return [h("문구·연결"), help("제목을 누르면 펼쳐집니다. 접어 둔 항목도 아래 저장 버튼 하나로 함께 저장됩니다."),
       fold("메인 숫자 실적", "메인 화면 하단 4칸", false, help("메인 화면 아래쪽에 나오는 숫자 4칸입니다. 실제 실적과 맞는 값만 적어 주세요."), stats.node),
@@ -260,7 +300,8 @@ const TABS = {
         item("kakao_url", "카톡 채널 주소", input(s.kakao_url, "url", { placeholder: "https://" }), "비우면 손님 화면의 카카오톡 버튼이 사라집니다."))),
       fold("이용 안내 문구", filled("hours_text", "contact_text", "pay_text", "unpaid_text", "risk_text"), false, help("이용 요금과 문의 화면에 나옵니다. 비워 두면 그 항목은 표시하지 않습니다."), form(
         text("hours_text", "작업 진행 시간", "문의 화면에만 나옵니다."), text("contact_text", "상담 및 문의"), text("pay_text", "입금 안내", "손님에게 보이는 문구입니다."), text("unpaid_text", "미입금 주문 안내", "손님에게 보이는 문구입니다. 실제 입금 기한은 미입금 탭에서 정합니다."), text("risk_text", "이용 전 확인 사항"), text("service_text", "서비스 소개", "지금은 손님 화면에 표시되지 않는 문구입니다."))),
-      fold("MVP혜택", filled("mvp_text"), false, item("mvp_text", "", mvp, "", mvpEditor("신청방법 메뉴의 MVP혜택 (텍스트 또는 HTML·CSS 직접 작성)", mvp))),
+      fold("MVP 등급별 캐릭터·혜택", "실버 · 골드 · 다이아 · 레드 · 블랙", false, help("등급을 고른 뒤 고치면 아래 미리보기에 바로 보입니다. 구간 금액은 단가 탭의 필요 충전 금액을 따릅니다."), tier.node),
+      fold("MVP혜택 나머지 글", "머리말 · 공통 · 유의사항", false, item("mvp_text", "", mvp, "", mvpEditor("등급 카드 위아래에 나오는 글 (텍스트 또는 HTML·CSS)", mvp))),
       fold("신청서 확인 항목", filled("agree_text"), false, form(
         text("agree_text", "신청서 확인 항목", "한 줄에 하나씩 적습니다. 손님이 모두 체크해야 신청서를 복사할 수 있습니다."))),
       fold("이용약관 · 개인정보 처리방침", filled("terms_text", "privacy_text"), false, help("모든 손님 화면 맨 아래 링크로 열리는 글입니다. 줄을 바꾸면 그대로 보이고, 한 항목에 2만 자까지 쓸 수 있습니다."), form(
@@ -269,8 +310,8 @@ const TABS = {
       fold("사업자 정보", filled("biz_text"), false, form(text("biz_text", "사업자 정보", "모든 손님 화면 맨 아래에 나옵니다."))),
       fold("디스코드 (직원 전용)", filled("discord_guild_id", "discord_admin_channel_id", "discord_admin_role_id"), false, help("예약 알림과 /예약, /미입금 명령에만 씁니다. 손님 화면에는 나오지 않습니다."), form(
         id("discord_guild_id", "서버 ID"), id("discord_admin_channel_id", "관리자 채널 ID"), id("discord_admin_role_id", "직원 역할 ID"))),
-      el("div", { className: "act stick" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => Object.fromEntries([...inputs.map(([k, i]) => [k, i.value]), ["stats_json", stats.value()], ["qna_json", qna.value()]].filter(([, v]) => v !== undefined)), "문구와 연결을 저장했습니다.",
-        () => { delete drafts.stats; delete drafts.qna; fetch("/api/site", { cache: "reload" }).catch(() => {}); })))]; },
+      el("div", { className: "act stick" }, button("문구·연결 저장", (b) => save(b, "PUT", "settings", () => Object.fromEntries([...inputs.map(([k, i]) => [k, i.value]), ["stats_json", stats.value()], ["qna_json", qna.value()], ["mvp_json", tier.value(mvp.value.trim() !== (s.mvp_text ?? "").trim())]].filter(([, v]) => v !== undefined)), "문구와 연결을 저장했습니다.",
+        () => { delete drafts.stats; delete drafts.qna; delete drafts.mvp; fetch("/api/site", { cache: "reload" }).catch(() => {}); })))]; },
   "변경 기록": () => { const box = el("div", { className: "log" }, el("p", { className: "empty", textContent: "불러오는 중입니다." }));
     const at = (utc) => kst(Date.parse(`${utc.replace(" ", "T")}Z`)).replace("T", " ");
     api("GET", "audit").then((rows) => box.replaceChildren(table(["시각", "누가", "대상", "바꾸기 전", "바꾼 뒤"], rows.map((r) => [at(r.at), r.actor, (r.code ?? "").replace(/^문구·연결 (\w+)$/, (m, k) => LOG_NAMES[k] ?? m), r.before || "-", r.after || "-"]), "아직 기록이 없습니다.")),

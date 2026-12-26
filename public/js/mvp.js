@@ -1,153 +1,13 @@
-// /mvp 화면과 관리자 화면 미리보기가 함께 쓰는 MVP혜택 렌더러.
-// - 관리자가 저장한 문구가 HTML(<div>, <ul>, <style> 포함)이면 정화해서 그대로 그리고,
-// - 예전 텍스트 형식([실버] 30만 캐시 / · 항목 / [모든 등급 공통] ...)이면 카드 HTML로 바꾼다.
+// MVP혜택 화면에서 등급 5개를 뺀 나머지 글(mvp_text)을 다룬다. 등급별 내용과 화면 조립은 mvp-tiers.js
+// - 관리자가 저장한 문구가 HTML(<div>, <ul>, <style> 포함)이면 정화해서 그대로 쓰고,
+// - 예전 텍스트 형식([실버] 30만 캐시 / · 항목 / [모든 등급 공통] ...)이면 읽어서 HTML로 바꾼다.
 // 문서 객체를 쓰지 않는다 — node --test에서도 그대로 불러 쓸 수 있게 순수 함수만 둔다.
 export const MVP_QUOTE_HREF = "/#quote";
 export const MVP_CONTACT_HREF = "/contact";
 export const MVP_MAX = 20000; // 설정 저장 글자 수 상한
 
-// 시안(가독성 개선) 그대로의 기본 템플릿. 관리자 화면 '시안 기본 템플릿 불러오기'가 이 값을 넣는다
+// 등급 카드를 뺀 나머지 글의 기본 템플릿. 등급별 내용은 mvp-tiers.js가 맡는다(#T-22). 관리자 화면 '기본 템플릿 불러오기'가 이 값을 넣는다
 export const MVP_TEMPLATE = `<p class="mvp-lead">나에게 맞는 MVP 등급, 한눈에 확인하세요. (최근 13주 동안 메이플ID에서 사용한 넥슨캐시 기준)</p>
-<section class="mvp-rec-grid" aria-label="추천 등급">
-  <article class="mvp-rec-card">
-    <div class="mvp-rec-tag">강화하는 분 추천</div>
-    <div class="mvp-rec-title mvp-t-diamond">다이아 · 90만 캐시</div>
-    <div class="mvp-rec-desc">스타포스 최대 10% 할인이 여기서부터 시작돼요.</div>
-  </article>
-  <article class="mvp-rec-card">
-    <div class="mvp-rec-tag">매일 숙제하는 분 추천</div>
-    <div class="mvp-rec-title mvp-t-red">레드 · 150만 캐시</div>
-    <div class="mvp-rec-desc">몬스터파크·심볼 일일 퀘스트 무료 퀵패스 시작!</div>
-  </article>
-  <article class="mvp-rec-card">
-    <div class="mvp-rec-tag">사냥 많이 하는 분 추천</div>
-    <div class="mvp-rec-title mvp-t-black">블랙 · 250만 캐시</div>
-    <div class="mvp-rec-desc">경험치 5배 쿠폰과 블랙 전용 장신구 3종 제공</div>
-  </article>
-</section>
-<section class="mvp-tier-grid" aria-label="등급별 혜택">
-  <article class="mvp-tier-card">
-    <div class="mvp-tier-head">
-      <div class="mvp-tier-badge mvp-t-silver">실버 <span class="mvp-cash">· 30만 캐시</span></div>
-      <span class="mvp-pill">입문</span>
-    </div>
-    <div class="mvp-tier-sub">처음 시작하는 MVP</div>
-    <div class="mvp-cols">
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">매주 받는 혜택</div>
-        <ul class="mvp-list">
-          <li>경험치 3배 쿠폰 5개 · 추가경험치 50% 쿠폰 5개</li>
-          <li>슈퍼파워 버프 5개 · MVP 리조트 1시간 30분</li>
-        </ul>
-      </div>
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">상시 혜택</div>
-        <ul class="mvp-list">
-          <li>스타포스 비용 3% 할인 · 옥션 판매 수수료 3%</li>
-        </ul>
-      </div>
-    </div>
-  </article>
-  <article class="mvp-tier-card">
-    <div class="mvp-tier-head">
-      <div class="mvp-tier-badge mvp-t-gold">골드 <span class="mvp-cash">· 60만 캐시</span></div>
-      <span class="mvp-pill">성장 편의</span>
-    </div>
-    <div class="mvp-tier-sub">성장 편의 기능이 열리는 등급</div>
-    <div class="mvp-cols">
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">매주 · 유지 혜택</div>
-        <ul class="mvp-list">
-          <li>경험치 3배 7개 · 추가 50% 7개 · 슈퍼파워 7개</li>
-          <li>희미한 솔 에르다의 기운 250개 · 리조트 3시간</li>
-          <li>혈맹의 반지 (등급 유지 중 사용)</li>
-        </ul>
-      </div>
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">상시 혜택</div>
-        <ul class="mvp-list">
-          <li>스타포스 5% 할인 · 옥션 수수료 3% · 주흔 피버타임</li>
-          <li>잠재·추옵 3회 재설정 · 어빌리티 3회 고급 재설정</li>
-        </ul>
-      </div>
-    </div>
-  </article>
-  <article class="mvp-tier-card">
-    <div class="mvp-tier-head">
-      <div class="mvp-tier-badge mvp-t-diamond">다이아 <span class="mvp-cash">· 90만 캐시</span></div>
-      <span class="mvp-pill">강화 추천</span>
-    </div>
-    <div class="mvp-tier-sub">스타포스 최대 할인 10%를 받는 첫 등급</div>
-    <div class="mvp-cols">
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">매주 · 유지 혜택</div>
-        <ul class="mvp-list">
-          <li>경험치 3배 10개 · 추가 50% 10개 · 슈퍼파워 10개</li>
-          <li>희미한 솔 에르다의 기운 750개 · 리조트 6시간</li>
-          <li>혈맹의 반지 · 경험치 부스트 링(15%)</li>
-        </ul>
-      </div>
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">상시 혜택</div>
-        <ul class="mvp-list">
-          <li>스타포스 비용 10% 할인 (17성까지)</li>
-          <li>골드 상시 혜택 모두 포함</li>
-        </ul>
-      </div>
-    </div>
-  </article>
-  <article class="mvp-tier-card">
-    <div class="mvp-tier-head">
-      <div class="mvp-tier-badge mvp-t-red">레드 <span class="mvp-cash">· 150만 캐시</span></div>
-      <span class="mvp-pill">숙제 추천</span>
-    </div>
-    <div class="mvp-tier-sub">무료 퀵패스가 시작되는 등급</div>
-    <div class="mvp-cols">
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">매주 · 무료 퀵패스</div>
-        <ul class="mvp-list">
-          <li>다이아 쿠폰 + 4배 쿠폰 14개 · 추가 70% 쿠폰 14개</li>
-          <li>슈퍼파워 14개 · 솔 에르다 1,250개 · 리조트 12시간</li>
-          <li>몬파 매일 7회 · 심볼 일퀘 매일 15회 · 에픽던전 주 1회</li>
-        </ul>
-      </div>
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">유지 · 상시 혜택</div>
-        <ul class="mvp-list">
-          <li>혈맹의 반지 · 부스트 링(15%) · MVP 의자·명찰/말풍선</li>
-          <li>스타포스 10% 할인 등 다이아 상시 혜택 포함</li>
-        </ul>
-      </div>
-    </div>
-  </article>
-  <article class="mvp-tier-card is-black">
-    <div class="mvp-tier-head">
-      <div class="mvp-tier-badge mvp-t-black">블랙 <span class="mvp-cash">· 250만 캐시</span></div>
-      <span class="mvp-pill">최고 등급 · 사냥 추천</span>
-    </div>
-    <div class="mvp-tier-sub">경험치 혜택을 가장 크게 받는 최고 등급 (250만 초과분 최대 1,000만 캐시 자동 이월)</div>
-    <div class="mvp-cols">
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">매주 받는 혜택</div>
-        <ul class="mvp-list">
-          <li>경험치 3배 10개 · 4배 14개 · <strong>5배 쿠폰 2개</strong></li>
-          <li>추가경험치 50% 10개 · 70% 쿠폰 28개 · 70% 기상효과 10개</li>
-          <li>슈퍼파워 버프 28개 · 몬파 핸즈 이용권(1시간) 1개</li>
-          <li>희미한 솔 에르다의 기운 2,500개 · MVP 리조트 20시간</li>
-        </ul>
-      </div>
-      <div class="mvp-grp">
-        <div class="mvp-grp-title">전용 아이템 · 무료 퀵패스 · 상시</div>
-        <ul class="mvp-list">
-          <li>블랙 전용 혈맹의 반지 · 부스트링(30%) · 정령의 펜던트(60%)</li>
-          <li>무료 퀵패스: 몬파 매일 14회 · 심볼 일퀘 매일 30회 · 에픽던전 주 3회</li>
-          <li>MVP 리조트·VIP 사우나 2배속 · MVP 의자·명찰/말풍선</li>
-          <li>다이아 상시 혜택 모두 포함 (스타포스 10% 할인 등)</li>
-        </ul>
-      </div>
-    </div>
-  </article>
-</section>
 <section class="mvp-info-grid">
   <div class="mvp-info-box">
     <h3>모든 등급 공통</h3>
@@ -175,14 +35,10 @@ export const MVP_TEMPLATE = `<p class="mvp-lead">나에게 맞는 MVP 등급, �
 </div>`;
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
 
 const TONES = { 실버: "silver", 골드: "gold", 다이아: "diamond", 레드: "red", 블랙: "black" };
-const RECS = {
-  강화: { tag: "강화하는 분 추천", pill: "강화 추천", desc: "스타포스 최대 10% 할인이 여기서부터 시작돼요." },
-  숙제: { tag: "매일 숙제하는 분 추천", pill: "숙제 추천", desc: "몬스터파크·심볼 일일 퀘스트 무료 퀵패스 시작!" },
-  사냥: { tag: "사냥 많이 하는 분 추천", pill: "사냥 추천", desc: "경험치 5배 쿠폰과 블랙 전용 장신구 3종 제공" },
-};
+const RECS = { 강화: "강화 추천", 숙제: "숙제 추천", 사냥: "사냥 추천" };
 const DEFAULT_PILL = { 실버: "입문", 골드: "성장 편의" };
 // 이 문구는 넣지 않는다 (2026-12-24 사용자 지시: 시안에서 삭제)
 const BANNED = /(?:제휴한\s*)?공식\s*서비스가\s*아닙니다/;
@@ -235,26 +91,13 @@ export function parseMvp(text) {
   for (const t of out.tiers) {
     t.tone = TONES[t.name] ?? "soft";
     t.recKey = recKey(t.rec);
-    t.pill = t.recKey ? RECS[t.recKey].pill : (DEFAULT_PILL[t.name] ?? "");
+    t.pill = t.recKey ? RECS[t.recKey] : (DEFAULT_PILL[t.name] ?? "");
     if (t.tone === "black") t.pill = t.pill ? `최고 등급 · ${t.pill}` : "최고 등급";
   }
   return out;
 }
 
 const list = (items) => `<ul class="mvp-list">${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-
-function tierHtml(t) {
-  const cols = t.blocks.filter((b) => b.items.length).map((b) => `      <div class="mvp-grp">
-${b.title ? `        <div class="mvp-grp-title">${esc(b.title)}</div>\n` : ""}        ${list(b.items)}
-      </div>`).join("\n");
-  return `  <article class="mvp-tier-card${t.tone === "black" ? " is-black" : ""}">
-    <div class="mvp-tier-head">
-      <div class="mvp-tier-badge mvp-t-${t.tone}">${esc(t.name)}${t.cash ? ` <span class="mvp-cash">· ${esc(t.cash)}</span>` : ""}</div>
-      ${t.pill ? `<span class="mvp-pill">${esc(t.pill)}</span>` : ""}
-    </div>
-    ${t.sub ? `<div class="mvp-tier-sub">${esc(t.sub)}</div>\n    ` : ""}${cols ? `<div class="mvp-cols">\n${cols}\n    </div>` : ""}
-  </article>`;
-}
 
 export function ctaHtml(lead = "") {
   return `${lead ? `<p class="mvp-cta-lead">${esc(lead)}</p>\n` : ""}<div class="mvp-cta-row">
@@ -263,20 +106,10 @@ export function ctaHtml(lead = "") {
 </div>`;
 }
 
-// 파싱한 데이터 → 시안과 같은 카드 HTML
+// 파싱한 데이터 → 등급 카드를 뺀 나머지 HTML
 export function mvpToHtml(d) {
   const h = [];
   if (d.lead.length) h.push(d.lead.map((l) => `<p class="mvp-lead">${esc(l)}</p>`).join("\n"));
-  const recs = d.tiers.filter((t) => t.recKey);
-  if (recs.length) h.push(`<section class="mvp-rec-grid" aria-label="추천 등급">\n${recs.map((t) => {
-    const r = RECS[t.recKey];
-    return `  <article class="mvp-rec-card">
-    <div class="mvp-rec-tag">${esc(r.tag)}</div>
-    <div class="mvp-rec-title mvp-t-${t.tone}">${esc(t.name)}${t.cash ? ` · ${esc(t.cash)}` : ""}</div>
-    <div class="mvp-rec-desc">${esc(r.desc)}</div>
-  </article>`;
-  }).join("\n")}\n</section>`);
-  if (d.tiers.length) h.push(`<section class="mvp-tier-grid" aria-label="등급별 혜택">\n${d.tiers.map(tierHtml).join("\n")}\n</section>`);
   const boxes = [d.common, d.notice].filter((b) => b && b.items.length);
   if (boxes.length) h.push(`<section class="mvp-info-grid">\n${boxes.map((b) => `  <div class="mvp-info-box">
     <h3>${esc(b.title)}</h3>
@@ -303,11 +136,4 @@ export function sanitizeMvpHtml(html) {
   // 어떤 형식으로 저장돼 있어도 이 문장은 화면에 내보내지 않는다 (줄 단위로 제거)
   s = s.replace(new RegExp(`[^\\n<>]*(?:제휴한\\s*)?공식\\s*서비스가\\s*아닙니다\\.?[^\\n<>]*`, "g"), "");
   return s.trim();
-}
-
-// 저장된 문구(HTML 또는 예전 텍스트) → 화면에 넣을 HTML
-export function renderMvp(text) {
-  const t = String(text ?? "").trim();
-  if (!t) return "";
-  return isMvpHtml(t) ? sanitizeMvpHtml(t) : mvpToHtml(parseMvp(t));
 }
