@@ -83,3 +83,7 @@
 .caps{grid-template-columns:repeat(2,minmax(0,1fr))}.cap-bulk{grid-template-columns:1fr;padding:14px;gap:8px}
 .cap-state{flex:1 0 100%}.st-cards{grid-template-columns:minmax(0,1fr)}.qa-head{flex-wrap:wrap}.qa-open{flex:1 0 100%}.qa-tools{margin-left:auto}.qa-add .btn{width:100%}.fold-body{padding:14px}.mvp-preview{padding:12px}.admin textarea.mvp-src{white-space:pre-wrap}
 }
+
+/* MVP 등급 편집기 */
+.mt-face{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}.mt-face img{width:130px;height:136px;object-fit:contain;background:var(--black);border:1px solid var(--line);border-radius:var(--radius-sm)}.mt-face>div{flex:1 1 220px;min-width:0;display:grid;gap:10px;justify-items:start}.mt-face label>span{display:block;color:var(--dim);font-size:15px;margin-bottom:4px}.mt-face small{display:block;color:var(--dim);font-size:13px}.mt-face input{max-width:100%}
+.mt-group{display:grid;gap:10px;justify-items:start}.mt-group label{width:100%}.mt-group label>span{display:block;color:var(--dim);font-size:13.5px;margin-bottom:4px}.mvp-body.mvp-preview .mvp-tier-grid{grid-template-columns:minmax(0,1fr)}

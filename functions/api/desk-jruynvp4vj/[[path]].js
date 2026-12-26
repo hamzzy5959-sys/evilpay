@@ -5,6 +5,7 @@ import { newCode } from "../../_lib/kakao.js";
 import { PUBLIC_KEYS } from "../../_lib/public.js";
 import { toSchedule, kst, isDate } from "../../../public/js/rules.js";
 import { packContent } from "../../../public/js/content.js";
+import { mvpImages, packMvp } from "../../../public/js/mvp-tiers.js";
 import { quote, adminInt } from "../../_lib/quote.js";
 import { changed } from "../../_lib/changed.js";
 
@@ -32,12 +33,12 @@ const routes = {
   },
   // 단가·목표 금액·월 한도 저장은 pricing.js
   "GET audit": async ({ db }) => json(await all(db.prepare("SELECT code,actor,before,after,at FROM audit_log ORDER BY id DESC LIMIT 100"))),
-  "PUT settings": async ({ db, body, request, actor }) => {
+  "PUT settings": async ({ db, env, body, request, actor }) => {
     const list = Object.entries(body ?? {});
     for (const row of list) {
       const [k, v] = row;
-      if (["stats_json", "qna_json"].includes(k) && typeof v === "string") {   // 숫자 실적·QnA는 형식을 검사하고 정리한 값만 저장한다
-        const r = packContent(k, v); if (r.error) return fail(r.error);
+      if (["stats_json", "qna_json", "mvp_json"].includes(k) && typeof v === "string") {   // 숫자 실적·QnA·MVP 등급은 형식을 검사하고 정리한 값만 저장한다
+        const r = k === "mvp_json" ? packMvp(v) : packContent(k, v); if (r.error) return fail(r.error);
         row[1] = r.value; continue;
       }
       if (!KEYS.includes(k) || typeof v !== "string" || v.length > 20000) return fail(`저장할 수 없는 항목입니다: ${k}`);
@@ -52,6 +53,9 @@ const routes = {
     if (diff.length) await db.batch(diff.flatMap(([k, v]) => [
       db.prepare("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2").bind(k, v),
       ...((old[k] ?? "") === v ? [] : [db.prepare("INSERT INTO audit_log(code,actor,before,after) VALUES(?1,?2,?3,?4)").bind(`문구·연결 ${k}`, actor, ...changed(old[k] ?? "", v))])]));
+    // 다른 사진으로 바꾼 MVP 캐릭터의 예전 파일을 지운다
+    const mvp = diff.find(([k]) => k === "mvp_json"), keep = mvpImages(mvp?.[1]), gone = mvp ? mvpImages(old.mvp_json).filter((k) => !keep.includes(k)) : [];
+    if (gone.length) await env.IMAGES.delete(gone);
     await uncache(request, "/api/site");
     return json({ ok: true });
   },

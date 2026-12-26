@@ -8,7 +8,8 @@ import { HOURS, today, slotDate, businessDay, byDay, summary, clampCap, dayChang
 import { status } from "../functions/_lib/public.js";
 import { accessEmail } from "../functions/_lib/access.js";
 import { STATS, statsOf, qnaOf } from "../public/js/content.js";
-import { MVP_TEMPLATE, parseMvp, mvpToHtml, renderMvp, sanitizeMvpHtml, isMvpHtml, MVP_MAX, MVP_QUOTE_HREF, MVP_CONTACT_HREF } from "../public/js/mvp.js";
+import { MVP_TIERS, MVP_DEFAULT, checkMvp, mvpTiersOf, mvpRest, renderMvpPage } from "../public/js/mvp-tiers.js";
+import { MVP_TEMPLATE, parseMvp, mvpToHtml, sanitizeMvpHtml, isMvpHtml, MVP_MAX, MVP_QUOTE_HREF, MVP_CONTACT_HREF } from "../public/js/mvp.js";
 const O = "http://localhost", day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2);
 const TIERS = [
   { name: "실버", sort: 1, active: 1, target_amount: 300000, voucher_per_10k: 2600, cash_per_10k: 2900 },
@@ -205,32 +206,29 @@ test("모든 손님 페이지 헤더·푸터가 메인과 같다", async () => {
   for (const k of ["hours_text", "contact_text", "pay_text", "unpaid_text", "risk_text"]) assert.ok(cj.includes(k), "문의 화면 " + k);
 });
 
-test("푸터 2안과 치비 상담 버튼(#T-21): 모든 손님 화면에 있고 노란 말풍선 버튼은 없다", async () => { const { call } = setup();
+test("푸터와 빠른 견적·문의 버튼(#T-21, #T-22): 모든 손님 화면 푸터에 견적 상자·하트 치비가 없고, 카드는 버튼에서 열린다", async () => { const { call } = setup();
   for (const p of ["/", "/notice", "/apply", "/mvp", "/pricing", "/qna", "/reservation", "/contact", "/privacy", "/terms", "/404"]) {
     const { t } = await call("GET", p), f = t.match(/<footer class="ep-footer">[\s\S]*?<\/footer>/)?.[0];
     assert.ok(f && t.includes('href="/css/footer.css"'), p);
-    for (const x of ['id="biz"', 'href="/#quote"', "data-kakao", 'href="/terms"', 'href="/privacy"']) assert.ok(f.includes(x), `${p} ${x}`);
+    for (const x of ['id="biz"', 'href="/terms"', 'href="/privacy"', "chibi_orca_v2_profile"]) assert.ok(f.includes(x), `${p} ${x}`);
+    assert.ok(!/ep-cta|ep-chibi-point|footer-avatar/.test(t), p);
     for (const [, src] of f.matchAll(/src="([^"]+)"/g)) assert.equal((await call("GET", src)).s, 200, src);
   }
   const js = (await call("GET", "/js/common.js")).t, css = (await call("GET", "/css/footer.css")).t;
-  assert.ok(js.includes("ep-chat") && !/TALK_ICON|"talk"/.test(js)); assert.ok(!css.includes("url(\"data:"), "CSP가 data: 그림을 막는다"); });
+  for (const x of ["ep-chat", "epPop", 'href="/#quote"', "data-kakao", "빠른 견적</b> · 문의", "chibi_orca_v2_profile"]) assert.ok(js.includes(x), x);
+  assert.ok(!css.includes("ep-chibi-point")); assert.ok( !/TALK_ICON|"talk"/.test(js)); assert.ok(!css.includes("url(\"data:"), "CSP가 data: 그림을 막는다"); });
 
-test("MVP혜택 시안 템플릿: 카드 구성·금지 문구 없음·저장 상한 이내", () => {
+test("MVP혜택 기본 템플릿: 등급 카드를 뺀 나머지 글, 금지 문구 없음·저장 상한 이내", () => {
   const t = MVP_TEMPLATE;
-  assert.equal((t.match(/class="mvp-rec-card"/g) || []).length, 3);
-  assert.equal((t.match(/class="mvp-tier-card[ "]/g) || []).length, 5);
-  assert.equal((t.match(/class="mvp-tier-card is-black"/g) || []).length, 1);
-  for (const s of ["강화하는 분 추천", "매일 숙제하는 분 추천", "사냥 많이 하는 분 추천", "다이아 · 90만 캐시", "레드 · 150만 캐시", "블랙 · 250만 캐시",
-    "실버", "골드", "다이아", "레드", "블랙", "입문", "성장 편의", "강화 추천", "숙제 추천", "최고 등급 · 사냥 추천",
-    "모든 등급 공통", "꼭 확인해 주세요", "2026년 12월 24일 넥슨 공식 가이드 기준 · 혜택은 넥슨 정책에 따라 바뀔 수 있습니다.",
-    "내 등급 견적 보기 →", "카카오톡으로 문의하기"]) assert.ok(t.includes(s), s);
+  assert.ok(!/mvp-tier-card|mvp-rec-card/.test(t), "등급별 내용은 mvp-tiers.js가 맡는다");
+  for (const s of ["모든 등급 공통", "꼭 확인해 주세요", "2026년 12월 24일 넥슨 공식 가이드 기준 · 혜택은 넥슨 정책에 따라 바뀔 수 있습니다.", "내 등급 견적 보기 →", "카카오톡으로 문의하기"]) assert.ok(t.includes(s), s);
   assert.ok(t.includes(`href="${MVP_QUOTE_HREF}"`) && t.includes(`href="${MVP_CONTACT_HREF}"`));
   assert.ok(!/공식\s*서비스가\s*아닙니다/.test(t), "제휴 공식 서비스 아님 문구는 넣지 않는다");
   assert.ok(t.length <= MVP_MAX, `템플릿 길이 ${t.length} > ${MVP_MAX}`);
   assert.equal(sanitizeMvpHtml(t), t.trim(), "템플릿은 정화 과정에서 손상되지 않는다");
 });
 
-test("MVP혜택 예전 텍스트 형식 → 등급별 카드 HTML로 렌더, 금지 문구·HTML은 걷어낸다", () => {
+test("MVP혜택 예전 텍스트 형식 → 등급은 이어받고 나머지는 HTML로 렌더, 금지 문구·HTML은 걷어낸다", () => {
   const text = ["나에게 맞는 MVP 등급, 한눈에 확인하세요.", "", "[실버] 30만 캐시", "처음 시작하는 MVP", "· 매주 경험치 3배 쿠폰 5개", "· 스타포스 비용 3% 할인",
     "", "[다이아] 90만 캐시 · 강화하는 분께 추천", "스타포스 최대 할인 10%를 받는 첫 등급", "## 매주 혜택", "· 경험치 3배 쿠폰 10개", "· 스타포스 10% <할인>",
     "", "[레드] 150만 캐시 · 매일 숙제하는 분께 추천", "무료 퀵패스가 시작되는 등급", "· 몬파 매일 7회",
@@ -244,19 +242,17 @@ test("MVP혜택 예전 텍스트 형식 → 등급별 카드 HTML로 렌더, 금
   assert.equal(d.tiers[1].blocks[0].title, "매주 혜택");
   assert.equal(d.common.items.length, 1); assert.equal(d.notice.items.length, 1);
   const html = mvpToHtml(d);
-  assert.equal((html.match(/class="mvp-tier-card/g) || []).length, 4);
-  assert.equal((html.match(/class="mvp-rec-card"/g) || []).length, 3);
   assert.equal((html.match(/class="mvp-info-box"/g) || []).length, 2);
-  assert.ok(html.includes("mvp-tier-card is-black") && html.includes("mvp-t-diamond") && html.includes("mvp-pill"));
-  assert.ok(html.includes("<li>스타포스 10% &lt;할인&gt;</li>"), "텍스트는 HTML로 해석하지 않고 이스케이프한다");
+  const page = renderMvpPage({ mvp_text: text });
+  assert.equal((page.match(/class="mvp-tier-card/g) || []).length, 5); assert.ok(page.includes("mvp-tier-card is-black"));
+  assert.ok(page.includes("<li>스타포스 10% &lt;할인&gt;</li>"), "텍스트는 HTML로 해석하지 않고 이스케이프한다");
   assert.ok(!/공식\s*서비스가\s*아닙니다/.test(html));
   assert.ok(html.includes("mvp-note-foot") && html.includes("mvp-cta-row") && html.includes("내 등급 견적 보기 →") && html.includes("카카오톡으로 문의하기"));
   assert.ok(html.includes(`href="${MVP_QUOTE_HREF}"`) && html.includes(`href="${MVP_CONTACT_HREF}"`));
-  assert.equal(renderMvp(""), "");
 });
 
 test("MVP혜택 관리자 직접 HTML·CSS: 그대로 적용하되 script·이벤트·위험 URL은 걷어낸다", () => {
-  const html = renderMvp('<style>.mine{color:#f0f}</style><div class="mine mvp-tier-card"><ul><li>직접 작성</li></ul></div><script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">링크</a>');
+  const html = sanitizeMvpHtml('<style>.mine{color:#f0f}</style><div class="mine mvp-tier-card"><ul><li>직접 작성</li></ul></div><script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">링크</a>');
   assert.ok(isMvpHtml(html));
   assert.ok(html.includes("<style>.mine{color:#f0f}</style>") && html.includes('<div class="mine mvp-tier-card">'));
   assert.ok(!/<script|onerror|javascript:/i.test(html), html);
@@ -279,11 +275,45 @@ test("MVP혜택 저장: HTML 템플릿·CSS도 PUT settings로 저장되고 /mvp
   const page = (await call("GET", "/mvp")).t;
   assert.ok(page.includes('href="/css/mvp.css"') && page.includes('class="mvp-body" id="mvpText"'), "mvp.html은 mvp.css와 mvp-body를 쓴다");
   const guide = (await call("GET", "/js/guide.js")).t, admin = (await call("GET", "/js/admin.js")).t, adminPage = (await call("GET", `/${DESK}`)).t;
-  assert.ok(guide.includes('./mvp.js') && guide.includes("renderMvp"), "guide.js는 mvp.js로 렌더한다");
-  assert.ok(admin.includes('./mvp.js') && admin.includes("MVP_TEMPLATE") && admin.includes("mvpPreview"), "admin.js에 템플릿·미리보기");
+  assert.ok(guide.includes('./mvp-tiers.js') && guide.includes("renderMvpPage") && guide.includes("mountStage"), "guide.js는 mvp-tiers.js로 렌더한다");
+  assert.ok(admin.includes('./mvp.js') && admin.includes("MVP_TEMPLATE") && admin.includes("mvpPreview") && admin.includes("mvpTierPreview"), "admin.js에 템플릿·미리보기");
   assert.ok(adminPage.includes('href="/css/mvp.css"'));
   assert.equal((await call("GET", "/js/mvp.js")).s, 200); assert.equal((await call("GET", "/css/mvp.css")).s, 200);
 });
+
+test("MVP 5등급(#T-22): 치비·이름·설명·대표 아이템이 모두 다르고, 스테이지와 상세 카드에 나온다", async () => { const { call } = setup();
+  assert.equal(checkMvp(MVP_DEFAULT), null);
+  for (const k of ["who", "line", "item", "desc", "icon"]) assert.equal(new Set(MVP_DEFAULT.map((t) => t[k])).size, 5, k);
+  assert.equal(new Set(MVP_TIERS.map((t) => t.img)).size, 5);
+  const html = renderMvpPage({}, TIERS);
+  for (const t of MVP_TIERS) { assert.equal(html.split(`src="${t.img}"`).length - 1, 2, `${t.name}: 스테이지와 카드`); assert.equal((await call("GET", t.img)).s, 200, t.img); }
+  assert.deepEqual([...html.matchAll(/<b>(실버|골드|다이아|레드|블랙)<\/b><span>([^<]+)</g)].map((m) => m[1] + m[2]), ["실버30만", "골드60만", "다이아90만", "레드150만", "블랙250만"]);
+  assert.ok(/is-warn[\s\S]*꼭 확인해 주세요[\s\S]*sd_think_qna/.test(html) && html.split("sd_think_qna").length === 2);
+  assert.ok(renderMvpPage({}, TIERS.map((t) => (t.name === "실버" ? { ...t, target_amount: 350000 } : t))).includes("35만 캐시"), "구간 금액은 단가 탭을 따른다"); });
+test("MVP 등급 저장(#T-22): 전 항목이 저장·공개되고 HTML은 글자로 나오며, 잘못된 값은 거부하고 바꾼 사진은 지운다", async () => { const { call, env } = setup();
+  const put = (l) => call("PUT", `/api/${DESK}/settings`, { mvp_json: typeof l === "string" ? l : JSON.stringify(l) }), copy = () => structuredClone(MVP_DEFAULT);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]), up = async () => (await call("POST", `/api/${DESK}/images`, png)).j.key;
+  const key = await up(), l = copy(); l[1] = { img: key, who: "새 이름", line: "<b>새 설명</b>", pill: "새 표시", sub: "새 소개", icon: "🍀", item: "새 아이템", desc: "새 아이템 설명", chips: ["새 칩", " "], groups: [{ title: "새 묶음", items: ["새 혜택", ""] }] };
+  assert.equal((await put(l)).s, 200);
+  const s = (await call("GET", "/api/site")).j.settings, html = renderMvpPage(s, TIERS);
+  for (const x of [`src="/img/${key}"`, "새 이름", "&lt;b&gt;새 설명&lt;/b&gt;", "새 표시", "새 소개", "🍀", "새 아이템", "새 아이템 설명", "<span>새 칩</span>", "새 묶음", "<li>새 혜택</li>"]) assert.ok(html.includes(x), x);
+  assert.deepEqual(mvpTiersOf(s)[1].chips, ["새 칩"]); assert.ok(!html.includes("tier_gold"));
+  const bad = (f) => { const x = copy(); f(x); return x; };
+  for (const x of ["{", "[]", "null", bad((x) => x.pop()), bad((x) => { x[0].who = " "; }), bad((x) => { x[0].line = "가".repeat(201); }), bad((x) => { x[0].img = "https://a.b/c.png"; }), bad((x) => { x[0].chips = Array(5).fill("칩"); }), bad((x) => { x[0].groups[0].items = []; }), bad((x) => { x[0] = null; })]) assert.equal((await put(x)).s, 400);
+  assert.equal((await call("GET", "/api/site")).j.settings.mvp_json, s.mvp_json);
+  const key2 = await up(); l[1].img = key2; assert.equal((await put(l)).s, 200);
+  assert.deepEqual([...env.IMAGES.files.keys()], [key2]);
+  assert.equal((await call("PUT", `/api/${DESK}/settings`, { biz_text: "사업자" })).s, 200); assert.ok(env.IMAGES.files.has(key2), "다른 문구를 저장해도 사진은 남는다");
+  assert.equal((await put("")).s, 200); assert.equal(env.IMAGES.files.size, 0); });
+test("MVP 등급 이어받기(#T-22): 예전 글에서 고쳐 둔 등급 혜택이 새 카드에 남고, 옛 카드는 두 번 나오지 않는다", () => {
+  const card = '<article class="mvp-tier-card"><div class="mvp-tier-head"><div class="mvp-tier-badge mvp-t-gold">골드 <span class="mvp-cash">· 60만 캐시</span></div><span class="mvp-pill">고친 표시</span></div><div class="mvp-tier-sub">고친 소개</div><div class="mvp-cols"><div class="mvp-grp"><div class="mvp-grp-title">고친 묶음</div><ul class="mvp-list"><li>쿠폰 <strong>99개</strong> &amp; 더</li></ul></div></div></article>';
+  const mvp_text = `<p class="mvp-lead">머리말</p><section class="mvp-rec-grid" aria-label="추천 등급">추천</section><section class="mvp-tier-grid" aria-label="등급별 혜택">${card}</section><p>맺음말</p>`;
+  const gold = mvpTiersOf({ mvp_text })[1], html = renderMvpPage({ mvp_text });
+  assert.deepEqual([gold.pill, gold.sub, gold.groups], ["고친 표시", "고친 소개", [{ title: "고친 묶음", items: ["쿠폰 99개 & 더"] }]]); assert.equal(gold.who, MVP_DEFAULT[1].who);
+  assert.equal((html.match(/class="mvp-tier-card/g) || []).length, 5); assert.ok(!html.includes("mvp-rec-grid"));
+  assert.ok(html.indexOf("머리말") < html.indexOf("mvp-stage") && html.indexOf("mvp-stage") < html.indexOf("맺음말"));
+  assert.deepEqual(mvpRest('<p class="mvp-lead">가</p><div>나</div>'), { head: '<p class="mvp-lead">가</p>', tail: "<div>나</div>" });
+  const long = mvpTiersOf({ mvp_text: `[실버] 30만 캐시\n${"가".repeat(300)}\n· ${"나".repeat(300)}` }); assert.equal(checkMvp(long), null, "긴 예전 글도 저장할 수 있게 맞춘다"); });
 
 test("정원 규칙: 영업일 묶기, 새벽 6시 전은 전날 영업일, 요약 문구, 0~50", () => {
   assert.equal(HOURS.length, 18); assert.equal(today(Date.parse("2026-12-25T05:59:00+09:00")), "2026-12-24"); assert.equal(today(Date.parse("2026-12-25T06:00:00+09:00")), "2026-12-25");

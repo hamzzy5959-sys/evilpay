@@ -18,32 +18,37 @@ export async function ask(text, url, name, failed = "복사하지 못했어요. 
 // 손님 문의 창구는 카카오톡 하나만 쓴다(#80)
 export const channels = (s) => [["kakao_url", "카카오톡"]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));
 
-// 모든 손님 화면 공통: 푸터 사업자 문구, 카카오톡 버튼 주소, 오른쪽 아래 치비 상담 버튼. 카톡 주소가 없으면 카톡 버튼만 숨긴다
+// 모든 손님 화면 공통: 푸터 사업자 문구, 상담 카드의 카카오톡 버튼 주소. 카톡 주소가 없으면 카톡 버튼만 숨긴다
 export function frame(s) {
   if (s.biz_text) { $("#biz").textContent = s.biz_text; $(".ep-biz-row").hidden = false; }
-  const [talk] = channels(s), link = $(".ep-footer [data-kakao]");
+  const [talk] = channels(s), link = $("#epPop [data-kakao]");
   if (talk) { link.href = talk.url; link.hidden = false; }
-  chat();
 }
 
-// 치비 버튼을 누르면 푸터의 '빠른 견적 받기' 상자와 같은 카드가 열린다. 다시 누르거나 ×, Esc, 바깥을 누르면 닫힌다
+// 오른쪽 아래 '빠른 견적 · 문의' 버튼을 누르면 견적 카드가 열린다. 다시 누르거나 ×, Esc, 바깥을 누르면 닫힌다
+// 설정을 불러오지 못해도 견적 버튼은 쓸 수 있게 화면이 열릴 때 바로 만든다
+const FACE = "/assets/chibi_orca_v2_profile.webp";
 function chat() {
-  if ($(".ep-chat")) return;
-  const card = el("div", { className: "ep-pop", id: "epPop", hidden: true });
-  const btn = el("button", { type: "button", className: "ep-chat" }, el("img", { src: "/assets/footer-avatar-1751.webp", alt: "", width: 64, height: 64 }));
-  const open = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on); btn.setAttribute("aria-label", on ? "빠른 상담 닫기" : "빠른 상담 열기"); };
-  const close = el("button", { type: "button", className: "ep-pop-close", textContent: "×", onclick: () => { open(false); btn.focus(); } });
-  close.setAttribute("aria-label", "닫기");
-  card.setAttribute("role", "group"); card.setAttribute("aria-label", "빠른 상담");
-  card.append(close, $(".ep-footer .ep-cta").cloneNode(true));
+  const btn = el("button", { type: "button", className: "ep-chat", innerHTML: `<span class="ep-chat-label"><i aria-hidden="true">✦</i><b>빠른 견적</b> · 문의</span>
+    <span class="ep-chat-face"><img src="${FACE}" alt="" width="82" height="82"><i class="a" aria-hidden="true">✦</i><i class="b" aria-hidden="true">✦</i><i class="c" aria-hidden="true">✦</i></span>` });
+  const card = el("div", { className: "ep-pop", id: "epPop", hidden: true, innerHTML: `<button type="button" class="ep-pop-close" aria-label="닫기">×</button>
+    <div class="ep-cta"><svg class="pin" aria-hidden="true"><use href="#ic-bow"/></svg>
+      <p class="ep-cta-kicker"><span class="mini"><img src="${FACE}" alt="" width="28" height="28"></span>Quick Quote</p>
+      <h4>빠른 견적 받기</h4><p>등급과 충전 금액만 고르면 예상 금액을 바로 확인할 수 있어요.</p>
+      <div class="ep-cta-btns"><a class="ep-btn primary" href="/#quote">빠른 견적 받기 <span class="arr" aria-hidden="true">→</span></a>
+        <a class="ep-btn kakao" data-kakao target="_blank" rel="noopener" hidden>카카오톡 바로 문의</a></div></div>` });
+  const open = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on); btn.setAttribute("aria-label", `빠른 견적 · 문의 ${on ? "닫기" : "열기"}`); };
+  card.setAttribute("role", "group"); card.setAttribute("aria-label", "빠른 견적 · 문의");
   btn.setAttribute("aria-controls", card.id);
   btn.addEventListener("click", () => open(card.hidden));
+  $(".ep-pop-close", card).addEventListener("click", () => { open(false); btn.focus(); });
   card.addEventListener("click", (e) => { if (e.target.closest("a")) open(false); });
   document.addEventListener("click", (e) => { if (!card.contains(e.target) && !btn.contains(e.target)) open(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) { open(false); btn.focus(); } });
   open(false);
   document.body.append(btn, card);
 }
+if ($(".ep-footer")) chat();   // 관리자 화면에는 푸터가 없다
 
 // 메인과 같은 고정 헤더: 스크롤을 내리면 배경을 더 진하게 바꾼다(메인은 home.js도 같이 켠다)
 const onScroll = () => document.documentElement.classList.toggle("is-scrolled", window.scrollY > 8);
