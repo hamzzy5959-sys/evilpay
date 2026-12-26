@@ -4,6 +4,7 @@ import { groupSlots, nextDay, notStarted, onHour, openSlots } from "./open-slots
 import { splitForm, quoteLines } from "./quote.js";
 import { GIFTS, months, agreeItems, checkApply, moveMonth, applyText } from "./apply-form.js";
 
+const note = $("#slotNote");
 let site, pricing, board, date = "", month = "", request = 0, drawn = "";
 
 // 메인에서 시간을 누르면 /reservation?date=2026-12-27&time=18:00으로 온다. 잘못되거나 지난 날짜면 무시하고 오늘을 연다
@@ -117,8 +118,10 @@ function drawSlots() {
     date === board.first && next <= board.last ? el("button", { type: "button", className: "btn cb-empty-next", textContent: "내일 시간 보기", onclick: () => choose(next).catch((e) => toast(e.message)) }) : null].filter(Boolean);
   $("#inv").replaceChildren(...(open.length ? groupSlots(open).map((g) => el("div", { className: "cb-group" },
     el("h3", { className: "cb-group-title" }, g.name, el("span", { textContent: g.range })), el("div", { className: "cb-inv" }, ...g.slots.map(button)))) : empty()));
-  // 메인에서 고른 시간: 새로고침 뒤에도 강조를 남기고, 스크롤은 처음 한 번만 한다
-  const note = $("#slotNote"), target = $("#inv .is-picked");
+  // 메인에서 고른 시간: 새로고침 뒤에도 강조를 남기고, 스크롤은 처음 한 번만 한다.
+  // 안내 문구는 고른 시간이 있는 묶음 제목 바로 아래에 둬 시간과 함께 보이게 한다. 고른 시간이 없으면 목록 위로 되돌린다
+  const target = $("#inv .is-picked");
+  if (target) target.closest(".cb-group").querySelector(".cb-group-title").after(note); else $("#inv").before(note);
   note.hidden = !picked;
   if (!picked) return;
   note.textContent = target ? "한 번 더 누르면 문의 문구가 복사돼요." : "고른 시간은 지금 예약할 수 없어요. 다른 시간을 골라 주세요.";
