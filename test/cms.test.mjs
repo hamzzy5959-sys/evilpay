@@ -139,7 +139,10 @@ test("시각 표기: 낮 12:00·오후 01~11시·새벽 12~06시·오전 07~11�
   assert.equal(hourShort(12), "낮12"); assert.equal(hourShort(0), "새벽12"); assert.equal(hourShort(1), "새벽1"); assert.equal(hourShort(23), "오후11");
   // 오늘 시간표·자리 수 칸은 새 표기를 쓰고, 손님 화면 스크립트에 24시간제 시각을 그대로 찍지 않는다
   for (const f of ["public/js/admin/more.js", "public/js/admin/orders.js", "public/js/admin/hours.js"]) { const s = read(f); assert.ok(!/textContent: (?:o\.reserve_time|x\.h|s\.time)\b/.test(s), f); }
-  assert.ok(read("public/js/home-live.js").includes("timeText(s.time)") && read("public/js/reservation.js").includes("timeText(s.time)")); });
+  assert.ok(read("public/js/home-live.js").includes("timeText(s.time)") && read("public/js/reservation.js").includes("timeText(s.time)"));
+  for (const f of ["public/js/admin/ui.js", "public/js/admin/more.js"]) assert.ok(read(f).includes("timeText("), `${f}: 관리자 날짜·시각 표시도 새 표기`);
+  assert.ok(read("public/js/admin/ui.js").includes("timeText(k.slice(11, 16))") && read("public/js/admin/more.js").includes("timeText(now.slice(11, 16))"));
+  assert.ok(read("public/js/admin/hours.js").includes("timeText(v.talk.end)") && read("public/js/admin/guide-text.js").includes("낮 12:00 ~ 새벽 06:00")); });
 test("상담 스위치: 끝나는 시각이 꼭 있어야 하고(최대 24시간), 지나면 시간표로 돌아가며, 상담 불가에도 예약은 받는다", async () => { const { adm, site, call } = setup(), put = (x) => adm("PUT", "settings", { talk_json: JSON.stringify({ talk: { start: "00:00", end: "00:00" }, ...x }) }), at = (h) => new Date(Date.now() + h * 3600e3).toISOString();
   for (const bad of [{ mode: "closed" }, { mode: "closed", until: at(-1) }, { mode: "open", until: at(25) }, { mode: "x", until: at(1) }, { talk: { start: "25:00", end: "1" } }]) assert.equal((await put(bad)).s, 400, JSON.stringify(bad));
   assert.equal((await put({ mode: "closed", until: at(2) })).s, 200); const v = talkOf((await site()).settings);

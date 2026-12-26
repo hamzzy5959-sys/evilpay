@@ -1,6 +1,6 @@
 // public/js/admin/ui.js : 관리자 화면의 공통 도구 (#T-26). 서버 호출, 저장·되돌리기 알림, 확인 창, 입력칸
 import { $, el } from "../common.js";
-import { kst, label } from "../rules.js";
+import { kst, label, timeText } from "../rules.js";
 import { anyDirty, draftOf as openDraft } from "./draft.js";
 export { $, el, kst, label };
 
@@ -11,7 +11,8 @@ export const S = () => store.data.settings;
 export const won = (n) => (n == null ? "미입력" : `${n.toLocaleString("ko-KR")}원`);
 export const man = (n) => `${(n / 1e4).toLocaleString("ko-KR")}만 원`;
 export const utc = (s) => Date.parse(`${s.replace(" ", "T")}Z`);
-export const when = (s) => { const k = kst(typeof s === "number" ? s : utc(s)), t = kst().slice(0, 10); return `${k.slice(0, 10) === t ? "오늘" : `${+k.slice(5, 7)}/${+k.slice(8, 10)}`} ${k.slice(11)}`; };
+// 날짜·시각: "오늘 새벽 03:17", "12/27 오후 08:00" (시각은 rules.js의 timeText와 같은 표기)
+export const when = (s) => { const k = kst(typeof s === "number" ? s : utc(s)), t = kst().slice(0, 10); return `${k.slice(0, 10) === t ? "오늘" : `${+k.slice(5, 7)}/${+k.slice(8, 10)}`} ${timeText(k.slice(11, 16))}`; };
 
 export async function api(method, path, body) {
   let r; try { r = await fetch(`${API}/${path}`, { method, headers: body && !(body instanceof Blob) ? { "content-type": "application/json" } : {}, body: body instanceof Blob ? body : body && JSON.stringify(body), redirect: "manual" }); }
