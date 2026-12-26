@@ -338,8 +338,42 @@
 }
 
 /* ==========================================================================
-   신청방법 /apply — PC 4칸 점선 연결 / 모바일 번호·세로선 목록
+   신청방법 /apply — 예약현황에서 고른 시간 안내(#applyPick) + 4칸 점선 연결 / 모바일 번호·세로선 목록
    ========================================================================== */
+.apply-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--cb-line);
+  border-radius: 18px;
+  background:
+    radial-gradient(50% 90% at 100% 0%, rgba(155, 81, 224, 0.28), transparent 72%),
+    linear-gradient(165deg, #2a1245 0%, #180a2e 100%);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+}
+.apply-pick[hidden] { display: none; }
+.apply-pick-text { min-width: 0; }
+.apply-pick-label { font-size: 12.5px; font-weight: 700; color: var(--cb-muted); letter-spacing: 0.01em; }
+.apply-pick-when {
+  margin-top: 2px;
+  font-family: var(--cb-title);
+  font-weight: normal;
+  font-size: 22px;
+  line-height: 1.2;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.apply-pick .btn { flex: 0 0 auto; padding: 12px 18px; font-size: 14.5px; font-weight: 800; }
+@media (max-width: 767px) {
+  .apply-pick { padding: 13px 14px; border-radius: 16px; gap: 10px; }
+  .apply-pick-when { font-size: 19px; }
+  .apply-pick .btn { flex: 1 1 100%; min-height: 46px; }
+}
+
 .cb-steps {
   position: relative;
   list-style: none;

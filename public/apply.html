@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" href="/icon.svg">
+  <meta name="apple-mobile-web-app-title" content="악녀페이">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/home.css">
   <link rel="stylesheet" href="/css/footer.css">
@@ -37,6 +41,15 @@
         <p class="cb-says" data-guide="apply">네 단계면 끝나요. 1번부터 차근차근 따라오세요!</p>
       </div>
     </header>
+
+    <!-- 예약현황에서 고른 시간(/apply?date=&time=)을 이어받아 보여 준다 (guide.js) -->
+    <div class="apply-pick" id="applyPick" hidden>
+      <div class="apply-pick-text">
+        <p class="apply-pick-label">선택한 예약 시간</p>
+        <p class="apply-pick-when" id="applyPickWhen"></p>
+      </div>
+      <a class="btn" id="applyPickGo" href="/#quote">이 시간으로 신청서 쓰기 →</a>
+    </div>
 
     <ol class="cb-steps" aria-label="이용 절차">
       <li><b>견적 확인</b><p>메인 <a href="/#quote">견적</a>에서 등급과 충전 금액을 넣고 예상 금액을 확인한 뒤, 서버와 로그인 방식 등 신청서 항목을 고릅니다.</p></li>

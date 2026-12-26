@@ -70,9 +70,12 @@ body.landing { overflow-x: hidden; }
 @media (max-width: 767px) {
   .hero {
     --m-talk: 14px;
-    --m-vis: clamp(150px, calc(100svh - var(--lp-header-h) - 548px), 330px);
+    /* 모바일에서도 오르카 얼굴이 잘리지 않게 높이를 넉넉히 두고, 이미지는 contain으로 전체를 보여 준다 */
+    --m-vis: clamp(230px, 34svh, 330px);
     min-height: 0;
   }
+  .hero-visual { height: var(--m-vis); }
+  .hero-orca { object-fit: contain; object-position: 50% center; }
   .hero-stage { min-height: 0; }
   .hero-title { margin-top: 8px; line-height: 1.08; }
   .hero-sub { margin-top: 6px; }
@@ -472,7 +475,7 @@ body.landing { overflow-x: hidden; }
 /* 짧은 화면(390×664 등): 제목과 가까운 시간까지 첫 화면에 넣는다 */
 @media (max-width: 767px) and (max-height: 745px) {
   .hero-badge { display: none; }
-  .hero-orca { object-position: 50% 40%; }
+  .hero-orca { object-position: 50% center; }
   .hero { --m-talk: 8px; --m-gap: 6px; --m-pad-top: 2px; }
   .hero-title { margin-top: 0; font-size: 32px; }
   .hero-sub { margin-top: 3px; }

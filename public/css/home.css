@@ -416,8 +416,8 @@ header.top.landing-header nav a[aria-current="page"]::after {
     width: 100%;
     height: 100%;
     max-width: 760px;
-    object-fit: cover;
-    object-position: 50% 12%;
+    object-fit: contain;
+    object-position: 50% center;
     -webkit-mask-image:
       linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
       linear-gradient(to bottom, transparent 0%, #000 6%, #000 86%, transparent 100%);
@@ -493,7 +493,8 @@ header.top.landing-header nav a[aria-current="page"]::after {
     --m-gap: clamp(8px, 1.8svh, 18px);
     --m-copy-h: 258px;
     --m-talk: 72px;
-    --m-vis: clamp(150px, calc(100svh - var(--lp-header-h) - var(--m-talk) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top) - 4px), 330px);
+    /* 오르카 얼굴·어깨·꽃잎이 잘리지 않게 넉넉한 높이를 둔다(contain으로 줄어든 폭은 가운데 정렬) */
+    --m-vis: clamp(230px, 34svh, 330px);
     height: auto;
     min-height: 100svh;
   }
@@ -555,18 +556,18 @@ header.top.landing-header nav a[aria-current="page"]::after {
   .hero-cta { flex-wrap: wrap; }
   .hero-btn, .hero-btn.ghost { flex: 1 1 100%; }
 }
-/* 초소형 화면(폭 360px 미만): 버튼이 두 줄로 쌓여도 치비 상담 버튼에 가리지 않게 비주얼 높이·간격을 줄인다 */
+/* 초소형 화면(폭 360px 미만): 버튼이 두 줄로 쌓여도 치비 상담 버튼에 가리지 않게 간격만 줄인다 */
 @media (max-width: 359px) {
   .hero {
     --m-gap: 8px;
-    --m-vis: clamp(104px, calc(100svh - var(--lp-header-h) - var(--m-talk) - var(--m-copy-h) - var(--m-gap) - var(--m-pad-top)), 330px);
+    --m-vis: clamp(230px, 34svh, 330px);
   }
   .hero-title { margin-top: 8px; }
   .hero-sub { margin-top: 8px; }
   .hero-cta { margin-top: 10px; }
   .hero-btn { height: 42px; }
   .hero-spark.spark-3 { display: none; }
-  .hero-orca { object-position: 50% 40%; }
+  .hero-orca { object-position: 50% center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

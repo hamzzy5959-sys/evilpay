@@ -447,3 +447,23 @@ test("페이지 말풍선(#T-24): 기본 문구는 HTML과 같고, 저장하면 
   assert.ok((await call("GET", "/js/common.js")).t.includes("n.textContent = v")); assert.ok(!(await call("GET", "/css/guide.css")).t.includes("data:"), "CSP가 data: 그림을 막는다"); });
 test("/mvp 재생 버튼(#T-24): HTML·JS·CSS에 남아 있지 않다", async () => { const { call } = setup();
   for (const p of ["/js/mvp-stage.js", "/js/mvp-tiers.js", "/js/admin.js", "/css/mvp.css", "/mvp"]) assert.ok(!/mvp-play|일시정지|자동재생/.test((await call("GET", p)).t), p); });
+test("홈화면 아이콘·매니페스트 + 예약현황 시간 클릭 → 신청하기(/apply) 이동", async () => { const { call } = setup();
+  const m = (await call("GET", "/site.webmanifest")).j;
+  assert.equal(m.name, "악녀페이"); assert.equal(m.short_name, "악녀페이"); assert.equal(m.start_url, "/");
+  assert.equal(m.display, "standalone"); assert.equal(m.theme_color, "#120722"); assert.equal(m.background_color, "#120722");
+  assert.deepEqual(m.icons.map((x) => x.src), ["/icon-192.png", "/icon-512.png"]);
+  for (const f of ["/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]) assert.equal((await call("GET", f)).s, 200, f);
+  for (const p of ["/", "/pricing", "/qna", "/apply", "/reservation", "/notice", "/contact", "/mvp", "/terms", "/privacy", "/404"]) {
+    const { t } = await call("GET", p);
+    for (const x of ['name="apple-mobile-web-app-title" content="악녀페이"', 'rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"',
+      'rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"', 'rel="manifest" href="/site.webmanifest"']) assert.ok(t.includes(x), `${p} ${x}`);
+  }
+  const rj = (await call("GET", "/js/reservation.js")).t;
+  assert.ok(rj.includes("location.href = `/apply?${new URLSearchParams(picked)}`"), "예약현황 시간 클릭 → 신청하기 이동");
+  assert.ok(!rj.includes("문의 문구가 복사돼요") && !rj.includes("navigator.clipboard"), "예약현황에서 문의 문구 복사 제거");
+  assert.ok(rj.includes('"신청하기"'), "예약 가능 칸 이름은 신청하기");
+  assert.ok((await call("GET", "/apply")).t.includes('id="applyPick"'), "신청하기 고른 시간 안내");
+  assert.ok((await call("GET", "/js/guide.js")).t.includes("applyPick") && (await call("GET", "/js/guide.js")).t.includes("evilpayPick"));
+  const hj = (await call("GET", "/js/home.js")).t; assert.ok(hj.includes("evilpayPick") && hj.includes("slotLabel(pick.date, pick.time)"), "신청서에 희망 일시 연결");
+  assert.equal((await call("GET", "/apply?date=2026-12-27&time=18%3A00")).s, 200);
+});

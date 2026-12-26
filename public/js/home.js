@@ -1,9 +1,15 @@
 import { $, el, won, get, toast, ask, channels, frame, popups } from "./common.js";
 import { splitForm, quoteLines } from "./quote.js";
 import { SERVERS, LOGINS, ROUTES, GIFTS, months, agreeItems, checkApply, applyText } from "./apply-form.js";
+import { slotLabel, isDate } from "./rules.js";
 import { mountSlots, drawBar, drawPrice } from "./home-live.js";
 
 let site, pricing, step = 1;
+// 예약현황에서 고른 시간(sessionStorage.evilpayPick). 신청서에 희망 일시로 넣고 신청 월을 그 달로 맞춘다
+const readPick = () => {
+  try { const p = JSON.parse(sessionStorage.evilpayPick ?? "null"); return p && isDate(p.date) && /^\d{2}:00$/.test(p.time) ? p : null; } catch { return null; }
+};
+let pick = readPick();
 const STEPS = 5, RESULT = 3, FORM = 4, PICKS = ["month", "server", "login", "route"], FIELDS = ["total", "voucher", "cash"];
 const picked = (n) => $(`input[name=${n}]:checked`)?.value;
 const tiers = () => [...pricing.tiers].sort((a, b) => a.target_amount - b.target_amount);
@@ -78,6 +84,7 @@ function drawApply(saved) {
   $("#agree").replaceChildren(...agreeItems(site.settings.agree_text).map((text, i) => el("label", {},
     el("input", { type: "checkbox", id: `agree${i}`, value: text, checked: !!saved?.agreed?.includes(text) }), el("span", { textContent: text }))));
   PICKS.forEach((id) => { $(`#${id}`).value = saved?.[id] ?? ""; if ($(`#${id}`).selectedIndex < 0) $(`#${id}`).value = ""; });
+  if (pick && [...$("#month").options].some((o) => o.value === pick.date.slice(0, 7))) $("#month").value = pick.date.slice(0, 7);
   GIFTS.forEach(([id]) => { $(`#${id}`).value = saved?.used?.[id] ?? ""; });
 }
 
@@ -105,7 +112,7 @@ function renderStep(next) {
   if (step === 2) drawSplit();
   if (step === RESULT) drawResult();
   if (step === FORM) applyError();
-  if (step === STEPS) { $("#applyText").value = applyText(calc(), applied()); $("#sendNote").textContent = ""; }
+  if (step === STEPS) { $("#applyText").value = applyText(calc(), applied(), pick ? slotLabel(pick.date, pick.time) : ""); $("#sendNote").textContent = ""; }
 }
 
 function drawSite() {
@@ -176,6 +183,8 @@ function goNext() {
 $("#nextStep").addEventListener("click", goNext);
 $("#resetStep").addEventListener("click", () => {
   FIELDS.forEach((id) => { $(`#${id}`).value = ""; });
+  pick = null;
+  try { sessionStorage.removeItem("evilpayPick"); } catch { /* 저장이 막힌 브라우저 */ }
   drawApply();
   remember();
   renderStep(1);
