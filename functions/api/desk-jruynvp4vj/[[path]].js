@@ -33,7 +33,7 @@ const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 const routes = {
   "GET all": async ({ db, env, actor }) => {
-    const [tiers, settings, slots, overrides, orders, waiting, notices, images, popups, revs, marks, box, deposits, health, month] = await Promise.all([
+    const [tiers, settings, slots, overrides, orders, waiting, notices, images, popups, revs, marks, box, deposits, health, month, unregistered] = await Promise.all([
       all(db.prepare("SELECT name,sort,active,target_amount,voucher_per_10k,cash_per_10k FROM tiers ORDER BY sort")),
       all(db.prepare("SELECT key,value,rev FROM settings")),
       all(db.prepare("SELECT * FROM time_slots")), all(db.prepare("SELECT * FROM slot_overrides WHERE date>=?1 ORDER BY date,hour").bind(kst(Date.now() - 6 * 3600e3).slice(0, 10))), // 새벽 6시까지는 전날 영업일
@@ -44,11 +44,12 @@ const routes = {
       all(db.prepare("SELECT b.id,b.code,b.status,b.tries,b.error,b.created_at,b.sent_at,o.name,o.slot_date,o.reserve_time,o.status AS order_status FROM outbox b LEFT JOIN orders o ON o.code=b.code ORDER BY b.id DESC LIMIT 50")),
       all(db.prepare("SELECT d.id,d.provider,d.ref,d.code,d.result,d.at,d.resolved_at,o.name,o.slot_date,o.reserve_time,o.quoted_price,o.status AS order_status FROM deposits d LEFT JOIN orders o ON o.code=d.code ORDER BY d.id DESC LIMIT 50")),
       all(db.prepare("SELECT * FROM integration_health")),
-      db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE status IN('sent','unknown') AND created_at>=datetime('now','+9 hours','start of month','-9 hours')").first()]);
+      db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE status IN('sent','unknown') AND created_at>=datetime('now','+9 hours','start of month','-9 hours')").first(),
+      all(db.prepare("SELECT o.code,o.name,o.slot_date,o.reserve_time,o.quoted_price,p.at FROM pay_requests p JOIN orders o ON o.code=p.code WHERE p.status='failed' AND p.tries>0 AND o.status='pending_payment' AND p.amount=o.quoted_price ORDER BY p.at LIMIT 20"))]);
     const map = Object.fromEntries(settings.map((s) => [s.key, s.value])), tt = copyOf(readCopy(map));
     return json({ tiers, slots, overrides, orders, unpaid: waiting, popups,
       revs: Object.fromEntries(Object.values(revs).filter((s) => READ_KEYS.includes(s.key)).map((s) => [s.key, s.rev])), versions: marks,
-      auto: { outbox: box.map((b) => ({ ...b, text: b.slot_date ? confirmText(b, tt) : "" })), deposits, sent: month.n, account: !!account(map), event: EVENT_NAME, secrets: secrets(env) },
+      auto: { outbox: box.map((b) => ({ ...b, text: b.slot_date ? confirmText(b, tt) : "" })), deposits, unregistered, sent: month.n, account: !!account(map), event: EVENT_NAME, secrets: secrets(env) },
       health: Object.fromEntries(health.map((h) => [h.name, h])), login: actor, test: env.TEST_ADMIN_OPEN === "1", texts: { check: tt("chatbot.check"), nospace: tt("chatbot.nospace") },
       settings: Object.fromEntries(settings.filter((s) => READ_KEYS.includes(s.key)).map((s) => [s.key, s.value])),
       notices: notices.map((n) => ({ ...n, images: images.filter((i) => i.notice_id === n.id).map((i) => i.r2_key) })) });
@@ -120,13 +121,16 @@ const routes = {
     return new Response(res.body, { headers: PREVIEW_HEADERS });
   },
   "POST outbox/retry": async ({ db, env, body }) => {
-    const r = await db.prepare("UPDATE outbox SET status='queued',tries=0,error=NULL WHERE id=?1 AND status IN('failed','manual','unknown') RETURNING code").bind(int(body.id, 1, 1e12) ? body.id : 0).first();
+    const r = await db.prepare("UPDATE outbox SET status='queued',tries=0,error=NULL,task_id=NULL WHERE id=?1 AND status IN('failed','manual','unknown') RETURNING code").bind(int(body.id, 1, 1e12) ? body.id : 0).first();
     if (!r) return fail("다시 보낼 수 없는 건입니다.", 409);
     await drain(env, { code: r.code });
     const { status } = await db.prepare("SELECT status FROM outbox WHERE id=?1").bind(body.id).first();
-    return status === "sent" ? json({ ok: true }) : fail(status === "manual" ? "이 예약은 카톡으로 자동 발송할 수 없습니다. 안내 문구를 복사해 직접 보내 주세요." : "보내지 못했습니다. 안내 문구를 복사해 직접 보내 주세요.", 409);
+    return status === "sent" || status === "sending" ? json({ ok: true }) : fail(status === "manual" ? "이 예약은 카톡으로 자동 발송할 수 없습니다. 안내 문구를 복사해 직접 보내 주세요." : "보내지 못했습니다. 안내 문구를 복사해 직접 보내 주세요.", 409);
   },
-  "POST outbox/done": async ({ db, body }) => { await db.prepare("UPDATE outbox SET status='sent',error='by_hand',sent_at=datetime('now') WHERE id=?1 AND status IN('failed','manual','unknown')").bind(int(body.id, 1, 1e12) ? body.id : 0).run(); return json({ ok: true }); },
+  "POST outbox/done": async ({ db, body }) => {
+    const r = await db.prepare("UPDATE outbox SET status='sent',error='by_hand',sent_at=datetime('now') WHERE id=?1 AND status IN('failed','manual','unknown') RETURNING code").bind(int(body.id, 1, 1e12) ? body.id : 0).first();
+    if (r) await db.prepare("DELETE FROM notify_targets WHERE code=?1").bind(r.code).run();   // 더 보낼 일이 없으므로 발송용 키를 지운다
+    return json({ ok: true }); },
   "POST deposits/resolve": async ({ db, body, actor }) => {
     const r = await db.prepare("UPDATE deposits SET resolved_at=datetime('now') WHERE id=?1 AND resolved_at IS NULL RETURNING ref").bind(int(body.id, 1, 1e12) ? body.id : 0).first(); if (!r) return fail("이미 처리한 건입니다.", 409);
     await db.prepare("INSERT INTO audit_log(code,actor,after) VALUES(?1,?2,'입금·환불 확인 처리함')").bind(r.ref, actor).run(); return json({ ok: true });

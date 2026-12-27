@@ -54,6 +54,7 @@ export async function loadSite() {
   const changed = setCopy({ ...readCopy(copy), ...draft() });
   savedCopy = copy;
   hours = hoursText(talkOf(s).talk);
+  document.querySelectorAll("[data-auto]").forEach((n) => { n.hidden = !site.auto && !PREVIEW; });   // 자동 확정이 꺼져 있으면 약속하지 않는다(#T-27)
   paint();
   if (changed) redraw.forEach((fn) => fn());
   if (!PREVIEW) try { localStorage[SAVED] = JSON.stringify({ hours, copy }); } catch { /* 저장이 막힌 브라우저 */ }

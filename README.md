@@ -45,8 +45,11 @@
 - 사장님 설명서: `public/js/admin/guide-text.js` → `node scripts/build-guide.mjs` → `docs/owner-guide.html`(납품본)
 
 ### 자동 예약·알림 (비밀값이 없으면 꺼져 있다)
-- 카톡 확정 메시지(챗봇 Event API): `KAKAO_REST_API_KEY`, `KAKAO_BOT_ID`, `NOTIFY_ENC_KEY`(긴 임의 값). 이벤트 이름 `reservation_confirmed`, 전달값 `code`·`when`·`message`. 없으면 관리자에 '직접 보내기'로 남는다. cron 워커에도 같은 값을 넣으면 남은 건을 10분마다 다시 보낸다
-- 입금 자동 확인(페이액션): `PAYACTION_API_KEY`, `PAYACTION_MALL_ID`, `PAYACTION_WEBHOOK_KEY`, 웹훅 `POST /api/deposit-hook`. 연결 뒤에도 자동 확정은 관리자에서 따로 켠다
+- 카톡 확정 메시지(챗봇 Event API): `KAKAO_REST_API_KEY`, `KAKAO_BOT_ID`, `NOTIFY_ENC_KEY`(긴 임의 값). 이벤트 이름 `reservation_confirmed`, 전달값 `code`·`when`·`message`. 없으면 관리자에 '직접 보내기'로 남는다. 카카오가 접수한 뒤 `GET /v1/tasks/{taskId}`로 도착을 확인해야 '보냄'이 된다. 바로 확인되지 않은 건은 cron이 이어서 보고, 60분이 지나면 '확인 필요'로 둔다. **cron 워커에도 같은 값을 넣는다**
+- 입금 자동 확인(페이액션): `PAYACTION_API_KEY`, `PAYACTION_MALL_ID`, `PAYACTION_WEBHOOK_KEY`, 웹훅 `POST /api/deposit-hook`. 연결 뒤에도 자동 확정은 관리자에서 따로 켠다. 등록 실패는 cron이 6번까지 다시 시도하므로 **cron 워커에도 같은 값을 넣는다**
+- 사장님 알림(`functions/_lib/alerts.js`): ✅ 자동 확정과 카톡 도착 · ⚠️ 확정됐지만 카톡을 직접 보내야 함 · 🚨 입금 확인 필요. cron에 `DISCORD_BOT_TOKEN`이 있으면 관리자 채널로, 없으면 `UNPAID_WEBHOOK_URL`로 보낸다. 보냄 여부는 `told_at`에 남고 실패하면 하루 동안 다시 보낸다
+- 입금 알림은 처리를 끝내야 `deposits.done_at`이 남는다. 도중에 오류가 나면 500을 돌려주고, 재전송이나 cron이 이어서 처리한다. 예약 시간이 지난 뒤 들어온 입금은 자동 확정하지 않는다(`past`)
+- **#T-27 배포 순서: ① `migrations/2026-12-27-t27.sql` 한 번 실행 → ② 코드 배포 → ③ `cron` 배포.** t26을 먼저 실행한 DB여야 한다
 - **두 서비스의 요청 형식은 실제로 연결해 시험하지 못했다.** 켜기 전에 공식 문서와 대조하고 시험 1건으로 확인한다
 - 입금 계좌는 `risk_text`에 '테스트 사이트'가 남아 있으면 손님에게 안내하지 않는다. 로그인 없는 테스트 배포에는 실제 계좌와 키를 넣지 않는다
 

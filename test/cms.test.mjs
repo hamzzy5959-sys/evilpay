@@ -16,8 +16,9 @@ import { applyText, checkApply, months } from "../public/js/apply-form.js";
 import { splitForm } from "../public/js/quote.js";
 import { kst } from "../public/js/rules.js";
 import { SECURITY, SHARE_IMAGE } from "../functions/_lib/pages.js";
-import { drain, open, seal } from "../functions/_lib/notify.js";
+import { checkSent, drain, open, seal, timing } from "../functions/_lib/notify.js";
 import { run as cron } from "../cron/worker.js";
+timing.waits = [0];
 
 const O = "http://localhost", root = new URL("../", import.meta.url), read = (f) => readFileSync(new URL(f, root), "utf8");
 const day = (n) => kst(Date.now() + n * 864e5).slice(0, 10), D = day(2), PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 0]);
@@ -29,7 +30,7 @@ function setup(more = {}) {
   return { env, call, adm, all, sql: (q) => env.DB.raw.prepare(q).all(), site: async () => (await call("GET", "/api/site")).j };
 }
 const PAGES = ["index", "notice", "apply", "mvp", "pricing", "qna", "reservation", "contact", "terms", "privacy", "404"];
-const NEW = ["talk.label_both", "talk.label_talk", "talk.label_work", "talk.all_day", "talk.next_day", "chatbot.deposit", "chatbot.deposit_manual", "chatbot.check", "chatbot.nospace"];
+const NEW = ["talk.label_both", "talk.label_talk", "talk.label_work", "talk.all_day", "talk.next_day", "chatbot.deposit", "chatbot.deposit_manual", "chatbot.check", "chatbot.nospace", "common.auto_note"];
 
 /* ---------- 문구 목록 ---------- */
 test("문구 전수 목록 404칸이 모두 편집 대상이고, 화면·챗봇이 실제로 쓴다", () => {
@@ -234,7 +235,8 @@ test("마이그레이션: 예전 DB에 실행한 구조가 새 스키마와 같�
   const fresh = new DatabaseSync(":memory:"); fresh.exec(read("schema.sql"));
   const old = new DatabaseSync(":memory:"), s = read("schema.sql"); old.exec(s.slice(0, s.indexOf("-- 저장 직전 값을 보관하고")).replace(", rev INTEGER NOT NULL DEFAULT 0, updated_by TEXT);", ");"));
   old.exec("UPDATE settings SET value='직접 고친 글' WHERE key='unpaid_text'"); const rows = (db) => JSON.stringify(db.prepare("SELECT key,value FROM settings ORDER BY key").all()), before = rows(old);
-  old.exec(read("migrations/2026-12-27-t26.sql")); assert.deepEqual(shape(old), shape(fresh)); assert.equal(rows(old), before); assert.deepEqual(old.prepare("PRAGMA table_info(settings)").all().map((x) => x.name), ["key", "value", "rev", "updated_by"]);
+  old.exec(read("migrations/2026-12-27-t26.sql")); old.exec("INSERT INTO deposits(provider,ref,result) VALUES('payaction','EP-1','no_seat'); INSERT INTO pay_requests(ref,code,amount,status) VALUES('EP-1','EP-1',5,'failed')");
+  old.exec(read("migrations/2026-12-27-t27.sql")); assert.throws(() => old.exec(read("migrations/2026-12-27-t27.sql"))); assert.deepEqual({ ...old.prepare("SELECT ref,result,done_at=at AND told_at=at AS done,resolved_at FROM deposits").get() }, { ref: "EP-1", result: "no_seat", done: 1, resolved_at: null }); assert.equal(old.prepare("SELECT amount FROM pay_requests").get().amount, 5); assert.deepEqual(shape(old), shape(fresh)); assert.equal(rows(old), before); assert.deepEqual(old.prepare("PRAGMA table_info(settings)").all().map((x) => x.name), ["key", "value", "rev", "updated_by"]);
   old.exec("INSERT INTO settings(key,value) VALUES('pay_text','예전 코드') ON CONFLICT(key) DO UPDATE SET value=excluded.value"); assert.equal(old.prepare("SELECT value FROM settings WHERE key='pay_text'").get().value, "예전 코드"); });
 
 /* ---------- 관리자 화면·설명서 ---------- */
@@ -286,19 +288,19 @@ test("연결값: 카톡 주소는 pf.kakao.com만, 계좌·디스코드·챗봇 
 
 /* ---------- 자동 예약·알림 ---------- */
 const KEYS = { KAKAO_SKILL_KEY: "k", KAKAO_USER_SALT: "s", KAKAO_REST_API_KEY: "rest-secret", KAKAO_BOT_ID: "bot", NOTIFY_ENC_KEY: "enc-secret" }, PAY = { PAYACTION_API_KEY: "pa", PAYACTION_MALL_ID: "mall", PAYACTION_WEBHOOK_KEY: "hook" };
-function auto(tc, keys = KEYS, reply = () => Response.json({ taskId: "T1", status: "SUCCESS" })) {
+function auto(tc, keys = KEYS, reply = (u) => Response.json(u.includes("/v1/tasks/") ? { taskId: "T1", status: "ALL SUCCESS", successCount: 1, fail: { count: 0 } } : { taskId: "T1", status: "SUCCESS" })) {
   const k = setup(keys), calls = []; tc.mock.method(console, "error", () => {}); tc.mock.method(globalThis, "fetch", async (u, o) => { calls.push([String(u), o?.body ? JSON.parse(o.body) : null, o?.headers]); return reply(String(u)); });
   const send = async (p = {}, uid = "user-1") => (await k.call("POST", "/api/kakao-skill", { action: { params: { name: "악녀", tier: "실버", amount: "30만", pay: "현금", date: D, time: "20:00", ...p } }, userRequest: { user: { id: uid } } }, { "x-skill-key": "k" })).j.template.outputs[0].simpleText.text;
   const pay = async () => k.adm("PUT", "settings", { pay_bank: "시험은행", pay_account: "110-123", pay_holder: "홍길동", risk_text: "실제 유의사항" });
   const hook = (ref, h = {}) => k.call("POST", "/api/deposit-hook", { order_number: ref, order_status: "매칭완료" }, { "x-webhook-key": "hook", "x-mall-id": "mall", ...h });
-  const kakao = () => calls.filter(([u]) => u.includes("bot-api.kakao.com"));
+  const kakao = () => calls.filter(([u]) => u.includes("bot-api.kakao.com/v2/"));
   return { ...k, calls, send, pay, hook, kakao, code: () => k.sql("SELECT code FROM orders ORDER BY id DESC LIMIT 1")[0].code };
 }
 test("챗봇 입금 안내: 계좌와 '끝 4자리만', 자동 확정이 꺼져 있으면 확인 뒤 확정으로 안내. 테스트 유의사항이 남아 있으면 계좌를 알리지 않는다", async (tc) => { const k = auto(tc, { ...KEYS, ...PAY });
-  let s = await k.send(); assert.ok(!s.includes("110-123") && s.includes(`접수번호 끝 4자리(${k.code().slice(-4)})만`)); assert.ok(!s.includes("뒤에"));
+  let s = await k.send(); assert.ok(!s.includes("110-123") && s.includes(`접수번호 끝 4글자(${k.code().slice(-4)})만`)); assert.ok(!s.includes("뒤에"));
   await k.adm("PUT", "settings", { pay_bank: "시험은행", pay_account: "110-123", pay_holder: "홍길동" }); assert.ok(!(await k.send({ time: "21:00" }, "u2")).includes("110-123"), "테스트 사이트 유의사항이 남아 있다");
-  await k.pay(); s = await k.send({ time: "22:00" }, "u3"); for (const x of ["시험은행 110-123", "예금주: 홍길동", "87,000원", `입금자명: ${k.code().slice(-4)} (접수번호 끝 4자리만`, "확인한 뒤 확정", "채널을 꼭 '추가'"]) assert.ok(s.includes(x), `${x}\n${s}`); assert.ok(!s.includes("자동으로 확정"));
-  await k.adm("PUT", "settings", { auto_confirm: "1" }); assert.match(await k.send({ time: "23:00" }, "u4"), /자동으로 확정/);
+  await k.pay(); s = await k.send({ time: "22:00" }, "u3"); for (const x of ["시험은행 110-123", "예금주: 홍길동", "87,000원", `입금자명: ${k.code().slice(-4)} (성함·띄어쓰기 빼고 접수번호 끝 4글자만`, "확인한 뒤 확정", "채널을 꼭 [추가]"]) assert.ok(s.includes(x), `${x}\n${s}`); assert.ok(!/자동으로 확정|1~5분/.test(s));
+  await k.adm("PUT", "settings", { auto_confirm: "1" }); assert.match(await k.send({ time: "23:00" }, "u4"), /자동으로 확정[\s\S]*1~5분 내/);
   await k.adm("PUT", "copy", { changes: { "chatbot.reply_17": "번호는 {접수번호}", "chatbot.reply_12": "등급을 골라요" } }); assert.match(await k.send({ time: "19:00" }, "u5"), /^번호는 EP-/); assert.equal(await k.send({ tier: "없음" }, "u6"), "등급을 골라요"); });
 test("확정 메시지: 누가 확정하든 한 번만 보내고, 사용자 키는 암호화해 두었다가 보낸 뒤 지운다", async (tc) => { const k = auto(tc); await k.send(); const code = k.code();
   const [x] = k.sql("SELECT * FROM notify_targets"); assert.ok(!x.bot_user_key_enc.includes("user-1")); assert.equal(await open("enc-secret", x.bot_user_key_enc), "user-1"); await assert.rejects(open("다른 키", x.bot_user_key_enc));
@@ -324,6 +326,35 @@ test("금액을 바꾸면 예전 등록을 빼고 새 번호로 등록한다", a
   await k.adm("PUT", "orders", { code, date: D, time: "20:00", amount: 6e5, tier: "골드", pay_type: "normal" }); assert.deepEqual(k.sql("SELECT ref,amount,status FROM pay_requests ORDER BY ref").map((x) => ({ ...x })), [{ ref: code, amount: 87000, status: "excluded" }, { ref: `${code}-2`, amount: 174000, status: "registered" }]); });
 test("자리 자동 풀기: 입금 자동 확인이 끊기면 멈춘다", async (tc) => { const k = auto(tc, { ...KEYS, ...PAY }); await k.adm("PUT", "settings", { auto_confirm: "1", release_overdue: "1" }); await k.send(); k.env.DB.raw.exec("UPDATE orders SET pay_due_at=datetime('now','-1 minute')"); const state = async () => (await k.call("GET", `/api/status?date=${D}`)).j.slots.find((s) => s.time === "20:00").state;
   assert.equal(await state(), "open"); k.env.DB.raw.exec("UPDATE integration_health SET last_fail_at=datetime('now','+1 second') WHERE name='payaction'"); assert.equal(await state(), "full"); });
+/* ---------- #T-27: 사장님 알림, 이어서 처리, 등록 재시도, 도착 확인, 지난 예약 ---------- */
+const BOT = { DISCORD_BOT_TOKEN: "bot-secret" }, taskReply = (d, talk = { taskId: "T1", status: "SUCCESS" }) => (u) => (u.includes("/v1/tasks/") ? (d ? Response.json(d) : new Response("{}", { status: 404 })) : u.includes("bot-api") ? Response.json(talk) : Response.json({ status: "success" }));
+async function owner(tc, reply, more = {}) {
+  const k = auto(tc, { ...KEYS, ...PAY, ...BOT, ...more }, reply); k.env.DB.raw.exec("INSERT INTO settings(key,value) VALUES('discord_admin_channel_id','123456789012345678') ON CONFLICT(key) DO UPDATE SET value=excluded.value"); await k.adm("PUT", "settings", { auto_confirm: "1" });
+  return { ...k, told: () => k.calls.filter(([u, b]) => u.includes("discord.com") && /^[✅⚠🚨]/u.test(b?.content ?? "")).map(([, b]) => b.content), old: (sql) => k.env.DB.raw.exec(sql) };
+}
+test("사장님 알림: 정상 자동 확정은 ✅ 한 번, 가린 이름과 금액·카톡 결과가 있고 같은 웹훅이 또 와도 늘지 않는다", async (tc) => { const k = await owner(tc); await k.send(); const code = k.code(); await k.hook(code); await k.hook(code); await cron(k.env, fetch);
+  const [a, ...rest] = k.told(); assert.equal(rest.length, 0); assert.ok(a.startsWith("✅ [자동 확정] 입금 확인 및 예약 확정 완료 (하실 일 없음)\n")); for (const x of [code, "악**", "87,000원", "손님 카톡: 발송 완료"]) assert.ok(a.includes(x), x); });
+test("카톡이 도착하지 않으면 '보냄'이 아니라 실패로 적고 ⚠️와 복사할 문구를 보낸다. 다시 보낼 수 있게 키는 남긴다", async (tc) => { const k = await owner(tc, taskReply({ status: "SUCCESS", successCount: 0, fail: { count: 1 } })); await k.send(); const code = k.code(); await k.hook(code);
+  const [b] = (await k.all()).auto.outbox; assert.deepEqual([b.status, b.error, b.sent_at], ["failed", "not_delivered", null]); assert.equal(k.sql("SELECT COUNT(*) n FROM notify_targets")[0].n, 1); const [a] = k.told(); assert.ok(a.startsWith("⚠️ [자동 확정 · 카톡 직접 안내 필요]") && a.includes("```\n입금이 확인되어") && a.includes(`접수번호: ${code}`));
+  await drain(k.env); assert.equal(k.kakao().length, 1, "저절로 다시 보내지 않는다"); assert.equal((await k.adm("POST", "outbox/done", { id: b.id })).s, 200); assert.equal(k.sql("SELECT COUNT(*) n FROM notify_targets")[0].n, 0); });
+test("도착 결과를 아직 모르면 기다렸다가 cron이 확인한 뒤 알리고, 60분이 지나면 '확인 필요'로 둔다", async (tc) => { let task = null; const k = await owner(tc, (u) => taskReply(task)(u)); await k.send(); await k.hook(k.code());
+  assert.equal(k.sql("SELECT status FROM outbox")[0].status, "sending"); assert.equal(k.told().length, 0); task = { successCount: 1 }; await checkSent(k.env); await cron(k.env, fetch); assert.match(k.told()[0], /^✅/); assert.equal(k.told().length, 1);
+  task = { status: "모르는 값" }; await k.send({ time: "21:00" }, "u2"); await k.hook(k.code()); k.old("UPDATE outbox SET claimed_at=datetime('now','-61 minutes') WHERE status='sending'"); await cron(k.env, fetch); assert.equal(k.sql("SELECT error FROM outbox ORDER BY id DESC")[0].error, "no_result"); assert.match(k.told()[1], /^⚠️ \[자동 확정 · 카톡 확인 필요\]/); assert.equal(k.kakao().length, 2); });
+test("웹훅 처리 중 오류: 500을 돌려주고 재전송이 이어서 확정한다. 재전송이 없으면 cron이 끝낸다", async (tc) => { const k = await owner(tc), db = k.env.DB, real = db.prepare, broken = (re) => { db.prepare = (q) => { if (re.test(q)) throw new Error("DB 끊김"); return real(q); }; };
+  await k.send(); const a = k.code(); broken(/^UPDATE orders SET status='confirmed'/); assert.equal((await k.hook(a)).s, 500); db.prepare = real; assert.equal(k.sql("SELECT status FROM orders")[0].status, "pending_payment"); assert.equal(k.told().length, 0); assert.equal((await k.hook(a)).s, 200); assert.equal(k.sql("SELECT result FROM deposits")[0].result, "confirmed"); assert.equal(k.told().length, 1);
+  // 예약은 확정됐지만 결과를 적기 전에 멈춘 경우
+  await k.send({ time: "21:00" }, "u2"); const b = k.code(); broken(/^UPDATE deposits SET code/); assert.equal((await k.hook(b)).s, 500); db.prepare = real; k.old("UPDATE deposits SET at=datetime('now','-2 minutes') WHERE done_at IS NULL"); await cron(k.env, fetch); assert.equal(k.sql("SELECT result FROM deposits ORDER BY id DESC")[0].result, "confirmed"); assert.equal(k.told().filter((x) => x.includes(b) && x.startsWith("✅")).length, 1); assert.equal(k.kakao().length, 2); });
+test("주문 등록 실패: 바로 한 번 더, 그 뒤 cron이 같은 번호·처음 시각으로 6번까지. 알림은 한 번, 관리자 할 일에도 남는다", async (tc) => { let up = false; const k = await owner(tc, (u) => (u.includes("payaction.app") && !up ? new Response("{}", { status: 503 }) : taskReply({ successCount: 1 })(u))), orders = () => k.calls.filter(([u]) => u.endsWith("/order")).map(([, b]) => b);
+  await k.send(); const code = k.code(); assert.equal(orders().length, 2); assert.equal(k.told().length, 1); assert.match(k.told()[0], /^🚨 \[입금 확인 필요\] 입금 자동 확인 등록에 실패/); assert.equal((await k.all()).auto.unregistered[0].code, code);
+  k.old("UPDATE orders SET created_at=datetime('now','-5 minutes'); UPDATE pay_requests SET at=datetime('now','-5 minutes')"); for (let i = 0; i < 8; i++) await cron(k.env, fetch); assert.equal(orders().length, 7); assert.equal(k.told().length, 1);
+  k.old("UPDATE pay_requests SET tries=1"); up = true; await cron(k.env, fetch); const last = orders().at(-1), [p] = k.sql("SELECT * FROM pay_requests"); assert.equal(last.order_number, code); assert.match(last.order_date, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+09:00$/); assert.equal(Date.parse(last.order_date), Date.parse(`${p.at.replace(" ", "T")}Z`)); assert.equal(p.status, "registered"); assert.equal((await k.all()).auto.unregistered.length, 0); });
+test("예약 시간이 지난 뒤 입금: 확정하지 않고 🚨. 시간 전에 받은 알림을 늦게 처리하면 확정한다", async (tc) => { const k = await owner(tc); await k.send(); const a = k.code(), past = kst(Date.now() - 36e5); k.old(`UPDATE orders SET slot_date='${past.slice(0, 10)}',reserve_time='${past.slice(11)}' WHERE code='${a}'`); await k.hook(a);
+  assert.equal(k.sql("SELECT status FROM orders")[0].status, "pending_payment"); assert.equal(k.sql("SELECT result FROM deposits")[0].result, "past"); assert.equal(k.kakao().length, 0); assert.match(k.told()[0], /^🚨 \[입금 확인 필요\] 예약 시간이 지난 뒤/);
+  k.old("DELETE FROM deposits; INSERT INTO deposits(provider,ref,at) VALUES('payaction','" + a + "',datetime('now','-2 hours'))"); await cron(k.env, fetch); assert.equal(k.sql("SELECT status FROM orders")[0].status, "confirmed"); });
+test("디스코드 발송이 실패하면 다음 cron이 다시 보낸다. cron에 봇이 없으면 미입금 알림 채널로 보낸다", async (tc) => { let down = true; const k = await owner(tc, (u) => (u.includes("discord.com") && down ? new Response("{}", { status: 500 }) : taskReply({ successCount: 1 })(u))); await k.send(); await k.hook(k.code()); assert.equal(k.told().length, 1); down = false; await cron(k.env, fetch); assert.equal(k.told().length, 2); await cron(k.env, fetch); assert.equal(k.told().length, 2);
+  await k.send({ time: "21:00" }, "u2"); down = true; await k.hook(k.code()); const sent = []; await cron({ DB: k.env.DB, UNPAID_WEBHOOK_URL: "https://hook" }, async (_u, o) => { sent.push(JSON.parse(o.body).content); return new Response("{}"); }); assert.equal(sent.filter((x) => x.startsWith("✅")).length, 1); });
+test("챗봇 접수 안내는 자동 확정과 카톡 발송이 모두 켜졌을 때만 보인다", async (tc) => { const k = auto(tc, { ...KEYS, ...PAY }); assert.equal((await k.site()).auto, false); await k.adm("PUT", "settings", { auto_confirm: "1" }); assert.equal((await k.site()).auto, true); k.env.KAKAO_BOT_ID = ""; assert.equal((await k.site()).auto, false);
+  for (const p of ["apply", "reservation"]) assert.match(read(`public/${p}.html`), /data-auto data-t="common\.auto_note" hidden/); });
 test("입금을 기다리는 예약끼리는 끝 4자리가 겹치지 않는다", async (tc) => { const k = auto(tc); let i = 0; const seq = [...Array(4).fill(0), ...Array(4).fill(0), ...Array(4).fill(1), ...Array(200).fill(2)]; tc.mock.method(crypto, "getRandomValues", (a) => { a.fill(seq[i++] ?? 3); return a; });
   await k.send(); const a = k.code(); i = 4; await k.send({ time: "21:00", date: day(3) }, "u2"); assert.notEqual(k.code().slice(-4), a.slice(-4)); });
 test("cron: 할 일이 없어도 실행 시각을 남기고, 시험 요청을 한 번 보내며, 오래된 사용자 키를 지운다", async () => { const { env, adm, sql } = setup({ UNPAID_WEBHOOK_URL: "https://hook" }), sent = [], ok = async (u, o) => { sent.push(JSON.parse(o.body).content); return new Response("{}"); };

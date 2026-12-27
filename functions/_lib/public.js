@@ -1,4 +1,5 @@
 import { kst, lastDate } from "../../public/js/rules.js";
+import { secrets } from "./health.js";
 import { RELEASED } from "./orders.js";
 import { loadPricing } from "./pricing-store.js";
 import { adminInt } from "./quote.js";
@@ -12,7 +13,8 @@ export const PUBLIC_KEYS = ["hours_text", "contact_text", "pay_text", "unpaid_te
 const DUE_TEXT = ["contact_text", "pay_text", "unpaid_text", "risk_text", "agree_text", "qna_text", "qna_json", "terms_text"];
 const rows = async (stmt) => (await stmt.all()).results;
 
-export async function site(db) {
+// auto: 자동 확정과 카톡 발송이 모두 켜져 있을 때만 true. '입금 후 자동 확정 알림' 안내를 이때만 보여 준다(#T-27)
+export async function site(db, env = {}) {
   const [pricing, settings, popups, notices] = await Promise.all([
     loadPricing(db),
     rows(db.prepare("SELECT key,value FROM settings")),
@@ -20,7 +22,8 @@ export async function site(db) {
     rows(db.prepare("SELECT id,title,pinned,created_at FROM notices WHERE published=1 ORDER BY pinned DESC,id DESC LIMIT 5")),
   ]);
   const due = `${adminInt(settings.find((s) => s.key === "pay_due_hours")?.value) ?? 3}시간`;
-  return { tiers: pricing.tiers, cap: pricing.cap, popups, notices,
+  const ready = secrets(env), auto = ready.kakao_skill && ready.payaction && ready.kakao_event && settings.some((s) => s.key === "auto_confirm" && s.value === "1");
+  return { auto, tiers: pricing.tiers, cap: pricing.cap, popups, notices,
     settings: Object.fromEntries(settings.filter((s) => PUBLIC_KEYS.includes(s.key)).map((s) => [s.key, DUE_TEXT.includes(s.key) ? s.value.replaceAll("{입금기한}", due) : s.value])) };
 }
 

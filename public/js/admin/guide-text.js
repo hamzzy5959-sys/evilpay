@@ -52,12 +52,12 @@ ${box("이 표는 정하기 위한 안내이며 법률 자문이 아닙니다. �
 ["g7", "부록: 담당자(개발자) 전달용", `<p>사장님은 읽지 않으셔도 됩니다. 연결이 바뀌면 이 부분을 담당자에게 보내세요. 키 값은 이 문서에 적지 않습니다.</p>${table(["바뀐 것", "담당자가 할 일", "확인"], [
 ["챗봇 접속 키", "Pages 비밀값 <code>KAKAO_SKILL_KEY</code>와 챗봇 스킬 헤더 <code>x-skill-key</code>를 같은 새 값으로 바꾸고 재배포. <code>KAKAO_USER_SALT</code>는 채널이 바뀌어도 바꾸지 않음", "챗봇 시험 접수 1건"],
 ["챗봇·채널 새로 만들기", "스킬 주소 <code>/api/kakao-skill</code>, 블록 파라미터 <code>name, tier, amount, date, time, pay, voucher</code>. 결제값은 상품권, 상품권+현금, 현금", "시험 접수와 취소"],
-["카톡 확정 메시지", "Pages 비밀값 <code>KAKAO_REST_API_KEY, KAKAO_BOT_ID, NOTIFY_ENC_KEY</code>(긴 임의 값). 챗봇에 이벤트 이름 <code>reservation_confirmed</code> 블록을 만들고 전달값 <code>code, when, message</code>를 표시. 채널·앱 비즈니스 인증, 월렛 필요. 미발송분을 cron에서도 보내려면 같은 값 3개를 cron 워커에도 저장", "시험 예약 확정 1건. 실제 카카오 연결은 아직 시험하지 않음"],
-["입금 자동 확인", "업종 이용 가능 답변 확인 → Pages 비밀값 <code>PAYACTION_API_KEY, PAYACTION_MALL_ID, PAYACTION_WEBHOOK_KEY</code> → 웹훅 주소 <code>/api/deposit-hook</code> 등록 → 1~2주 자동 확정 끄고 비교. 주소와 항목 이름은 공식 문서로 다시 확인", "입금 1건, 금액이 다른 입금 1건"],
+["카톡 확정 메시지", "Pages 비밀값 <code>KAKAO_REST_API_KEY, KAKAO_BOT_ID, NOTIFY_ENC_KEY</code>(긴 임의 값). 챗봇에 이벤트 이름 <code>reservation_confirmed</code> 블록을 만들고 전달값 <code>code, when, message</code>를 표시. 채널·앱 비즈니스 인증, 월렛 필요. 도착 결과 확인과 재발송은 cron이 이어서 하므로 같은 값 3개를 cron 워커에도 저장", "시험 예약 확정 1건. 실제 카카오 연결은 아직 시험하지 않음"],
+["입금 자동 확인", "업종 이용 가능 답변 확인 → Pages 비밀값 <code>PAYACTION_API_KEY, PAYACTION_MALL_ID, PAYACTION_WEBHOOK_KEY</code> → 웹훅 주소 <code>/api/deposit-hook</code> 등록 → 1~2주 자동 확정 끄고 비교. 등록 재시도를 위해 같은 값 3개와 <code>DISCORD_BOT_TOKEN</code>을 cron 워커에도 저장. 주소와 항목 이름은 공식 문서로 다시 확인", "입금 1건, 금액이 다른 입금 1건"],
 ["디스코드 봇", "Pages 비밀값 <code>DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN</code> 교체·재배포 → 앱의 Interactions Endpoint URL에 <code>/api/discord</code> → <code>DISCORD_APP_ID, DISCORD_GUILD_ID, DISCORD_BOT_TOKEN</code>을 넣고 <code>node scripts/register-commands.mjs</code> → 직원 역할에 명령 허용", "연결·로그인에서 '확인하고 저장'"],
 ["미입금 웹훅", "<code>cron</code> 폴더에서 <code>wrangler secret put UNPAID_WEBHOOK_URL</code> 후 배포", "시험 요청, 최대 10분"],
 ["로그인", "Cloudflare Access 허용 정책. 화면과 API 경로 둘 다. Pages 변수 <code>ACCESS_TEAM_DOMAIN, ACCESS_AUD</code>. 운영에는 <code>TEST_ADMIN_OPEN</code>을 넣지 않음", "새 이메일 로그인 후 저장 1회"],
-["DB", "코드를 배포하기 전에 <code>migrations/2026-12-27-t26.sql</code>을 한 번 실행. 운영 DB를 새로 만들면 <code>cron/wrangler.toml</code>의 DB ID도 변경", "변경 기록 화면이 열림"]])}`],
+["DB", "코드를 배포하기 전에 <code>migrations/2026-12-27-t26.sql</code>, <code>migrations/2026-12-27-t27.sql</code>을 차례로 한 번씩 실행. 운영 DB를 새로 만들면 <code>cron/wrangler.toml</code>의 DB ID도 변경", "변경 기록 화면이 열림"]])}`],
 ];
 
 // 4번·5번 선택지: 고른 내용을 글로 모아 복사한다. 어디에도 보내거나 저장하지 않는다. 납품용 HTML에도 이 함수가 그대로 들어간다

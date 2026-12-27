@@ -143,10 +143,13 @@ CREATE TABLE outbox(id INTEGER PRIMARY KEY, code TEXT NOT NULL, kind TEXT NOT NU
   tries INTEGER NOT NULL DEFAULT 0, task_id TEXT, error TEXT, created_at TEXT NOT NULL DEFAULT(datetime('now')), claimed_at TEXT, sent_at TEXT,
   UNIQUE(code,kind));                                       -- 같은 예약에 두 번 보내지(과금하지) 않는다
 CREATE TABLE pay_requests(ref TEXT PRIMARY KEY, code TEXT NOT NULL, amount INTEGER NOT NULL,
-  status TEXT NOT NULL CHECK(status IN('registered','failed','excluded')), at TEXT NOT NULL DEFAULT(datetime('now')));
+  status TEXT NOT NULL CHECK(status IN('registered','failed','excluded')), at TEXT NOT NULL DEFAULT(datetime('now')),
+  tries INTEGER NOT NULL DEFAULT 0, tell_at TEXT, told_at TEXT);   -- 실패 횟수, 사장님께 알리는 중, 알림을 보낸 시각
 CREATE TABLE deposits(id INTEGER PRIMARY KEY, provider TEXT NOT NULL, ref TEXT NOT NULL, code TEXT,
-  result TEXT NOT NULL CHECK(result IN('received','confirmed','already','no_seat','canceled','amount_changed','not_found')),
-  at TEXT NOT NULL DEFAULT(datetime('now')), resolved_at TEXT, UNIQUE(provider,ref));   -- 같은 입금 알림이 여러 번 와도 한 줄
+  result TEXT NOT NULL DEFAULT 'received' CHECK(result IN('received','confirmed','already','no_seat','canceled','amount_changed','not_found','past')),
+  at TEXT NOT NULL DEFAULT(datetime('now')), resolved_at TEXT,
+  done_at TEXT, tell_at TEXT, told_at TEXT,                 -- 처리를 끝낸 시각(비어 있으면 이어서 처리), 사장님께 알리는 중, 알림을 보낸 시각
+  UNIQUE(provider,ref));                                    -- 같은 입금 알림이 여러 번 와도 한 줄
 CREATE TRIGGER orders_notify AFTER UPDATE OF status ON orders
 WHEN NEW.status='confirmed' AND OLD.status='pending_payment' AND NEW.source='kakao' BEGIN
   INSERT OR IGNORE INTO outbox(code,kind) VALUES(NEW.code,'confirmed');

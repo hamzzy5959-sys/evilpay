@@ -25,8 +25,8 @@ export function isAdmin(i, s) {
     && i.guild_id === g && i.channel_id === c && Array.isArray(i.member?.roles) && i.member.roles.includes(r);
 }
 
-const won = (n) => n == null ? "미입력" : `${n.toLocaleString("en-US")}원`;
-const safe = (s) => `\`${String(s).replaceAll("`", "'")}\``;                // 이름에 든 멘션·서식이 작동하지 않게
+export const won = (n) => n == null ? "미입력" : `${n.toLocaleString("en-US")}원`;
+export const safe = (s) => `\`${String(s).replaceAll("`", "'")}\``;                // 이름에 든 멘션·서식이 작동하지 않게
 const STATE = { pending_payment: "입금확인중", confirmed: "예약확정", canceled: "취소" };
 const line = (o) => `${safe(o.code)} · ${safe(o.name)} · ${label(o.slot_date, o.reserve_time)} · 신청 ${won(o.amount)} · 입금할 금액 ${won(o.quoted_price)} · ${STATE[o.status]}`;
 const say = (content, { open = false, buttons = [], type = 4 } = {}) => Response.json({ type, data: {
@@ -209,8 +209,6 @@ export async function tell(env, content) {
   const s = await settings(env.DB);
   return !!env.DISCORD_BOT_TOKEN && isId(s.discord_admin_channel_id) && post(env, s.discord_admin_channel_id, content);
 }
-const DEPOSIT = { received: "입금이 확인됐습니다. 자동 확정이 꺼져 있으니 보고 확정해 주세요.", no_seat: "입금됐지만 그 시간 자리가 이미 찼습니다. 시간 변경이나 환불이 필요합니다.", canceled: "취소한 예약에 입금됐습니다. 환불을 확인해 주세요.", amount_changed: "예약 금액이 바뀐 뒤 예전 금액으로 입금됐습니다. 확인해 주세요.", not_found: "예약을 찾을 수 없는 입금입니다. 입금 확인 서비스에서 봐 주세요." };
-export const depositAlert = (env, result, o, ref) => tell(env, `[입금 확인 필요] ${DEPOSIT[result]}\n${o ? line(o) : safe(ref)}`);
 
 // 새 서버·채널·역할이 맞는지 봇으로 확인하고 시험 알림까지 보낸다. 모두 성공했을 때만 저장한다(#T-26). 결과: 문제가 없으면 null
 export async function checkIds(env, { guild, channel, role }) {
