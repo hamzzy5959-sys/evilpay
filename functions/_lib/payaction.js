@@ -67,19 +67,26 @@ export async function resume(env) {
   for (const d of results) try { await settle(env, d); } catch (e) { console.error("deposit", e?.message); }
 }
 
+const inflight = new Map();
 const same = async (a, b) => { const h = async (x) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x))), [x, y] = await Promise.all([h(a), h(b)]); return x.reduce((n, v, i) => n | (v ^ y[i]), 0) === 0; };
 // 결과: 401 | 500(다시 보내 달라는 뜻) | success. 손님 카톡과 사장님 알림은 응답 뒤에 보낸다
 export async function depositHook(req, env, waitUntil = () => {}) {
   if (!ready(env) || !(await same(req.headers.get("x-webhook-key") ?? "", env.PAYACTION_WEBHOOK_KEY)) || !(await same(req.headers.get("x-mall-id") ?? "", env.PAYACTION_MALL_ID))) return new Response(null, { status: 401 });
   const db = env.DB, body = await req.json().catch(() => null), ref = String(body?.order_number ?? "").slice(0, 40), ok = Response.json({ status: "success" });
   if (!ref || body.order_status !== "매칭완료") return ok;
-  try {
+  if (inflight.has(ref)) {
+    try { await inflight.get(ref); return ok; } catch { return Response.json({ status: "error" }, { status: 500 }); }
+  }
+  const job = (async () => {
     await mark(db, "payaction", true);
     await db.prepare("INSERT OR IGNORE INTO deposits(provider,ref) VALUES('payaction',?1)").bind(ref).run();
     const d = await db.prepare("SELECT * FROM deposits WHERE provider='payaction' AND ref=?1").bind(ref).first();
-    if (d.done_at) return ok;   // 이미 끝낸 알림이 또 왔다
+    if (d.done_at) return;   // 이미 끝낸 알림이 또 왔다
     const code = await settle(env, d);
     waitUntil((async () => { if (code) await drain(env, { code }).catch((e) => console.error("drain", e?.message)); await flushAlerts(env, { code }); })().catch((e) => console.error("deposit alert", e?.message)));
-    return ok;
-  } catch (e) { console.error("deposit", e?.message); return Response.json({ status: "error" }, { status: 500 }); }
+  })();
+  inflight.set(ref, job);
+  try { await job; return ok; }
+  catch (e) { console.error("deposit", e?.message); return Response.json({ status: "error" }, { status: 500 }); }
+  finally { inflight.delete(ref); }
 }

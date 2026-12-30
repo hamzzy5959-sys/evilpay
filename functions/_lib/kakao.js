@@ -47,7 +47,7 @@ export function newCode(date) {                             // EP-1224-A7K2. 헷
 // 입금자명은 접수번호 끝 4자리만 받으므로, 입금을 기다리는 예약끼리는 끝 4자리가 겹치지 않게 뽑는다(#T-26)
 export async function freshCode(db, date) {
   let code = newCode(date);
-  for (let i = 0; i < 8 && await db.prepare("SELECT 1 AS x FROM orders WHERE status='pending_payment' AND substr(code,-4)=?1").bind(code.slice(-4)).first(); i++) code = newCode(date);
+  for (let i = 0; i < 8 && await db.prepare("SELECT 1 AS x FROM orders WHERE code=?1 OR (status='pending_payment' AND substr(code,-4)=?2)").bind(code, code.slice(-4)).first(); i++) code = newCode(date);
   return code;
 }
 // 입금 계좌. 하나라도 비었거나 유의사항이 아직 테스트 글이면 손님에게 계좌를 안내하지 않는다

@@ -8,7 +8,7 @@ import { secrets } from "../../_lib/health.js";
 import { BUSINESS_HOURS, isStale, keysIn, leaving, listHistory, nextId, noticeRows, popupRows, putSetting, restore, revsOf, saveChange, STALE, sweepImages, versions } from "../../_lib/history.js";
 import { PAGES, PREVIEW_HEADERS } from "../../_lib/pages.js";
 import { PUBLIC_KEYS } from "../../_lib/public.js";
-import { toSchedule, kst, isDate } from "../../../public/js/rules.js";
+import { toSchedule, kst, isDate, parseTime } from "../../../public/js/rules.js";
 import { packContent } from "../../../public/js/content.js";
 import { packMvp } from "../../../public/js/mvp-tiers.js";
 import { packGuide } from "../../../public/js/guide-lines.js";
@@ -170,7 +170,8 @@ const routes = {
   "PUT orders": async ({ db, env, body, actor, waitUntil }) => {
     const before = await db.prepare("SELECT * FROM orders WHERE code=?1 AND status<>'canceled'").bind(text(body?.code, 30)).first();
     if (!before) return fail("없거나 취소된 예약입니다.", 404);
-    const v = await readOrder(db, body); if (v.error) return fail(v.error);
+    const keepTime = body?.date === before.slot_date && parseTime(body?.time) === before.reserve_time;
+    const v = await readOrder(db, body, { allowPast: keepTime }); if (v.error) return fail(v.error);
     // 견적 조건이 그대로면 접수 때 금액을 지킨다. 상품권·현금을 섞은 디스코드 건은 다시 계산하면 금액이 달라진다
     const same = v.amount === before.amount && v.tier === before.tier && v.payType === before.pay_type;
     const ok = await change(db, before, { slot_date: v.date, reserve_time: v.time, amount: v.amount, tier: v.tier, pay_type: v.payType, quoted_price: same ? before.quoted_price : v.quoted }, actor);
@@ -240,8 +241,10 @@ async function savePopup(c, id) {
   return commit(c, "popup", id, (ref) => popupRows(db, ref, { title, body: text(body.body, 2000), r2_key: imageKey(body.image), visible: body.visible ? 1 : 0 }));
 }
 
-async function readOrder(db, b) {
-  const s = toSchedule(b?.date, b?.time); if (s.error) return s;
+async function readOrder(db, b, { allowPast = false } = {}) {
+  const at = allowPast ? parseTime(b?.time) : null;
+  const s = allowPast && isDate(b?.date) && at ? { date: b.date, time: at } : toSchedule(b?.date, b?.time);
+  if (s.error) return s;
   if (!int(b.amount, 10000, 1e9) || b.amount % 10000) return { error: "금액은 만원 단위로 입력하세요." };
   const payType = ["voucher", "normal"].includes(b.pay_type) ? b.pay_type : null;
   const t = b.tier ? await db.prepare("SELECT voucher_per_10k, cash_per_10k FROM tiers WHERE name=?1 AND active=1").bind(b.tier).first() : null;

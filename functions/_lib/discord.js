@@ -1,7 +1,7 @@
 // /api/discord : 서명 확인 → 권한 확인 → 명령어·버튼·자동완성
 import { settings } from "./http.js";
 import { cancel, change, confirm, create, find, match, similar, unpaid } from "./orders.js";
-import { newCode, parseAmount, parseVoucher } from "./kakao.js";
+import { freshCode, parseAmount, parseVoucher } from "./kakao.js";
 import { loadPricing } from "./pricing-store.js";
 import { adminInt } from "./quote.js";
 import { rooms } from "./public.js";
@@ -63,7 +63,7 @@ async function add(x, v, actor, interactionId, status) {
   const p = await price(db, v);
   if (p.error) return say(p.error);
   const set = await settings(db);
-  const r = await create(db, { ...s, code: newCode(s.date), status, name: v.name, tier: v.tier, payType: p.payType, amount: v.amount, quoted: p.quoted,
+  const r = await create(db, { ...s, code: await freshCode(db, s.date), status, name: v.name, tier: v.tier, payType: p.payType, amount: v.amount, quoted: p.quoted,
     interactionId, dueHours: adminInt(set.pay_due_hours) ?? 3, actor, separate: v.separate }, kst().slice(0, 10));
   if (r.result === "same_name") return say(`같은 이름의 예약이 있어 저장하지 않았습니다: ${r.codes.map(safe).join(", ")}\n따로 하나 더 넣으려면 \`별도건: 예\`를 골라 주세요.`);
   if (r.result === "full") return say(`${label(s.date, s.time)}은 마감됐거나 운영시간이 아닙니다.`);

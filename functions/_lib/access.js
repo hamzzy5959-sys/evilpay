@@ -1,6 +1,7 @@
 // Cloudflare Access가 붙여 주는 JWT를 직접 확인한다. 설정이 비었거나 하나라도 어긋나면 거부
 const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const part = (s) => JSON.parse(new TextDecoder().decode(b64(s)));
+const JWKS_TTL = 3600e3, JWKS_COOLDOWN = 60e3;
 let keys = { at: 0, list: [] };
 
 export async function accessEmail(request, env, { fetcher = fetch, now = Date.now() } = {}) {
@@ -12,7 +13,7 @@ export async function accessEmail(request, env, { fetcher = fetch, now = Date.no
     if (head.alg !== "RS256" || body.iss !== `https://${team}` || ![].concat(body.aud).includes(aud)) return null;
     if (!(body.exp * 1000 > now) || (body.nbf && body.nbf * 1000 > now + 60e3)) return null;
     let jwk = keys.list.find((k) => k.kid === head.kid);
-    if (!jwk || now - keys.at > 3600e3) {
+    if (!keys.at || now - keys.at > JWKS_TTL || (!jwk && now - keys.at > JWKS_COOLDOWN)) {
       keys = { at: now, list: (await (await fetcher(`https://${team}/cdn-cgi/access/certs`)).json()).keys };
       jwk = keys.list.find((k) => k.kid === head.kid);
     }
