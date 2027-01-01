@@ -1,6 +1,6 @@
 import { guideOf } from "./guide-lines.js";
 import { linkParts, readCopy, setCopy, t } from "./copy.js";
-import { hoursText, talkOf } from "./talk.js";
+import { kakaoIdOf } from "./kakao-id.js";
 export const $ = (s, r = document) => r.querySelector(s);
 export function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; }
 export const won = (n) => n.toLocaleString("ko-KR") + "원";
@@ -10,7 +10,7 @@ export async function get(url) { const r = await fetch(url), d = await r.json().
 // 문구(#T-26): HTML의 data-t(글자), data-ta(낭독·입력 예시), data-tl(링크가 든 글)을 관리자가 바꾼 글로 채운다. 글자로만 넣고 HTML로 읽지 않는다
 // data-t="가,나"는 그 요소 바로 아래 글자 조각의 순서다. 다른 코드가 이미 바꾼 글자는 건드리지 않는다
 const spots = [], redraw = [];
-let hours = "", savedCopy = {};
+let kakaoId = "", loaded = false, savedCopy = {};
 function collect() {
   for (const n of document.querySelectorAll("[data-t]")) {
     const texts = [...n.childNodes].filter((x) => x.nodeType === 3 && x.data.trim());
@@ -19,7 +19,7 @@ function collect() {
   for (const n of document.querySelectorAll("[data-ta]")) for (const one of n.dataset.ta.split(";")) { const [name, k] = one.split("="); spots.push({ k, last: n.getAttribute(name), read: () => n.getAttribute(name), write: (v) => n.setAttribute(name, v) }); }
   for (const n of document.querySelectorAll("[data-tl]")) spots.push({ k: n.dataset.tl, last: "", read: () => "", write: (v) => n.replaceChildren(...linkParts(v).map((p) => (p.href ? el("a", { href: p.href, textContent: p.text }) : p.text))) });
 }
-const VARS = { "common.footer_2": () => (hours ? { 상담시간: hours } : null), "home.survey": () => null };   // home.survey(1 / 5)는 home.js가 채운다
+const VARS = { "home.survey": () => null };   // home.survey(1 / 2)는 home.js가 채운다
 function paint() {
   if (!spots.length) collect();
   for (const s of spots) {
@@ -45,81 +45,63 @@ if (PREVIEW) window.__epPreviewApply = previewApply;
 const SAVED = "evilpayCopy";
 // 지난 방문 때 받은 글을 먼저 그려, 기본 글이 잠깐 보였다 바뀌는 일을 줄인다
 if (!document.body.classList.contains("admin")) {
-  try { const old = JSON.parse(localStorage[SAVED] ?? "null"); hours = old?.hours ?? ""; setCopy({ ...readCopy(old?.copy), ...draft() }); } catch { /* 저장이 막힌 브라우저 */ }
-  paint();
+  try { const old = JSON.parse(localStorage[SAVED] ?? "null"); kakaoId = kakaoIdOf({ kakao_id: old?.id }); setCopy({ ...readCopy(old?.copy), ...draft() }); } catch { /* 저장이 막힌 브라우저 */ }
+  paint(); paintId();
 }
 // 모든 손님 화면은 이 함수로 /api/site를 읽는다. 바꾼 문구를 먼저 적용한 뒤 돌려준다
-export async function loadSite() {
+export const loadSite = () => (siteLoad = readSite());
+let siteLoad = null;
+async function readSite() {
   const site = await get("/api/site"), s = site.settings, copy = Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith("copy_")));
   const changed = setCopy({ ...readCopy(copy), ...draft() });
   savedCopy = copy;
-  hours = hoursText(talkOf(s).talk);
-  document.querySelectorAll("[data-auto]").forEach((n) => { n.hidden = !site.auto && !PREVIEW; });   // 자동 확정이 꺼져 있으면 약속하지 않는다(#T-27)
+  kakaoId = kakaoIdOf(s); loaded = true; paintId();
   paint();
   if (changed) redraw.forEach((fn) => fn());
-  if (!PREVIEW) try { localStorage[SAVED] = JSON.stringify({ hours, copy }); } catch { /* 저장이 막힌 브라우저 */ }
+  if (!PREVIEW) try { localStorage[SAVED] = JSON.stringify({ id: kakaoId, copy }); } catch { /* 저장이 막힌 브라우저 */ }
   return site;
 }
+// 알림은 창(dialog)이 열려 있으면 그 안에 넣어야 가려지지 않는다
 let timer;
-export function toast(text) { const t = $("#toast"); t.textContent = text; t.hidden = false; clearTimeout(timer); timer = setTimeout(() => { t.hidden = true; }, 4000); }
+export function toast(text, ms = 4000) { const n = $("#toast"); ($("dialog[open]") ?? document.body).append(n); n.textContent = text; n.hidden = false; clearTimeout(timer); timer = setTimeout(() => { n.hidden = true; document.body.append(n); }, ms); }
 
-// 문구를 복사한 뒤 상담창을 연다. 주소가 아직 없으면 복사만 한다
-export async function ask(text, url, name, failed = t("common.error_2")) {
-  let copied = true, writing; try { writing = navigator.clipboard.writeText(text); } catch { copied = false; }  // 새 창이 열리면 포커스를 잃으므로 복사를 먼저 시작한다
-  const win = url ? window.open(url, "_blank") : null;            // 기다리지 않고 바로 열어야 팝업 차단에 걸리지 않는다
-  if (win) win.opener = null;
-  try { await writing; } catch { copied = false; }
-  toast(copied ? (url ? t("common.misc", { 이름: name }) : t("common.misc_2")) : failed);
-  return copied;
+/* ---------- 사장님 카톡 ID (#T-32) ----------
+   settings.kakao_id 하나로 모든 화면의 [data-kakao-id] 글자를 채운다. 복사 버튼은 어디에 있든 data-kakao-copy만 붙이면 된다 */
+function paintId() {
+  document.querySelectorAll("[data-kakao-id]").forEach((n) => { n.textContent = kakaoId; });
+  // 불러왔는데 ID가 없으면 빈 카드와 버튼을 보이지 않는다
+  document.querySelectorAll("[data-kakao-box], .lh-copy, .k-float").forEach((n) => { n.hidden = loaded && !kakaoId; });
 }
-// 손님 문의 창구는 카카오톡 하나만 쓴다(#80)
-export const channels = (s) => [["kakao_url", t("common.word.kakao")]].filter(([k]) => /^https:\/\//.test(s[k] ?? "")).map(([k, name]) => ({ url: s[k], name }));
+// ① 클립보드 API ② 예전 복사 명령 ③ 둘 다 막힌 인앱 브라우저에서는 false. 실제로 복사됐을 때만 true다
+export async function copyText(text) {
+  try { let late; await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => { late = setTimeout(() => no(new Error("late")), 800); })]).finally(() => clearTimeout(late)); return true; } catch { /* 아래에서 다시 */ }
+  const back = document.activeElement, box = el("textarea", { value: text, readOnly: true, className: "copy-box" }); box.setAttribute("aria-hidden", "true");
+  try { ($("dialog[open]") ?? document.body).append(box); box.focus({ preventScroll: true }); box.select(); box.setSelectionRange(0, text.length); return document.execCommand("copy"); }
+  catch { return false; } finally { box.remove(); back?.focus?.({ preventScroll: true }); }
+}
+async function copyId(from) {
+  if (!kakaoId) { try { await (siteLoad ?? loadSite()); } catch { /* 아래에서 안내 */ } }
+  if (!kakaoId) return toast(t("kakao.none"));
+  if (await copyText(kakaoId)) return toast(`✓ ${t("kakao.done")}`);
+  // 직접 복사할 수 있게 가까운 ID 글자를 선택해 두고, 알림에도 ID를 적는다
+  const near = from.closest("[data-kakao-box]")?.querySelector("[data-kakao-id]") ?? [...document.querySelectorAll("[data-kakao-id]")].find((n) => n.getClientRects().length);
+  if (near) try { getSelection().selectAllChildren(near); } catch { /* 선택이 막힌 브라우저 */ }
+  toast(t("kakao.fail", { 카톡ID: kakaoId }), 12000);
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-kakao-copy]"); if (!b) return; e.preventDefault(); copyId(b); });
 
-// 모든 손님 화면 공통: 푸터 사업자 문구, 치비 말풍선 문구, 상담 카드의 카카오톡 버튼 주소. 카톡 주소가 없으면 카톡 버튼만 숨긴다
+// 모든 손님 화면 공통: 푸터 사업자 문구, 치비 말풍선 문구
 export function frame(s) {
   if (s.biz_text) { $("#biz").textContent = s.biz_text; $(".ep-biz-row").hidden = false; }
   for (const [k, v] of Object.entries(guideOf(s))) { const n = $(`[data-guide="${k}"]`); if (n) n.textContent = v; }   // 관리자가 바꾼 말풍선 문구
-  labelChat();
-  const [talk] = channels(s), link = $("#epPop [data-kakao]");
-  if (talk) { link.href = talk.url; link.hidden = false; }
 }
 
-// 오른쪽 아래 '빠른 견적 · 문의' 버튼을 누르면 견적 카드가 열린다. 다시 누르거나 ×, Esc, 바깥을 누르면 닫힌다
-// 설정을 불러오지 못해도 견적 버튼은 쓸 수 있게 화면이 열릴 때 바로 만든다
-let labelChat = () => {};
-const FACE = "/assets/chibi_orca_v2_profile.webp";
-function chat() {
-  const btn = el("button", { type: "button", className: "ep-chat", innerHTML: `<span class="ep-chat-label"><i aria-hidden="true">✦</i><span data-chat="button"></span></span>
-    <span class="ep-chat-face"><img src="${FACE}" alt="" width="82" height="82"><i class="a" aria-hidden="true">✦</i><i class="b" aria-hidden="true">✦</i><i class="c" aria-hidden="true">✦</i></span>` });
-  const card = el("div", { className: "ep-pop", id: "epPop", hidden: true, innerHTML: `<button type="button" class="ep-pop-close" >×</button>
-    <div class="ep-cta"><svg class="pin" aria-hidden="true"><use href="#ic-bow"/></svg>
-      <p class="ep-cta-kicker"><span class="mini"><img src="${FACE}" alt="" width="28" height="28"></span><span data-chat="kicker"></span></p>
-      <h4 data-chat="title"></h4><p data-chat="desc"></p><p class="ep-cta-hours" data-chat="hours" hidden></p>
-      <div class="ep-cta-btns"><a class="ep-btn primary" href="/#quote"><span data-chat="quote"></span> <span class="arr" aria-hidden="true">→</span></a>
-        <a class="ep-btn kakao" data-kakao target="_blank" rel="noopener" hidden data-chat="kakao"></a></div></div>` });
-  const open = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on); label(); };
-  // 글은 뼈대를 만든 뒤 글자로만 채운다. '빠른 견적 · 문의'처럼 · 앞부분은 굵게 보인다
-  const label = labelChat = () => {
-    for (const n of [...btn.querySelectorAll("[data-chat]"), ...card.querySelectorAll("[data-chat]")]) {
-      const k = n.dataset.chat;
-      if (k === "button") { const [head, ...rest] = t("chat.button").split(" · "); n.replaceChildren(el("b", { textContent: head }), rest.length ? ` · ${rest.join(" · ")}` : ""); }
-      else if (k === "hours") { n.hidden = !hours; n.textContent = `${t("talk.label_hours")} ${hours}`; }
-      else n.textContent = t(`chat.${k}`);
-    }
-    $(".ep-pop-close", card).setAttribute("aria-label", t("common.word.close")); card.setAttribute("aria-label", t("common.misc_4"));
-    btn.setAttribute("aria-label", t("common.misc_3", { "열기·닫기": t(card.hidden ? "chat.open_label" : "common.word.close") }));
-  };
-  card.setAttribute("role", "group");
-  btn.setAttribute("aria-controls", card.id);
-  btn.addEventListener("click", () => open(card.hidden));
-  $(".ep-pop-close", card).addEventListener("click", () => { open(false); btn.focus(); });
-  card.addEventListener("click", (e) => { if (e.target.closest("a")) open(false); });
-  document.addEventListener("click", (e) => { if (!card.contains(e.target) && !btn.contains(e.target)) open(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) { open(false); btn.focus(); } });
-  open(false);
-  document.body.append(btn, card);
+// 오른쪽 아래에 늘 보이는 노란 [카톡 ID 복사] 버튼. 관리자 화면에는 푸터가 없어 생기지 않는다
+if ($(".ep-footer")) {
+  const label = el("span"), b = el("button", { type: "button", className: "kakao-btn k-float", innerHTML: `<svg class="ic-talk" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 1C5.9 1 1 4.9 1 9.7c0 3.1 2.1 5.8 5.2 7.3l-1 3.7c-.1.4.3.7.6.5l4.4-2.9c.6.1 1.2.1 1.8.1 6.1 0 11-3.9 11-8.7S18.1 1 12 1z" fill="currentColor"/></svg>` }, label);
+  const name = () => { label.textContent = t("kakao.copy"); }; name(); onCopy(name);
+  b.dataset.kakaoCopy = ""; document.body.append(b);
 }
-if ($(".ep-footer")) chat();   // 관리자 화면에는 푸터가 없다
 
 // 메인과 같은 고정 헤더: 스크롤을 내리면 배경을 더 진하게 바꾼다(메인은 home.js도 같이 켠다)
 const onScroll = () => document.documentElement.classList.toggle("is-scrolled", window.scrollY > 8);

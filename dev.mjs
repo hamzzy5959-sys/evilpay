@@ -10,8 +10,8 @@ const root = new URL("./", import.meta.url);
 
 // 관리자 화면 주소. 바꾸는 방법은 README "관리자 주소"
 export const DESK = "desk-jruynvp4vj";
-export function makeEnv(extra = {}, { seed = false } = {}) {
-  const s = new DatabaseSync(":memory:"); s.exec(readFileSync(new URL("schema.sql", root), "utf8"));
+export function makeEnv(extra = {}, { seed = false, raw = null } = {}) {
+  const s = raw ?? new DatabaseSync(":memory:"); if (!raw) s.exec(readFileSync(new URL("schema.sql", root), "utf8"));
   if (seed) s.exec(readFileSync(new URL("seed.sql", root), "utf8"));
   const stmt = (sql, args = []) => {
     const q = () => { const p = s.prepare(sql); p.setAllowUnknownNamedParameters(true); return p; };
@@ -41,7 +41,7 @@ export async function handle(request, env) {
     return call(`functions/api/${DESK}/_middleware.js`);
   }
   if (path.startsWith("/img/")) { ctx.params.key = path.slice(5); return call("functions/img/[key].js"); }
-  if (["/api/site", "/api/status", "/api/notices", "/api/kakao-skill", "/api/discord", "/api/pricing", "/api/deposit-hook"].includes(path)) return call(`functions${path}.js`);
+  if (["/api/site", "/api/status", "/api/notices", "/api/book", "/api/pricing"].includes(path)) return call(`functions${path}.js`);
   ctx.next = () => asset(path);
   return call("functions/_middleware.js");
 }

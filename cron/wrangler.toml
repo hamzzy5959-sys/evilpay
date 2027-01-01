@@ -1,9 +1,0 @@
-name = "evilpay-cron"
-main = "worker.js"
-compatibility_date = "2026-12-01"
-[triggers]
-crons = ["*/10 * * * *"]
-[[d1_databases]]
-binding = "DB"
-database_name = "evilpay-test-db"
-database_id = "33fdb6af-9539-4dc6-a654-bdcc8ee29b00"

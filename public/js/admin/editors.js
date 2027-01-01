@@ -1,7 +1,6 @@
-// 문구 바꾸기 안의 긴 글 편집기: 안내 글, QnA, MVP 등급·나머지 글, 신청서 확인 항목, 약관, 사업자 정보, 말풍선, 카톡 미리보기 사진 (#T-26)
+// 문구 바꾸기 안의 긴 글 편집기: 안내 글, QnA, MVP 등급·나머지 글, 약관, 사업자 정보, 말풍선, 카톡 미리보기 사진 (#T-26)
 import { $, api, area, ask, button, card, chip, draftOf, el, field, input, lateNote, note, pictures, S, saveSettings, shrink, sm, store, toast } from "./ui.js";
 import { changedTexts } from "./draft.js";
-import { AGREE_DEFAULT } from "../apply-form.js";
 import { QNA_MAX, checkQna, qnaOf } from "../content.js";
 import { GUIDE_LINES, GUIDE_MAX, GUIDE_PAGES, guideOf } from "../guide-lines.js";
 import { MVP_MAX, MVP_TEMPLATE, sanitizeMvpHtml, isMvpHtml } from "../mvp.js";
@@ -18,7 +17,6 @@ function editor(id, saved, build, pack) {
 }
 const texts = (id, items) => () => { const s = S(), saved = Object.fromEntries(items.map(([k, , , , def]) => [k, s[k] ?? def ?? ""]));
   return editor(id, saved, (d, paint) => [card("", ...items.map(([k, name, help, rows = 3]) => { const i = area(d.list[k], rows); i.maxLength = 20000; i.oninput = () => { d.list[k] = i.value; paint(); }; return field(name, i, help); }))], changedTexts); };
-const DUE = "{입금기한}이라고 적으면 '예약·입금'에서 정한 시간으로 자동으로 채워집니다.";
 
 function guide() {
   const saved = { ...Object.fromEntries(Object.keys(GUIDE_LINES).map((k) => [k, ""])), ...guideOf(S()) };
@@ -81,11 +79,10 @@ function share() {
 export const EDITORS = [
   ["share", "카톡 미리보기 사진", share, "카톡 링크 공유 이미지 og 썸네일", "/"],
   ["guide", "캐릭터 말풍선", guide, "치비 오르카 말풍선 인사말", "/apply"],
-  ["rules", "이용 안내 글", texts("rules", [["contact_text", "상담 및 문의"], ["pay_text", "입금"], ["unpaid_text", "미입금 주문", DUE], ["risk_text", "꼭 확인하세요", "테스트 문구가 남아 있으면 챗봇이 입금 계좌를 안내하지 않습니다."]]), "입금 안내 미입금 유의사항 문의 방법 이용 안내", "/contact"],
+  ["rules", "이용 안내 글", texts("rules", [["contact_text", "상담 및 문의"], ["risk_text", "꼭 확인하세요"]]), "유의사항 문의 방법 이용 안내", "/contact"],
   ["qna", "QnA", qna, "자주 묻는 질문 답변", "/qna"],
   ["mvp", "MVP 등급별 혜택", mvpTiers, "실버 골드 다이아 레드 블랙 캐릭터 혜택 쿠폰", "/mvp"],
   ["mvptext", "MVP혜택 나머지 글", mvpText, "모든 등급 공통 꼭 확인해 주세요 기준일", "/mvp"],
-  ["agree", "신청서 확인 항목", texts("agree", [["agree_text", "신청서 확인 항목", "한 줄에 하나씩 적습니다. 손님이 모두 체크해야 신청서를 복사할 수 있습니다. 모두 지우면 확인 없이 넘어갑니다.", 6, AGREE_DEFAULT]]), "동의 체크 확인 충전한도", "/"],
-  ["policy", "이용약관 · 개인정보 처리방침", texts("policy", [["terms_text", "이용약관", "줄을 바꾸면 그대로 보입니다. [확정 필요]는 정식 오픈 전에 모두 채워 주세요.", 16], ["privacy_text", "개인정보 처리방침", "무엇을 적을지는 사용 설명서의 '사장님이 정하실 것 5번'에서 고를 수 있습니다.", 16]]), "약관 개인정보 환불 보관 책임자", "/privacy"],
+  ["policy", "이용약관 · 개인정보 처리방침", texts("policy", [["terms_text", "이용약관", "줄을 바꾸면 그대로 보입니다. [확정 필요]는 정식 오픈 전에 모두 채워 주세요.", 16], ["privacy_text", "개인정보 처리방침", "보관 기간과 책임자처럼 [확정 필요]로 적힌 곳을 채워 주세요.", 16]]), "약관 개인정보 환불 보관 책임자", "/privacy"],
   ["biz", "사업자 정보", texts("biz", [["biz_text", "사업자 정보", "모든 손님 화면 맨 아래에 나옵니다."]]), "상호 대표자 사업자등록번호 주소 통신판매", "/"],
 ];

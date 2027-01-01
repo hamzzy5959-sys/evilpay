@@ -26,11 +26,13 @@ CREATE TABLE orders(
   slot_date TEXT NOT NULL, reserve_time TEXT NOT NULL,      -- 한국시간 달력 날짜, HH:MM
   tier TEXT, pay_type TEXT CHECK(pay_type IN('voucher','normal')),
   amount INTEGER NOT NULL, quoted_price INTEGER,            -- 신청금액, 입금할 금액(접수 시점 단가)
-  pay_due_at TEXT, unpaid_alerted_at TEXT,                  -- UTC
+  pay_due_at TEXT, unpaid_alerted_at TEXT,                  -- 예전 미입금 기능이 쓰던 열. 새 예약은 비워 둔다
   interaction_id TEXT UNIQUE, updated_by TEXT NOT NULL,
-  source TEXT NOT NULL DEFAULT 'admin',                     -- discord | admin | kakao
-  user_key TEXT,                                            -- 카카오 사용자 ID의 HMAC. 미입금 동안만 보관
-  created_at TEXT NOT NULL DEFAULT(datetime('now'))
+  source TEXT NOT NULL DEFAULT 'admin',                     -- web(손님) | admin | 예전 discord·kakao
+  user_key TEXT,                                            -- 예전 챗봇 열. 새 예약은 비워 둔다
+  created_at TEXT NOT NULL DEFAULT(datetime('now')),
+  done_at TEXT,                                             -- 진행완료를 누른 시각(UTC). 비어 있으면 진행 전
+  voucher_amount INTEGER                                    -- 신청금액 중 상품권으로 낼 금액(원). NULL = 모름
 );
 CREATE INDEX idx_orders_slot ON orders(slot_date);
 CREATE UNIQUE INDEX idx_kakao_once ON orders(user_key,slot_date,reserve_time)
@@ -52,16 +54,13 @@ END;
 
 CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 0, updated_by TEXT);
 INSERT INTO settings(key,value) VALUES
- ('release_overdue','0'),
- ('pay_due_hours','3'),
  ('voucher_monthly_cap','600000'),
  ('hours_text','12:00 ~ 익일 06:00'),
- ('contact_text','상담 문의를 통해 접수할 수 있습니다.'),
- ('pay_text','입금 확인 후 작업이 진행됩니다.'),
- ('unpaid_text','접수 후 {입금기한} 안에 입금이 확인되어야 예약이 확정됩니다.'),
- ('kakao_url','https://pf.kakao.com/_evilpay_test'),
+ ('contact_text','진행 안내를 위해 카톡 부탁드립니다 !'),
+ ('kakao_id','evilpay_help'),
+ ('home_notice',''),
  ('service_text','[테스트 사이트] 견적 계산과 예약현황을 확인할 수 있는 검증용 화면입니다.'),
- ('risk_text','테스트 사이트입니다. 실제 결제·입금을 받지 않습니다.'),
+ ('risk_text','테스트 사이트입니다. 실제 예약을 받지 않습니다.'),
  ('biz_text','[테스트] 악녀페이 테스트 사이트'),
  ('terms_text','[임시] 정식 오픈 전에 실제 운영 내용으로 바꿔야 하는 임시 약관입니다.
 
@@ -69,15 +68,15 @@ INSERT INTO settings(key,value) VALUES
 이 약관은 악녀페이(이하 "회사")가 제공하는 견적 안내·예약 서비스의 이용 조건을 정합니다.
 
 제2조 (예약과 확정)
-1. 예약은 카카오톡 상담으로 접수하고, 입금이 확인된 때 확정됩니다.
-2. 안내한 기한 안에 입금이 확인되지 않으면 예약이 취소될 수 있습니다.
-3. 같은 사람이 입금 없이 예약을 반복하면 접수를 제한할 수 있습니다.
+1. 사이트에서 등급·금액과 날짜·시간을 고르고 예약하기를 누르면 예약이 확정됩니다.
+2. 예약한 뒤 진행 안내를 위해 카톡 부탁드립니다 !
+3. 한 사람이 예약을 반복하거나 예약이 짧은 시간에 몰리면 새 예약을 제한할 수 있습니다.
 
 제3조 (금액)
-화면의 예상 금액은 참고용이며, 접수할 때 안내한 금액이 최종 금액입니다.
+화면의 예상 금액은 참고용입니다. 이번 달 상품권 사용액에 따라 달라질 수 있으며 최종 금액은 카카오톡으로 안내합니다.
 
 제4조 (변경·취소·환불)
-작업 전 변경과 취소는 카카오톡으로 문의해 주세요. 환불 기준: [확정 필요]
+예약 시간 변경과 취소는 카카오톡으로만 받습니다. 환불 기준: [확정 필요]
 
 제5조 (책임)
 회사와 이용자의 책임 범위: [확정 필요]
@@ -86,15 +85,18 @@ INSERT INTO settings(key,value) VALUES
  ('privacy_text','[임시] 정식 오픈 전에 실제 운영 내용으로 바꿔야 하는 임시 처리방침입니다.
 
 1. 처리하는 정보
-- 예약 관리: 예약자명(게임 닉네임), 예약 일시, 등급, 금액
+- 예약: 등급, 금액(상품권 금액 포함), 예약 일시, 예약한 시각
+- 반복 예약 방지: 브라우저를 구분하는 임의 번호(쿠키), 접속 주소(IP)를 알아볼 수 없게 바꾼 값
 - 카카오톡 상담에서 받는 정보: [확정 필요]
-사이트의 견적·신청서 화면에 입력한 값은 이용자의 브라우저에만 임시로 저장되며 회사 서버로 보내지 않습니다.
+사이트는 이름, 연락처, 신분증, 계정 정보, 계좌번호를 받지 않습니다.
 
 2. 이용 목적
-예약 접수와 확인, 입금 확인, 문의 응대
+예약 관리, 진행 안내, 반복 예약 방지
 
 3. 보관 기간
-[확정 필요]
+- 접속 주소를 바꾼 값: 2일이 지나면 다음 예약이 들어올 때 삭제
+- 브라우저를 구분하는 값: 30일이 지나면 다음 예약이 들어올 때 삭제
+- 예약 내역과 카카오톡 상담 내용: [확정 필요]
 
 4. 제3자 제공과 처리 위탁
 [확정 필요]
@@ -133,32 +135,8 @@ CREATE TRIGGER change_trim AFTER INSERT ON change_history BEGIN
     (SELECT id FROM change_history WHERE kind=NEW.kind AND ref=NEW.ref ORDER BY id DESC LIMIT 20);
 END;
 
--- 연결 상태. 키와 주소는 적지 않고 시각과 오류 코드만 남긴다
-CREATE TABLE integration_health(name TEXT PRIMARY KEY, last_ok_at TEXT, last_fail_at TEXT, last_error TEXT, requested_at TEXT);
-
--- 자동 예약·알림: 발송용 카카오 사용자 키(암호화, 최대 7일), 발송 대기함, 입금 확인 등록, 입금 처리 결과
-CREATE TABLE notify_targets(code TEXT PRIMARY KEY, bot_user_key_enc TEXT NOT NULL, expires_at TEXT NOT NULL);
-CREATE TABLE outbox(id INTEGER PRIMARY KEY, code TEXT NOT NULL, kind TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN('queued','sending','sent','failed','unknown','manual')),
-  tries INTEGER NOT NULL DEFAULT 0, task_id TEXT, error TEXT, created_at TEXT NOT NULL DEFAULT(datetime('now')), claimed_at TEXT, sent_at TEXT,
-  UNIQUE(code,kind));                                       -- 같은 예약에 두 번 보내지(과금하지) 않는다
-CREATE TABLE pay_requests(ref TEXT PRIMARY KEY, code TEXT NOT NULL, amount INTEGER NOT NULL,
-  status TEXT NOT NULL CHECK(status IN('registered','failed','excluded')), at TEXT NOT NULL DEFAULT(datetime('now')),
-  tries INTEGER NOT NULL DEFAULT 0, tell_at TEXT, told_at TEXT);   -- 실패 횟수, 사장님께 알리는 중, 알림을 보낸 시각
-CREATE TABLE deposits(id INTEGER PRIMARY KEY, provider TEXT NOT NULL, ref TEXT NOT NULL, code TEXT,
-  result TEXT NOT NULL DEFAULT 'received' CHECK(result IN('received','confirmed','already','no_seat','canceled','amount_changed','not_found','past')),
-  at TEXT NOT NULL DEFAULT(datetime('now')), resolved_at TEXT,
-  done_at TEXT, tell_at TEXT, told_at TEXT,                 -- 처리를 끝낸 시각(비어 있으면 이어서 처리), 사장님께 알리는 중, 알림을 보낸 시각
-  UNIQUE(provider,ref));                                    -- 같은 입금 알림이 여러 번 와도 한 줄
-CREATE TRIGGER orders_notify AFTER UPDATE OF status ON orders
-WHEN NEW.status='confirmed' AND OLD.status='pending_payment' AND NEW.source='kakao' BEGIN
-  INSERT OR IGNORE INTO outbox(code,kind) VALUES(NEW.code,'confirmed');
-END;
-CREATE TRIGGER orders_untarget AFTER UPDATE OF status ON orders WHEN NEW.status='canceled' BEGIN
-  DELETE FROM notify_targets WHERE code=NEW.code;
-  UPDATE outbox SET status='failed',error='canceled' WHERE code=NEW.code AND status='queued';
-END;
--- 확정(입금 확인)한 예약을 취소하면 환불을 확인할 일로 남긴다. 송금은 직원이 직접 한다
-CREATE TRIGGER orders_refund AFTER UPDATE OF status ON orders WHEN NEW.status='canceled' AND OLD.status='confirmed' BEGIN
-  INSERT OR IGNORE INTO deposits(provider,ref,code,result) VALUES('manual',NEW.code,NEW.code,'canceled');
-END;
+-- 손님 예약 도배 방지 (#T-32). 쿠키와 IP 원문은 두지 않고 되돌릴 수 없는 값만 둔다. 지우는 일은 예약 요청 때 함께 한다(book.js)
+CREATE TABLE booking_limits(code TEXT PRIMARY KEY, browser TEXT NOT NULL, ip TEXT, day TEXT NOT NULL);
+CREATE INDEX idx_booking_browser ON booking_limits(browser);
+CREATE INDEX idx_booking_ip ON booking_limits(ip,day);
+CREATE TABLE booking_salts(day TEXT PRIMARY KEY, salt TEXT NOT NULL);

@@ -1,58 +1,69 @@
-// 예약·입금: 들어온 예약 확인, 입금 확정, 시간 변경, 취소, 직접 등록, 입금 기한 (#T-26)
-import { API, api, area, ask, button, card, copyText, el, field, fold, input, kst, label, note, row, S, save, saveSettings, seg, select, sm, store, tag, tick, when, won } from "./ui.js";
+// 예약 탭: 예약 카드, 진행완료, 취소(자리풀기), 시간 변경, 수동 예약 추가 / 시간 막기 (#T-32)
+import { api, ask, button, el, field, input, kst, save, seg, select, store, tag, won } from "./ui.js";
+import { HOURS, hourName, slotDate, today } from "../capacity.js";
 import { timeText } from "../rules.js";
-import { tierName } from "../copy.js";
-const SRC = { kakao: "챗봇", discord: "디스코드", admin: "관리자" }, PAY = { voucher: "상품권", normal: "현금" };
-let show = "wait", find = "";
+import { tierName, weekday } from "../copy.js";
+import { blockForm } from "./hours.js";
+let show = "todo";
 
-export const due = (o) => (o.pay_due_at ? `입금 기한 ${when(o.pay_due_at)}${o.overdue ? " 지남" : "까지"}` : "입금 기한 없음");
-export async function confirmPay(o) {
-  const ok = await ask({ title: "입금을 확인하고 예약을 확정할까요?", body: [`${o.name} · ${label(o.slot_date, o.reserve_time)}`, el("p", { className: "big", textContent: `받을 금액 ${won(o.quoted_price)}` }), `입금자명 ${o.code.slice(-4)} (접수번호 끝 4자리)`, "은행 앱에서 금액과 입금자명이 같은지 먼저 봐 주세요."], ok: "맞아요, 확정하기" });
-  if (ok) await save(null, "POST", "orders/confirm", { code: o.code }, "입금을 확인하고 예약을 확정했습니다.");
-}
-export async function cancelOrder(o) {
-  const paid = o.status === "confirmed", ok = await ask({ title: "이 예약을 취소할까요?", danger: true, no: "그대로 두기", ok: "예약 취소하기", body: [`${o.name} · ${label(o.slot_date, o.reserve_time)}`, "취소한 예약은 되돌릴 수 없습니다. 다시 받으려면 새로 등록해야 합니다.", paid ? `이미 입금을 확인한 예약입니다. 취소하면 '자동 예약·알림'에 환불 확인 할 일이 남습니다. 송금은 직접 해 주세요.` : ""] });
-  if (ok) await save(null, "POST", "orders/cancel", { code: o.code }, paid ? "예약을 취소했습니다. 환불을 확인해 주세요." : "예약을 취소했습니다.");
-}
-function form(o) {
-  const name = input(o?.name, "text", { maxLength: 20, disabled: !!o }), date = input(o?.slot_date ?? kst().slice(0, 10), "date"), time = input(o?.reserve_time ?? "20:00", "time", { step: 3600 }), amount = input(o ? o.amount / 1e4 : "", "number", { min: 1, inputMode: "numeric" }),
-    tier = select([["", "선택 안 함"], ...store.data.tiers.map((t) => [t.name, tierName(t.name)])], o?.tier), pay = select([["", "선택 안 함"], ["voucher", "상품권"], ["normal", "현금"]], o?.pay_type), paid = tick("이미 입금을 확인했어요 (바로 확정)"), sep = tick("같은 이름의 예약이 있어도 따로 등록");
-  return { node: el("div", { className: "form" }, field("예약자명 (닉네임)", name), field("날짜", date, "새벽 0~5시는 다음 날짜로 넣습니다."), field("시간", time), field("신청 금액 (만 원)", amount), field("등급", tier), field("결제 방법", pay), ...(o ? [] : [el("div", { className: "full" }, paid.node, sep.node)])),
-    body: () => ({ code: o?.code, name: name.value, date: date.value, time: time.value, amount: Math.round(amount.value * 1e4), tier: tier.value, pay_type: pay.value, paid: paid.i.checked, separate: sep.i.checked }) };
+const day = (n) => kst(Date.now() + n * 864e5).slice(0, 10);
+export const whenText = (o) => `${o.slot_date === day(0) ? "오늘" : o.slot_date === day(1) ? "내일" : o.slot_date === day(-1) ? "어제" : `${+o.slot_date.slice(5, 7)}/${+o.slot_date.slice(8)}(${weekday(o.slot_date)})`} ${timeText(o.reserve_time)}`;
+export const active = () => store.data.orders.filter((o) => !o.done_at);
+export const todayCount = () => store.data.orders.filter((o) => o.slot_date === day(0)).length;
+// 알림이 없으므로 12시간 안에 손님이 직접 넣은 예약을 표시한다
+const isNew = (o) => o.source === "web" && !o.done_at && Date.now() - Date.parse(`${o.created_at.replace(" ", "T")}Z`) < 12 * 3600e3;
+const title = (o) => `${o.tier ? tierName(o.tier) : "등급 없음"} · ${won(o.quoted_price)}`;
+const pay = (o) => (o.voucher_amount === null ? "" : o.voucher_amount ? `상품권 ${o.voucher_amount / 1e4}만 + 현금 ${(o.amount - o.voucher_amount) / 1e4}만` : "전액 현금");
+
+// 날짜와 시간 고르기. 새벽 0~5시도 달력 날짜 그대로 고른다
+function slotFields(date = day(0), time = "20:00") {
+  const d = input(date, "date", { min: day(0), max: day(90) }), h = select([...HOURS].sort((a, b) => a - b).map((x) => [`${String(x).padStart(2, "0")}:00`, hourName(x)]), time);
+  return { nodes: [field("날짜", d, "새벽 시간은 다음 날짜로 고릅니다."), field("시간", h)], value: () => ({ date: d.value, time: h.value }) };
 }
 // 저장에 실패하면 창을 닫지 않는다. 적은 내용이 남아 바로 고칠 수 있다
-export function openForm(o) {
-  const f = form(o), err = el("p", { className: "err", role: "alert" });
-  const go = button(o ? "변경 저장" : "예약 등록", async (b) => { b.disabled = true; err.textContent = "";
-    try { await api(o ? "PUT" : "POST", "orders", f.body()); } catch (e) { err.textContent = e.message; b.disabled = false; return; }
-    shut(true); await store.refresh(o ? "예약을 변경했습니다." : "예약을 등록했습니다."); });
-  let shut; ask({ title: o ? "예약 시간·내용 변경" : "예약 직접 등록", wide: true, ok: null, body: [o ? `${o.name} · 접수번호 ${o.code}` : "카톡이나 전화로 받은 예약을 넣습니다.", f.node, err, go], onOpen: (close) => { shut = close; } });
+function dialog(head, nodes, ok, method, path, body, done) {
+  const err = el("p", { className: "err", role: "alert" }); let shut;
+  const go = button(ok, async (b) => { b.disabled = true; err.textContent = ""; try { await api(method, path, body()); } catch (e) { err.textContent = e.message; b.disabled = false; return; } shut(true); await store.refresh(done); });
+  ask({ title: head, ok: null, body: [...nodes, err, go], onOpen: (close) => { shut = close; } });
 }
-const line = (o) => `${o.code} / ${o.name} / ${label(o.slot_date, o.reserve_time)} / ${won(o.quoted_price)}${o.overdue ? " / 입금 기한 지남" : ""}`;
-export function orderRow(o) {
-  const wait = o.status === "pending_payment";
-  return el("div", { className: "ord" }, el("div", { className: "t" }, timeText(o.reserve_time), el("small", { textContent: label(o.slot_date, o.reserve_time).split(" ")[0] })),
-    el("div", {}, el("b", { textContent: `${o.name}${o.tier ? ` · ${tierName(o.tier)}` : ""}` }), sm([o.code, SRC[o.source], PAY[o.pay_type], `신청 ${won(o.amount)}`].filter(Boolean).join(" · ")), wait ? el("p", { className: o.overdue ? "err" : "sm", textContent: due(o) }) : null),
-    el("div", { className: "m" }, won(o.quoted_price)), el("div", { className: "st" }, wait ? tag(o.overdue ? "기한 지남" : "입금 기다리는 중", o.overdue ? "bad" : "warn") : tag("예약 확정", "ok")),
-    el("div", { className: "seg" }, wait ? button("입금 확인", () => confirmPay(o)) : null, button("변경", () => openForm(o), "alt"), button("취소", () => cancelOrder(o), "alt")));
+function openMove(o) {
+  const at = slotFields(o.slot_date, o.reserve_time);
+  dialog("예약 시간 변경", [el("p", { textContent: `${title(o)} · 지금 ${whenText(o)}` }), ...at.nodes], "이 시간으로 변경", "PUT", "orders", () => ({ code: o.code, ...at.value() }), "예약 시간을 바꿨습니다.");
 }
-// 미입금 목록은 지난 날짜의 예약도 담고 있다. 예약 목록과 합쳐 한 건도 빠지지 않게 한다
-export function merged() {
-  const { orders, unpaid } = store.data, extra = Object.fromEntries(unpaid.map((o) => [o.code, o]));
-  return [...unpaid.filter((o) => !orders.some((x) => x.code === o.code)).map((o) => ({ ...o, status: "pending_payment" })), ...orders.filter((o) => o.status !== "canceled").map((o) => ({ ...o, ...extra[o.code] }))];
+function addForm(shut) {
+  const at = slotFields(), tiers = store.data.tiers, tier = select(tiers.map((t) => [t.name, tierName(t.name)]), tiers[0]?.name), amount = input(tiers[0] ? tiers[0].target_amount / 1e4 : "", "number", { min: 1, inputMode: "numeric" }), voucher = input("", "number", { min: 0, inputMode: "numeric", placeholder: "0" }), memo = input("", "text", { maxLength: 20, placeholder: "예: 게임 닉네임" });
+  tier.onchange = () => { amount.value = tiers.find((t) => t.name === tier.value).target_amount / 1e4; };
+  const err = el("p", { className: "err", role: "alert" }), man = (x) => Math.round((+x.value || 0) * 1e4);
+  return el("div", {}, el("div", { className: "form" }, ...at.nodes, field("등급", tier), field("총 충전 금액 (만 원)", amount), field("그중 상품권 (만 원)", voucher), field("메모 (선택)", memo, "연락처나 계정은 적지 마세요.")), err,
+    button("예약 추가", async (b) => { b.disabled = true; err.textContent = ""; try { await api("POST", "orders", { ...at.value(), tier: tier.value, amount: man(amount), voucher: man(voucher), name: memo.value }); } catch (e) { err.textContent = e.message; b.disabled = false; return; } shut(); await store.refresh("예약을 추가했습니다."); }));
+}
+// + 수동 예약 추가 / 시간 막기: 한 창에서 둘 중 하나를 고른다
+function openAdd() {
+  const box = el("div"); let shut;
+  const paint = (mode) => box.replaceChildren(seg([["add", "예약 추가"], ["block", "시간 막기"]], mode, paint), mode === "add" ? addForm(() => shut(true)) : blockForm(() => shut(true)));
+  paint("add"); ask({ title: "수동 예약 추가 / 시간 막기", wide: true, ok: null, body: [box], onOpen: (close) => { shut = close; } });
+}
+async function finish(o, b) {
+  b.disabled = true;
+  try { await api("POST", "orders/done", { code: o.code }); } catch (e) { b.disabled = false; return store.refresh(e.message); }
+  store.refresh("진행완료로 바꿨습니다.", "되돌리기", () => save(null, "POST", "orders/undone", { code: o.code }, "진행 전으로 되돌렸습니다."));
+}
+async function cancel(o) {
+  if (await ask({ title: "이 예약을 취소하고 자리를 풀까요?", danger: true, no: "그대로 두기", ok: "취소하고 자리풀기", body: [`${title(o)} · ${whenText(o)}`, "취소한 예약은 되돌릴 수 없고, 그 시간은 바로 다른 손님이 예약할 수 있습니다.", "손님에게 자동으로 알려지지 않으니 카톡으로 직접 말씀해 주세요."] }))
+    save(null, "POST", "orders/cancel", { code: o.code }, "예약을 취소하고 자리를 풀었습니다.");
+}
+function orderCard(o) {
+  const old = o.status === "pending_payment", state = o.done_at ? tag("완료") : old ? tag("예전 미입금", "warn") : tag("확정", "ok");
+  const sub = [pay(o), o.source === "web" ? "" : o.name].filter(Boolean).join(" · "), at = `일시: ${whenText(o)}`;
+  const move = el("button", { type: "button", className: "when", textContent: `${at}  (눌러서 시간변경)`, onclick: () => openMove(o) });
+  return el("article", { className: `card order${o.done_at ? " is-done" : ""}` }, el("div", { className: "order-top" }, el("h2", { textContent: title(o) }), el("div", { className: "seg" }, isNew(o) ? tag("새 예약", "new") : null, state)),
+    o.done_at ? el("p", { className: "when", textContent: at }) : move, sub ? el("p", { className: "sm", textContent: `총 ${(o.amount / 1e4).toLocaleString("ko-KR")}만 원 · ${sub}` }) : null,
+    o.done_at ? el("p", { className: "done-box", textContent: "완료 처리됨" }) : el("div", { className: "two-btn" }, button("진행완료", (b) => finish(o, b), "dark"), button("취소 (자리풀기)", () => cancel(o), "soft")));
 }
 export function ordersPage() {
-  const all = merged(), wait = all.filter((o) => o.status === "pending_payment").sort((a, b) => ((a.pay_due_at ?? "9") < (b.pay_due_at ?? "9") ? -1 : 1)), done = all.filter((o) => o.status === "confirmed"), list = el("div", { id: "ordList" });
-  const paint = () => { const q = find.replace(/\s/g, "").toUpperCase(), hit = { wait, done, all }[show].filter((o) => !q || `${o.name}${o.code}`.toUpperCase().includes(q));
-    list.replaceChildren(...(hit.length ? hit.map(orderRow) : [el("p", { className: "empty", textContent: q ? "찾는 예약이 없습니다. 이름이나 접수번호 끝 4자리를 확인해 주세요." : show === "wait" ? "입금을 기다리는 예약이 없습니다." : "예정된 예약이 없습니다." })])); };
-  const search = input(find, "search", { placeholder: "이름 또는 접수번호 끝 4자리" }); search.setAttribute("aria-label", "예약 찾기"); search.oninput = () => { find = search.value; paint(); }; paint();
-  const s = S(), hours = input(s.pay_due_hours, "number", { min: 1, max: 72 }), rel = select([["0", "자리를 계속 잡아 두기 (직접 취소)"], ["1", "자리를 풀어 다른 손님이 예약할 수 있게 하기"]], s.release_overdue);
-  const saveDue = async (b) => {
-    if (rel.value === "1" && s.release_overdue !== "1" && s.auto_confirm !== "1" && !(await ask({ title: "자리를 자동으로 풀까요?", danger: true, ok: "그래도 켜기", check: "입금한 손님이 자리를 잃을 수 있다는 것을 확인했습니다", body: ["입금 자동 확인을 쓰지 않는 동안에는 끄는 것을 권합니다.", "기한 안에 입금했어도 직원 확인이 늦으면 자리가 풀려 다른 손님이 예약할 수 있습니다."] }))) return;
-    saveSettings(b, { pay_due_hours: hours.value, release_overdue: rel.value }, "입금 기한을 저장했습니다.");
-  };
-  return { actions: [button("예약 직접 등록", () => openForm())], body: [
-    el("div", { className: "tools" }, seg([["wait", `입금 기다리는 중 ${wait.length}`], ["done", `확정 ${done.length}`], ["all", `전체 ${all.length}`]], show, (v) => { show = v; store.draw(); }), search), card("", list),
-    el("div", { className: "tools" }, el("div", { className: "seg" }, button("미입금 목록 복사", () => copyText(wait.map(line).join("\n"), "미입금 목록을 복사했습니다."), "alt"), el("a", { className: "btn alt", href: `${API}/unpaid.csv`, textContent: "엑셀로 내려받기" }))),
-    card("", fold("입금 기한 설정", `접수 후 ${s.pay_due_hours}시간 · 기한이 지나면 자리를 ${s.release_overdue === "1" ? "풀기" : "계속 잡아 두기"}`, el("div", { className: "form" }, field("접수 후 몇 시간 안에 입금 (1~72)", hours, "새로 들어오는 예약부터 적용됩니다. 안내 글의 {입금기한}도 함께 바뀝니다."), field("기한이 지난 예약의 자리", rel, "지금 있는 예약에도 바로 적용됩니다.")), button("입금 기한 저장", saveDue)))] };
+  const all = store.data.orders, t0 = day(0), lists = { todo: active(), today: all.filter((o) => o.slot_date === t0), done: all.filter((o) => o.done_at).reverse() };
+  const empty = { todo: "진행할 예약이 없습니다.", today: "오늘 예약이 없습니다.", done: "최근 7일 안에 완료한 예약이 없습니다." }[show];
+  return { body: [el("button", { type: "button", className: "add-btn", textContent: "+ 수동 예약 추가 / 시간 막기", onclick: openAdd }),
+    seg([["todo", `진행 전 ${lists.todo.length}`], ["today", `오늘 ${lists.today.length}`], ["done", `완료 ${lists.done.length}`]], show, (v) => { show = v; store.draw(); }),
+    el("div", { className: "orders" }, ...(lists[show].length ? lists[show].map(orderCard) : [el("p", { className: "card empty", textContent: empty })]))] };
 }

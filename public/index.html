@@ -14,9 +14,9 @@
   <link rel="stylesheet" href="/css/footer.css">
   <link rel="stylesheet" href="/css/home-live.css">
   <title>악녀페이 | 투명한 견적과 실시간 예약</title>
-  <meta name="description" content="간단한 설문으로 예상 금액을 바로 확인하고, 실시간 예약 가능 시간까지 한눈에 확인하세요.">
+  <meta name="description" content="등급과 금액을 골라 예상 금액을 확인하고, 원하는 날짜·시간을 바로 예약하세요.">
 </head>
-<body class="landing chat-folded">
+<body class="landing">
 
   <!-- 1. 헤더 (로고 + 메뉴 5종, 핑크 헤어라인) -->
   <header class="top landing-header" id="siteHeader">
@@ -25,42 +25,47 @@
         <img src="/assets/evilpay-logo-round.png" alt="악녀페이" width="118" height="52" data-ta="alt=common.nav_2">
       </a>
       <nav aria-label="메뉴" data-ta="aria-label=common.nav_3">
-        <a href="/" aria-current="page" data-t="common.nav_4">메인</a>
+        <a class="lh-wide" href="/" aria-current="page" data-t="common.nav_4">메인</a>
         <a href="/notice" data-t="common.nav_5">공지사항</a>
-        <div class="drop"><button type="button" class="drop-btn" aria-expanded="false" aria-controls="applyMenu" data-t="common.nav_6">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply" data-t="common.nav_6">신청방법</a><a href="/mvp" data-t="common.nav_7">MVP혜택</a><a href="/pricing" data-t="common.nav_8">이용 요금</a><a href="/qna" data-t="common.nav_9">QnA</a></div></div>
+        <div class="drop lh-wide"><button type="button" class="drop-btn" aria-expanded="false" aria-controls="applyMenu" data-t="common.nav_6">신청방법</button><div class="drop-menu" id="applyMenu" hidden><a href="/apply" data-t="common.nav_6">신청방법</a><a href="/mvp" data-t="common.nav_7">MVP혜택</a><a href="/pricing" data-t="common.nav_8">이용 요금</a><a href="/qna" data-t="common.nav_9">QnA</a></div></div>
         <a href="/reservation" data-t="common.nav_10">예약현황</a>
-        <a href="/contact" data-t="common.nav_11">문의하기</a>
+        <a class="lh-small" href="/qna" data-t="common.nav_9">QnA</a>
+        <a class="lh-wide" href="/contact" data-t="common.nav_11">문의하기</a>
       </nav>
+      <button type="button" class="kakao-btn lh-copy" data-kakao-copy data-t="kakao.copy">카톡 ID 복사</button>
     </div>
   </header>
 
   <main>
-    <!-- 2. 메인 히어로 (딥 퍼플 히어로 + 장미 꽃잎 모션) -->
-    <section class="hero" id="top" aria-label="실시간 예약 중개" data-ta="aria-label=home.hero">
-      <div class="hero-stage">
-        <div class="hero-glow" aria-hidden="true"></div>
-        <div class="hero-visual">
-          <img class="hero-orca" src="/assets/hero-orca-chibi.webp" alt="악녀페이 캐릭터 오르카" width="1137" height="856" fetchpriority="high" data-ta="alt=home.hero_2">
-          <div class="hero-petals" aria-hidden="true">
-            <span class="petal"></span><span class="petal"></span><span class="petal"></span><span class="petal"></span>
-            <span class="petal"></span><span class="petal"></span><span class="petal"></span><span class="petal"></span>
-            <span class="petal"></span><span class="petal"></span><span class="petal"></span><span class="petal"></span>
-            <span class="petal"></span><span class="petal"></span>
-          </div>
+    <div id="homeMain">
+    <!-- 2. 첫 화면 (#T-32 승인 시안 1) -->
+    <div class="h-wrap">
+      <p class="h-notice" id="homeNotice" hidden></p>
+      <section class="h-hero">
+        <div class="h-chibi"><img src="/assets/sd_wand_board.webp" alt="악녀페이 캐릭터 오르카" width="606" height="680" fetchpriority="high" data-ta="alt=home.hero_2"></div>
+        <p class="h-open" id="openBadge" role="status"><i aria-hidden="true"></i><span id="openText" data-t="common.loading">확인 중…</span></p>
+        <h1 data-t="home.main">악녀페이 · 쉽고 빠른 간편 예약</h1>
+        <p class="h-sub" data-t="home.main_2">금액·날짜·시간만 고르면 예약 끝!</p>
+      </section>
+
+      <section class="k-card" data-kakao-box>
+        <h2 class="k-title" data-t="kakao.title"><svg class="ic-talk" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 1C5.9 1 1 4.9 1 9.7c0 3.1 2.1 5.8 5.2 7.3l-1 3.7c-.1.4.3.7.6.5l4.4-2.9c.6.1 1.2.1 1.8.1 6.1 0 11-3.9 11-8.7S18.1 1 12 1z" fill="currentColor"/></svg>카카오톡 1:1 빠른 문의 · 진행 안내</h2>
+        <div class="k-row">
+          <p class="k-id"><span data-t="kakao.id">ID</span> <b class="kakao-id" data-kakao-id></b></p>
+          <button type="button" class="kakao-btn" data-kakao-copy data-t="kakao.copy_short">ID 복사</button>
         </div>
-        <div class="hero-shade" aria-hidden="true"></div>
-        <div class="hero-copy">
-          <p class="hero-badge" data-t="home.hero_3"><span aria-hidden="true">👑</span> 악녀페이 · 실시간 예약 중개</p>
-          <h1 class="hero-title" data-t="home.hero_4,home.hero_5">메이플스토리<br>MVP작<span class="hero-spark spark-1" aria-hidden="true"></span><span class="hero-spark spark-2" aria-hidden="true"></span><span class="hero-spark spark-3" aria-hidden="true"></span></h1>
-          <p class="hero-sub" data-t="home.hero_6">실버부터 블랙까지, 기다림 없이 한 번의 예약으로</p>
-          <p class="hero-says" data-guide="home" data-t="home.hero_7,home.hero_8">실버부터 블랙까지,<br>한 번의 예약으로 <b data-t="home.hero_9">끝내 드릴게요.</b></p>
-          <div class="hero-cta">
-            <button type="button" class="hero-btn primary" id="openSurvey" data-t="home.hero_10">신청하기 <span aria-hidden="true">→</span></button>
-            <a class="hero-btn ghost" href="/reservation" data-t="home.hero_11">실시간 예약 가능한 시간 보기</a>
-          </div>
-        </div>
-      </div>
-    </section>
+      </section>
+
+      <section class="h-steps">
+        <h2 data-t="home.steps">딱 3단계면 예약 완료</h2>
+        <ol>
+          <li><i aria-hidden="true">01</i><b data-t="home.step">등급·금액 선택</b><span data-t="home.step_2">실버~블랙</span></li>
+          <li><i aria-hidden="true">02</i><b data-t="home.step_3">날짜·시간 선택</b><span data-t="home.step_4">오늘~14일</span></li>
+          <li><i aria-hidden="true">03</i><b data-t="home.step_5">카톡 1:1 연락</b><span data-t="home.step_6">ID 복사 후</span></li>
+        </ol>
+      </section>
+      <button type="button" class="h-cta" id="openBook" data-t="home.cta">금액·날짜 고르고 예약하기 <span aria-hidden="true">→</span></button>
+    </div>
 
     <!-- 3. 슬림 상태 바 3칸 + 예약 시간·예상 금액 2열 (home-live.js가 채운다) -->
     <section class="live-band mixed-band" aria-label="실시간 예약과 빠른 견적" data-ta="aria-label=home.bar">
@@ -69,10 +74,10 @@
           <span class="w4-label"><i class="live-dot" aria-hidden="true"></i><span id="w4FastLabel" data-t="home.bar_2">오늘 가장 빠른 예약</span><span class="w4-go" aria-hidden="true">›</span></span>
           <strong class="w4-value" id="w4FastValue" data-t="common.loading">확인 중…</strong>
         </a>
-        <a class="w4-cell" id="w4Chat" href="/contact">
+        <button type="button" class="w4-cell" id="w4Chat" data-kakao-copy>
           <span class="w4-label" data-t="home.bar_3">지금 상담 상태<span class="w4-hours" id="w4Hours"></span><span class="w4-go" aria-hidden="true">›</span></span>
           <strong class="w4-value w4-chat" id="w4ChatValue" data-t="common.loading">확인 중…</strong>
-        </a>
+        </button>
         <a class="w4-cell w4-notice-cell" id="w4NoticeLink" href="/notice">
           <span class="w4-label"><span id="w4NoticeLabel" data-t="home.bar_4">최신 중요 공지</span><span class="w4-go" aria-hidden="true">›</span></span>
           <strong class="w4-value w4-notice" id="w4NoticeValue"><b class="badge-pin" id="w4NoticeBadge" hidden data-t="home.bar_5">중요</b><span id="w4NoticeTitle" data-t="common.loading">확인 중…</span></strong>
@@ -89,7 +94,7 @@
           </div>
           <div class="slot-chips" id="v3Slots" aria-live="polite"></div>
           <div class="v3-foot">
-            <span class="v3-note" data-t="home.slots_3">누르면 예약현황에서 그 시간을 보여 드려요.</span>
+            <span class="v3-note" data-t="home.slots_5">누르면 그 시간으로 바로 예약할 수 있어요.</span>
             <a class="v3-link" href="/reservation" data-t="home.slots_4">다른 시간도 보기 <span aria-hidden="true">→</span></a>
           </div>
         </div>
@@ -109,11 +114,40 @@
       </div>
       <p class="wrap flow-links"><a href="/apply" data-t="home.price_5">자세한 신청방법 <span aria-hidden="true">→</span></a><a href="/qna" data-t="home.price_6">자주 묻는 질문 <span aria-hidden="true">→</span></a></p>
     </section>
+    </div>
+
+    <!-- 4. 예약 완료 (#T-32 승인 시안 2). 예약이 저장되면 home.js가 첫 화면 대신 보여 준다 -->
+    <div class="h-wrap" id="bookDone" hidden>
+      <p class="d-badge" data-t="done.badge"><span aria-hidden="true">✓</span> 예약 확정 완료</p>
+      <section class="h-hero d-hero">
+        <div class="h-chibi"><img src="/assets/sd_star_cheer.webp" alt="" width="594" height="680"></div>
+        <h1 id="doneTitle" tabindex="-1" data-t="done.title">예약이 확정되었어요!</h1>
+        <p class="h-sub" data-t="kakao.ask">진행 안내를 위해 카톡 부탁드립니다 !</p>
+      </section>
+      <section class="d-list">
+        <h2 data-t="done.list">예약 내역</h2>
+        <dl>
+          <div><dt data-t="done.tier">선택 등급</dt><dd class="is-pink" id="doneTier"></dd></div>
+          <div><dt data-t="done.price">예상 금액</dt><dd id="donePrice"></dd></div>
+          <div><dt data-t="done.when">예약 일시</dt><dd id="doneWhen"></dd></div>
+          <div><dt data-t="done.state">예약 상태</dt><dd class="is-ok" data-t="done.ok"><i aria-hidden="true"></i>확정 완료</dd></div>
+        </dl>
+      </section>
+      <section class="k-card d-kakao" data-kakao-box>
+        <div class="d-owner">
+          <img src="/assets/sd_contact_phone.webp" alt="" width="604" height="680">
+          <div><h2 class="k-title" data-t="kakao.owner">사장님 카카오톡 ID</h2><p class="d-id"><b class="kakao-id" data-kakao-id></b></p><p class="d-tell" data-t="kakao.tell">친구추가 후 위 예약 내역을 말씀해 주세요</p></div>
+        </div>
+        <button type="button" class="kakao-btn" data-kakao-copy data-t="kakao.copy_big">카톡 ID 복사하기</button>
+        <p class="k-hint" data-t="kakao.hint">※ 복사가 안 되면 위 ID를 길게 눌러 복사해 주세요</p>
+      </section>
+      <div class="d-go"><a href="/reservation" data-t="done.go">예약현황 보기</a><a href="/" id="doneHome" data-t="done.home">메인으로</a></div>
+    </div>
   </main>
 
   <!-- 5. 푸터 -->
   <footer class="ep-footer">
-    <!-- 하트·스파클·리본 그림(푸터와 상담 카드가 같이 쓴다) -->
+    <!-- 하트·스파클·리본 그림 -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="g-heart" x1="0" y1="0" x2="1" y2="1">
@@ -152,19 +186,15 @@
       <rect width="100%" height="20" fill="url(#laceV2)"/>
     </svg>
 
-    <!-- 1) 채널 띠 -->
-    <div class="ep-channel">
+    <!-- 1) 사장님 카톡 ID. 관리자 설정의 kakao_id 한 곳에서 채운다 (common.js) -->
+    <div class="ep-channel" data-kakao-box>
       <div class="wrap ep-channel-inner">
-        <div class="ep-ch-left">
-          <span class="ep-ch-avatar"><img src="/assets/chibi_orca_v2_profile.webp" alt="" width="40" height="40"></span>
-          <span class="ep-ch-label" data-t="common.footer_2"><span class="k" data-t="common.footer">Kakao Talk</span>카톡 상담 · 12:00 ~ 익일 06:00</span>
-          <svg class="ic-heart" aria-hidden="true"><use href="#ic-heart"/></svg>
+        <span class="ep-ch-avatar"><img src="/assets/chibi_orca_v2_profile.webp" alt="" width="52" height="52"></span>
+        <div class="ep-ch-text">
+          <p class="ep-ch-id"><span data-t="kakao.label">KakaoTalk ID</span> <b class="kakao-id" data-kakao-id></b></p>
+          <p class="ep-ch-ask" data-t="kakao.ask">진행 안내를 위해 카톡 부탁드립니다 !</p>
         </div>
-        <div class="ep-ch-right">
-          <svg class="sp" aria-hidden="true"><use href="#ic-spark"/></svg>
-          <span class="long" data-t="common.footer_3">카카오톡 채널</span>
-          <span class="handle" data-t="common.footer_4">@evilpay</span>
-        </div>
+        <button type="button" class="ep-ch-copy" data-kakao-copy data-t="kakao.copy_mini" aria-label="카톡 ID 복사" data-ta="aria-label=kakao.copy">복사</button>
       </div>
     </div>
 
@@ -251,101 +281,58 @@
 
   </footer>
 
-  <!-- 실시간 견적 설문 모달 (메인 버튼 > 설문 > 금액 표시) -->
-  <dialog class="survey-dialog" id="surveyModal" aria-labelledby="surveyTitle">
+  <!-- 예약 창: 등급·금액 → 날짜·시간 → 예약하기. 이름·연락처·계좌는 묻지 않는다 -->
+  <dialog class="survey-dialog" id="bookModal" aria-labelledby="bookTitle">
     <div class="survey-head">
       <div class="survey-head-left">
-        <span class="survey-step-badge" id="stepBadge" data-t="home.survey">1 / 5</span>
-        <strong id="surveyTitle" data-t="home.survey_2">실시간 견적 설문</strong>
+        <span class="survey-step-badge" id="stepBadge" data-t="home.survey">1 / 2</span>
+        <strong id="bookTitle" data-t="book.title">간편 예약</strong>
       </div>
-      <button type="button" class="survey-close" id="closeSurvey" aria-label="닫기" data-ta="aria-label=home.survey_3">×</button>
+      <button type="button" class="survey-close" id="closeBook" aria-label="닫기" data-ta="aria-label=home.survey_3">×</button>
     </div>
-    <div class="survey-progress"><div class="survey-progress-bar" id="surveyBar" style="width:20%"></div></div>
+    <div class="survey-progress"><div class="survey-progress-bar" id="bookBar" style="width:50%"></div></div>
 
-    <form class="survey-body" id="calc">
-      <!-- STEP 1: 목표 등급 + 총 충전 금액 (만 원 단위) -->
+    <form class="survey-body" id="book" novalidate>
+      <!-- 1단계: 등급 + 총 충전 금액 + 상품권 (만 원 단위) -->
       <div class="survey-pane" data-step="1">
-        <p class="survey-q" data-t="home.survey1">목표 등급과 충전 금액을 알려 주세요</p>
+        <p class="survey-q" data-t="book.step">등급과 금액을 골라 주세요</p>
         <p class="survey-sub" data-t="home.survey1_2">금액은 만 원 단위입니다. 100을 입력하면 100만 원입니다.</p>
         <div class="pick" id="tiers" role="radiogroup" aria-label="목표 등급" data-ta="aria-label=home.survey1_3"></div>
         <label class="field-label" for="total" data-t="home.survey1_4">총 충전 금액</label>
         <div class="money">
-          <input id="total" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 100" aria-describedby="totalNote" data-ta="placeholder=home.survey1_5">
+          <input id="total" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 100" aria-describedby="splitNote" data-ta="placeholder=home.survey1_5">
           <span data-t="home.survey1_6">만 원</span>
           <button type="button" data-add="10" data-t="home.survey1_7">+10만</button>
           <button type="button" data-add="50" data-t="home.survey1_8">+50만</button>
           <button type="button" data-add="0" data-t="home.survey1_9">지우기</button>
         </div>
-        <p class="split-note" id="totalNote" role="status"></p>
-      </div>
-
-      <!-- STEP 2: 상품권 + 현금 = 총 충전 금액 (만 원 단위) -->
-      <div class="survey-pane" data-step="2" hidden>
-        <p class="survey-q" data-t="home.survey2">상품권과 현금 금액을 입력해 주세요</p>
-        <p class="survey-sub" data-t="home.survey2_2">상품권을 입력하면 나머지는 현금으로 자동 입력됩니다.</p>
         <label class="field-label" for="voucher" data-t="home.survey2_3">상품권 사용 금액 <span id="capText"></span></label>
         <div class="money">
-          <input id="voucher" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 60" aria-describedby="splitNote" data-ta="placeholder=home.survey2_4">
+          <input id="voucher" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="0" aria-describedby="splitNote voucherHint">
           <span data-t="home.survey2_5">만 원</span>
         </div>
-        <label class="field-label" for="cash" data-t="home.survey2_6">현금 사용 금액</label>
-        <div class="money">
-          <input id="cash" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="예: 40" aria-describedby="splitNote" data-ta="placeholder=home.survey2_7">
-          <span data-t="home.survey2_5">만 원</span>
-        </div>
-        <p class="split-note" id="splitNote" role="status"></p>
-      </div>
-
-      <!-- STEP 3: 금액 표시 (결과) -->
-      <div class="survey-pane" data-step="3" hidden>
-        <p class="survey-q" id="line" aria-live="polite" data-t="home.survey3">예상 견적이 계산되었습니다.</p>
-        <p class="survey-sub" data-t="home.survey3_2">아래 금액은 공개 단가표 기준 예상 금액입니다.</p>
+        <p class="fine" id="voucherHint" data-t="book.voucher">비워 두면 전액 현금으로 계산합니다.</p>
         <div class="result-box">
-          <small id="note" data-t="home.survey3_3">예상 금액</small>
+          <small data-t="home.survey3_3">예상 금액</small>
           <output id="price">-</output>
-          <div class="detail" id="detail"></div>
+          <p class="split-note" id="splitNote" role="status"></p>
         </div>
-        <div class="btns" id="ask"></div>
         <p class="fine" data-t="home.survey3_4">이번 달 상품권 사용액에 따라 실제 금액이 달라질 수 있습니다.</p>
       </div>
 
-      <!-- STEP 4: 신청서 중 개인정보가 아닌 항목만 -->
-      <div class="survey-pane" data-step="4" hidden>
-        <p class="survey-q" data-t="home.survey4">신청 내용을 골라 주세요</p>
-        <p class="survey-sub" data-t="home.survey4_2">이름, 연락처, 계정, 사진은 여기서 받지 않습니다. 카카오톡에서만 보내 주세요.</p>
-        <label class="field-label" for="month" data-t="home.survey4_3">신청 월</label>
-        <div class="selrow"><select id="month"></select></div>
-        <label class="field-label" for="server" data-t="home.survey4_4">신청 서버</label>
-        <div class="selrow"><select id="server" aria-describedby="serverHint"></select></div>
-        <p class="fine" id="serverHint" data-t="home.survey4_5">만든 지 7일이 지난 61레벨 이상 캐릭터가 있는 서버여야 합니다. 챌린저스는 다른 서버에서 작업한 뒤 혜택을 받을 수 있습니다.</p>
-        <label class="field-label" for="login" data-t="home.survey4_6">로그인 방식</label>
-        <div class="selrow"><select id="login" aria-describedby="loginHint"></select></div>
-        <p class="fine" id="loginHint" data-t="home.survey4_7">구글·페이스북 로그인은 넥슨 이메일로 전환한 뒤 신청해 주세요. 네이버 로그인은 2단계 인증을 해제하고, 캐시충전에서 본인인증을 마쳐야 합니다.</p>
-        <fieldset class="gifts" aria-describedby="giftHint">
-          <legend class="field-label" data-t="home.survey4_8">신청 월에 이미 쓴 상품권 (만 원)</legend>
-          <div class="gift-row" id="gifts"></div>
-        </fieldset>
-        <p class="fine" id="giftHint" data-t="home.survey4_9">없으면 비워 두세요. 넥슨 홈페이지 > 넥슨캐시 > 충전/사용 내역에서 확인할 수 있습니다.</p>
-        <label class="field-label" for="route" data-t="home.survey4_10">신청 경로</label>
-        <div class="selrow"><select id="route"></select></div>
-        <div class="agree" id="agree"></div>
-        <p class="split-note bad" id="applyNote" role="alert"></p>
-      </div>
-
-      <!-- STEP 5: 복사할 신청서 -->
-      <div class="survey-pane" data-step="5" hidden>
-        <p class="survey-q" data-t="home.survey5">신청서가 준비됐습니다</p>
-        <p class="survey-sub" data-t="home.survey5_2">복사해서 카카오톡에 붙여 넣고, 빈칸만 채워 보내 주세요.</p>
-        <textarea class="apply-text" id="applyText" readonly rows="14" aria-label="복사할 신청서" data-ta="aria-label=home.survey5_3"></textarea>
-        <div class="btns" id="send"></div>
-        <p class="split-note" id="sendNote" role="status"></p>
-        <p class="fine" data-tl="home.survey5_4">예약 시간까지 정하려면 <a href="/reservation">예약현황</a>에서 시간을 누르세요. 희망 일시가 들어간 신청서가 복사됩니다.</p>
+      <!-- 2단계: 오늘부터 14일 안의 날짜와 시간 -->
+      <div class="survey-pane" data-step="2" hidden>
+        <p class="survey-q" data-t="book.step_2">날짜와 시간을 골라 주세요</p>
+        <div class="b-days" id="bookDays" role="group" aria-label="날짜" data-ta="aria-label=home.slots_2"></div>
+        <div id="bookSlots" aria-live="polite"></div>
+        <p class="b-sum" id="bookSum" role="status"></p>
+        <div class="b-error" id="bookError" role="alert" hidden></div>
       </div>
 
       <div class="survey-foot">
         <button type="button" class="btn alt" id="prevStep" hidden data-t="home.survey_4">이전</button>
         <button type="button" class="btn" id="nextStep" style="margin-left:auto" data-t="home.survey_5">다음 →</button>
-        <button type="button" class="btn alt" id="resetStep" hidden data-t="home.survey_6">처음부터 다시 계산</button>
+        <button type="submit" class="btn" id="submitBook" style="margin-left:auto" hidden data-t="book.submit">예약하기</button>
       </div>
     </form>
   </dialog>

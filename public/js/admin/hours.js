@@ -1,8 +1,9 @@
-// 상담·운영·휴무: 상담·작업 시간, 상담 가능/불가 스위치, 하루 휴무, 시간대별 자리 수 (#T-26)
-import { MAX, PARTS, HOURS, byDay, clampCap, dayChange, hourName, slotDate, summary, today } from "../capacity.js";
+// 시간·휴무 탭: 영업 시간, 오늘 하루 휴무, 특정 날짜·시간 막기 (#T-32). 상담 상태와 시간마다의 자리 수는 아래 접힌 칸에 둔다 (#T-26)
+import { MAX, PARTS, HOURS, byDay, clampCap, hourName, slotDate, summary, today } from "../capacity.js";
+import { OPEN_DAYS } from "../rules.js";
 import { hoursText, inRange, switchOf, talkOf, talkState } from "../talk.js";
 import { timeText } from "../rules.js";
-import { $, ask, button, card, chip, el, field, guard, input, kst, note, prev, row, S, save, saveSettings, seg, sm, store, tag, tick, when } from "./ui.js";
+import { api, ask, button, card, chip, el, field, fold, guard, input, kst, note, prev, row, S, save, saveSettings, seg, select, sm, store, when } from "./ui.js";
 import { t } from "../copy.js";
 
 /* ---------- 상담 스위치 ---------- */
@@ -27,7 +28,7 @@ export function talkCard() {
 }
 
 /* ---------- 자리 수 편집 ---------- */
-let capDay = today(), capPart = "전체"; const capDraft = {};
+let capPart = "전체"; const capDraft = {};
 guard.add(() => Object.values(capDraft).some((d) => Object.keys(d).length));
 const dayName = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}(${"일월화수목금토"[new Date(d).getUTCDay()]})`;
 // 범위를 고르고 숫자를 누르면 한 번에 바뀌고, 칸마다 −/+로도 바꾼다. 저장 전까지는 capDraft에만 있다
@@ -56,31 +57,52 @@ function capEditor(key, saved, own, text, submit) {
   node.addEventListener("part", paintParts); paintParts(); paint(); return node;
 }
 const putDay = (b, day, body, done, after) => save(b, "PUT", `overrides?${prev(`override:${day}`)}`, body, done, after);
-async function closeDay(day) {
-  const busy = store.data.orders.filter((o) => o.status !== "canceled" && ((o.slot_date === day && o.reserve_time >= "12:00") || (o.slot_date === slotDate(day, 0) && o.reserve_time < "06:00")));
-  if (await ask({ title: `${dayName(day)} 하루를 쉴까요?`, ok: "하루 쉬기", body: [`${dayName(day)} 낮 12시부터 ${dayName(slotDate(day, 0))} 새벽 5시까지 새 예약을 받지 않습니다.`, busy.length ? note(`이미 받은 예약 ${busy.length}건은 취소되지 않습니다. 손님에게 따로 알려 주세요.`) : ""] }))
-    putDay(null, day, { date: day, hour: null, capacity: 0 }, `${dayName(day)} 하루를 휴무로 바꿨습니다.`, () => { delete capDraft[day]; });
+const bookedOn = (day, hours = HOURS) => store.data.orders.filter((o) => !o.done_at && hours.some((h) => o.slot_date === slotDate(day, h) && +o.reserve_time.slice(0, 2) === h));
+const stays = (n) => (n ? note(`이미 받은 예약 ${n}건은 취소되지 않습니다. 손님에게 카톡으로 따로 알려 주세요.`) : "");
+async function toggleToday(on) {
+  const d = today();
+  const ok = on ? await ask({ title: "오늘 하루 전체를 쉴까요?", ok: "오늘 쉬기", body: [`${dayName(d)} 영업분(다음 날 새벽 5시까지)에 새 예약을 받지 않습니다.`, stays(bookedOn(d).length)] })
+    : await ask({ title: "오늘 예약을 다시 열까요?", ok: "다시 열기", body: ["오늘 막아 둔 시간도 모두 풀려 평소 영업 시간대로 열립니다."] });
+  if (ok) await putDay(null, d, { date: d, hour: null, capacity: on ? 0 : null }, on ? "오늘 하루를 휴무로 바꿨습니다." : "오늘 예약을 다시 열었습니다.", () => { delete capDraft[d]; }); else store.draw();
 }
-// 상담·작업 시간과 예약 칸이 어긋난 시간. 첫 화면과 여기서 알려 준다
-export function mismatch() {
-  const v = talkOf(S()), work = v.work ?? v.talk, out = store.data.slots.filter((s) => s.capacity > 0 && !inRange(work, `${String(s.hour).padStart(2, "0")}:00`)).map((s) => s.hour);
-  return out.length ? `작업 시간은 ${hoursText(work)}인데 ${HOURS.filter((h) => out.includes(h)).map(hourName).join(", ")} 예약이 열려 있어요.` : "";
+const clock = (h, end) => `${end && h === 6 ? "새벽 6시" : hourName(h)}`;
+// 막은 시간을 고를 때와 같은 말로 적는다: 오후 7시 ~ 오후 9시. 자리 수를 따로 정한 칸은 예전처럼 요약한다
+export function closedText(caps) {
+  if (HOURS.every((h) => caps[h] === 0)) return "하루 전체 휴무";
+  const runs = []; HOURS.forEach((h, i) => { if (caps[h] !== 0) return; if (runs.at(-1)?.[1] === i) runs.at(-1)[1] = i + 1; else runs.push([i, i + 1]); });
+  const rest = Object.fromEntries(Object.entries(caps).filter(([, c]) => c));
+  return [...runs.map(([a, b]) => `${clock(HOURS[a])} ~ ${clock([...HOURS, 6][b], true)} 쉬기`), ...(Object.keys(rest).length ? [summary(rest)] : [])].join(" / ");
+}
+// 시작·끝 시간 고르기. 영업일 순서(낮 12시 → 다음 날 새벽 6시)로 늘어놓고, 끝은 시작 뒤만 고를 수 있다
+function range(from, to) {
+  const a = select(HOURS.map((h) => [String(h), clock(h)]), String(from)), b = el("select"), all = [...HOURS, 6];
+  const ends = (keep) => { const list = all.slice(HOURS.indexOf(+a.value) + 1); b.replaceChildren(...list.map((h) => el("option", { value: h, textContent: clock(h, true), selected: h === keep }))); };
+  ends(to); a.onchange = () => ends(+b.value); return { a, b, start: () => +a.value, end: () => +b.value, hours: () => HOURS.slice(HOURS.indexOf(+a.value), all.indexOf(+b.value)) };
+}
+// 특정 날짜·시간 막기. 예약 탭의 '시간 막기'와 같은 칸이다
+export function blockForm(shut) {
+  const date = input(today(), "date", { min: today(), required: true }), r = range(19, 21), err = el("p", { className: "err", role: "alert" }), warn = el("div");
+  const paint = () => warn.replaceChildren(stays(date.value ? bookedOn(date.value, r.hours()).length : 0) || ""); [date, r.a, r.b].forEach((x) => x.addEventListener("change", paint)); paint();
+  return el("div", {}, el("div", { className: "form" }, field("날짜", date, "새벽 시간은 전날 밤 영업에 들어갑니다. 2일 새벽 1시를 막으려면 1일을 고르세요."), field("시작", r.a), field("끝", r.b)), warn, err,
+    button("이 시간 막기", async (b) => { if (!date.value) { err.textContent = "날짜를 골라 주세요."; return; } b.disabled = true; err.textContent = "";
+      try { await api("PUT", `overrides?${prev(`override:${date.value}`)}`, { date: date.value, items: r.hours().map((hour) => ({ hour, capacity: 0 })) }); } catch (e) { err.textContent = e.message; b.disabled = false; return; }
+      shut(); await store.refresh(`${dayName(date.value)} ${clock(r.start())}부터 ${clock(r.end(), true)}까지 막았습니다.`); }));
+}
+function openBlock() { let shut; ask({ title: "날짜·시간 선택해서 막기", ok: null, body: [blockForm(() => shut(true))], onOpen: (close) => { shut = close; } }); }
+function openTimes(open) {
+  const r = range(open[0] ?? 12, open.length ? [...HOURS, 6][HOURS.indexOf(open.at(-1)) + 1] : 6), err = el("p", { className: "err", role: "alert" }); let shut;
+  ask({ title: "영업 시간 바꾸기", ok: null, body: [el("div", { className: "form" }, field("시작", r.a), field("끝", r.b)), sm("이 시간 안에서만 손님이 예약할 수 있고, 손님 화면의 상담·작업 시간도 함께 바뀝니다. 이미 받은 예약은 그대로입니다."), err,
+    button("영업 시간 저장", async (b) => { b.disabled = true; const res = await save(b, "PUT", "hours", { start: r.start(), end: r.end(), prev: store.data.versions.slots ?? 0 }, "영업 시간을 바꿨습니다.", () => { delete capDraft.base; shut(true); }); if (res?.failed) err.textContent = res.failed.message; })], onOpen: (close) => { shut = close; } });
 }
 export function hoursPage() {
-  const s = S(), v = talkOf(s), { data } = store, base = Object.fromEntries(data.slots.map((x) => [x.hour, x.capacity])), days = byDay(data.overrides), own = days[capDay] ?? {};
-  const [ts, te, ws, we] = [v.talk.start, v.talk.end, (v.work ?? v.talk).start, (v.work ?? v.talk).end].map((x) => input(x, "time")), work = el("div", { className: "form", hidden: !v.work }, field("작업 시작", ws), field("작업 끝", we)), same = tick("작업 시간도 상담 시간과 같게", !v.work, (on) => { work.hidden = on; });
-  // 입력칸의 시각이 손님 화면에 어떤 말로 보이는지 바로 보여 준다 (예: 낮 12:00 ~ 새벽 06:00)
-  const say = el("p", { className: "sm", role: "status" }), valid = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
-  const showSay = () => { const parts = []; if (valid(ts.value) && valid(te.value)) parts.push(`상담 ${hoursText({ start: ts.value, end: te.value })}`); if (!same.i.checked && valid(ws.value) && valid(we.value)) parts.push(`작업 ${hoursText({ start: ws.value, end: we.value })}`); say.textContent = parts.length ? `손님 화면에는 이렇게 보입니다: ${parts.join(" · ")}` : ""; };
-  [ts, te, ws, we].forEach((x) => x.addEventListener("input", showSay)); same.i.addEventListener("change", showSay); showSay();
-  const date = input(capDay, "date", { min: today(), required: true }); date.onchange = () => { if (date.value) { capDay = date.value; store.draw(); } }; const bad = mismatch();
-  const reset = async (d) => { if (await ask({ title: `${dayName(d)}을 기본 자리 수로 되돌릴까요?`, ok: "되돌리기" })) putDay(null, d, { date: d, hour: null, capacity: null }, "기본 자리 수로 되돌렸습니다.", () => { delete capDraft[d]; }); };
-  return { body: [el("div", { className: "grid two" }, talkCard(), card("상담 시간과 작업 시간", v.guessed ? note("상담 시간을 아직 저장한 적이 없습니다. 아래 시각이 맞는지 확인하고 저장해 주세요.") : "", el("div", { className: "form" }, field("상담 시작", ts), field("상담 끝", te, "끝이 시작보다 이르면 다음 날로 봅니다.")), same.node, work,
-      sm("메인, 문의, QnA, 모든 화면의 맨 아래에 함께 반영됩니다. 여기를 바꿔도 예약을 받는 시간은 아래 자리 수가 정합니다."), say, bad ? note(bad) : "",
-      button("시간 저장", (b) => saveSettings(b, { talk_json: JSON.stringify({ talk: { start: ts.value, end: te.value }, work: same.i.checked ? null : { start: ws.value, end: we.value }, ...switchOf(v) }) }, "상담·작업 시간을 저장했습니다. (손님 화면 반영까지 최대 1분)")))),
-    card("하루 휴무와 특정 날짜", sm("고른 날만 쉬거나 자리 수를 다르게 합니다. 매일 쓰는 기본 자리 수는 그대로입니다. 새벽 0~5시는 전날 밤 영업에 들어갑니다."),
-      el("div", { className: "tools" }, field("날짜", date), el("div", { className: "chips" }, ...["오늘", "내일", "모레"].map((x, i) => chip(x, today(Date.now(), i) === capDay, () => { capDay = today(Date.now(), i); store.draw(); }))), button(`${dayName(capDay)} 하루 쉬기`, () => closeDay(capDay))),
-      el("details", { className: "sec", open: !!Object.keys(capDraft[capDay] ?? {}).length }, el("summary", {}, el("span", { textContent: `${dayName(capDay)} 시간마다 정하기` }), el("small", { textContent: Object.keys(own).length ? summary(own) : "기본 자리 수를 쓰는 중" })), el("div", { className: "sec-body" }, capEditor(capDay, { ...base, ...own }, own, "이 날짜에 저장", (b, changed, done) => putDay(b, capDay, dayChange(capDay, base, own, changed), `${dayName(capDay)} 자리 수를 저장했습니다.`, done)))),
-      ...Object.entries(days).map(([d, caps]) => row(dayName(d), summary(caps), button("보기", () => { capDay = d; store.draw(); }, "alt"), button("기본으로", () => reset(d), "alt"))), Object.keys(days).length ? "" : el("p", { className: "empty", textContent: "따로 정한 날짜가 없습니다." })),
-    card("매일 받는 자리 수", sm("한 시간에 받을 예약 수입니다. 0은 휴무입니다. 줄여도 이미 받은 예약은 취소되지 않습니다."), capEditor("base", base, {}, "기본 자리 수 저장", (b, changed, done) => save(b, "PUT", `slots?${prev("slots")}`, Object.entries(changed).map(([hour, capacity]) => ({ hour: +hour, capacity })), "기본 자리 수를 저장했습니다.", done)))] };
+  const { data } = store, base = Object.fromEntries(data.slots.map((x) => [x.hour, x.capacity])), days = byDay(data.overrides), d0 = today(), own = days[d0] ?? {}, open = HOURS.filter((h) => base[h] > 0);
+  const off = HOURS.every((h) => (own[h] ?? base[h] ?? 0) === 0), holes = open.length && open.length !== HOURS.indexOf(open.at(-1)) - HOURS.indexOf(open[0]) + 1;
+  const sw = el("button", { type: "button", className: "switch", onclick: () => toggleToday(!off) }); sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", off); sw.setAttribute("aria-label", "오늘 하루 전체 휴무");
+  const reset = async (d) => { if (await ask({ title: `${dayName(d)}을 평소대로 열까요?`, ok: "막은 시간 풀기" })) putDay(null, d, { date: d, hour: null, capacity: null }, "막은 시간을 풀었습니다.", () => { delete capDraft[d]; }); };
+  return { body: [
+    el("button", { type: "button", className: "card time-card", onclick: () => openTimes(open) }, el("h2", { textContent: "영업 시간" }), el("p", { className: "big-time", textContent: open.length ? `매일 ${clock(open[0])} ~ ${clock([...HOURS, 6][HOURS.indexOf(open.at(-1)) + 1], true)}` : "모든 시간이 닫혀 있습니다" }), sm(holes ? `가운데 쉬는 시간이 있습니다: ${summary(base)} · 눌러서 바꾸기` : "눌러서 바꾸기")),
+    el("section", { className: "card switch-card" }, el("div", {}, el("h2", { textContent: "오늘 하루 전체 휴무" }), sm("켜면 오늘 예약이 모두 닫힙니다")), sw),
+    card("특정 날짜·시간만 막기", sm("예: 1월 3일 오후 7시 ~ 9시 쉬기"), button("날짜·시간 선택해서 막기", openBlock, "dark wide"), ...Object.entries(days).map(([d, caps]) => row(dayName(d), closedText(caps), button("풀기", () => reset(d), "alt")))),
+    el("p", { className: "info-box", textContent: `예약 오픈 기간: 오늘 ~ ${OPEN_DAYS}일 뒤\n(고정 기본값 · 도배 방지)` }),
+    el("div", { className: "card" }, fold("자세한 설정", "상담 상태 · 한 시간에 받을 예약 수", talkCard(), sm("한 시간에 받을 예약 수입니다. 0은 휴무입니다. 줄여도 이미 받은 예약은 취소되지 않습니다."), capEditor("base", base, {}, "자리 수 저장", (b, changed, done) => save(b, "PUT", `slots?${prev("slots")}`, Object.entries(changed).map(([hour, capacity]) => ({ hour: +hour, capacity })), "자리 수를 저장했습니다.", done))))] };
 }

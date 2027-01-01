@@ -134,7 +134,7 @@ ${t.sub ? `<div class="mvp-tier-sub">${esc(t.sub)}</div>` : ""}
 
 // mvp_text에서 등급 카드·추천 카드를 뺀 나머지 글. 등급 카드가 있던 자리에 새 스테이지와 카드가 들어간다
 // 나머지 글을 따로 쓰지 않았을 때의 맨 아래 버튼 두 개는 문구 칸(mvp.cta)을 따른다
-const defaultRest = () => MVP_TEMPLATE.replace("내 등급 견적 보기 →", () => esc(tt("mvp.cta"))).replace("카카오톡으로 문의하기", () => esc(tt("mvp.cta_2")));
+const defaultRest = () => MVP_TEMPLATE.replace("내 등급 견적 보기 →", () => esc(tt("mvp.cta"))).replace("카톡 ID 복사", () => esc(tt("mvp.cta_3")));
 const block = (name) => new RegExp(`<section\\b[^>]*\\b${name}\\b[^>]*>[\\s\\S]*?</section>`, "i");
 export function mvpRest(text) {
   const raw = String(text ?? "").trim() || defaultRest();

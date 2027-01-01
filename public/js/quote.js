@@ -1,7 +1,7 @@
-// public/js/quote.js : 견적 규칙(v5.3, #62·#63·#71). 견적기 화면, 관리자 화면, 디스코드, 카톡 스킬이 함께 쓴다.
+// public/js/quote.js : 견적 규칙(v5.3, #62·#63·#71). 손님 화면, 관리자 화면, 예약 API가 함께 쓴다.
 // tiers 행: { name, sort, active, target_amount, voucher_per_10k, cash_per_10k }
-import { t, tierName } from "./copy.js";
-// 오류는 고정 코드(code)로 판단한다. 글자는 관리자가 바꿀 수 있으므로 비교하지 않는다(#T-26). key·vars는 챗봇이 바꾼 글로 다시 만들 때 쓴다
+import { t } from "./copy.js";
+// 오류는 고정 코드(code)로 판단한다. 글자는 관리자가 바꿀 수 있으므로 비교하지 않는다(#T-26).
 const bad = (key, field, vars, code = key) => ({ code, key, vars, error: t(key, vars), ...(field ? { field } : {}) });
 const noPrice = () => bad("common.word.ask_price", undefined, undefined, "no_price");
 const man = (n) => `${(n / 1e4).toLocaleString("ko-KR")}만 원`;
@@ -59,15 +59,9 @@ export function split(tiers, cap, { tier, total, voucher, cash }) {
     voucherPrice, cashPrice, total: voucherPrice + cashPrice };
 }
 
-// 견적 설문 입력칸(만 원 단위 문자열) → 견적. 메인과 예약 현황이 같은 금액을 내도록 함께 쓴다
+// 예약 창 입력칸(만 원 단위 문자열) → 견적
 const manToWon = (v, blank = NaN) => { const s = String(v ?? "").replace(/[,\s]/g, ""); return s === "" ? blank : /^\d+$/.test(s) ? +s * 1e4 : NaN; };
 export const splitForm = (tiers, cap, f) => split(tiers, cap, { tier: f.tier, total: manToWon(f.total), voucher: manToWon(f.voucher, 0), cash: manToWon(f.cash, 0) });
-
-// 카카오톡 문의 문구의 견적 부분
-export function quoteLines(q) {
-  return [t("applyform.text", { 등급: tierName(q.tier) }), t("applyform.text_2", { 총금액: man(q.amount) }), t("applyform.text_3", { 상품권금액: man(q.voucher) }), t("applyform.text_4", { 현금금액: man(q.cash) }),
-    t("applyform.text_5", { 예상금액: `${q.total.toLocaleString("ko-KR")}원` })];
-}
 
 // 관리자 화면 저장 전 검사. 빈칸이 0으로 저장되는 것을 막는다(#58 ②·#69). 통과하면 숫자, 아니면 null
 export function adminInt(v, { min = 1, max = 1e8 } = {}) {

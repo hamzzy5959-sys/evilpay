@@ -3,7 +3,6 @@ import { COPY } from "../copy-data.js";
 import { META } from "../copy-meta.js";
 import { fill, isList, readCopy, varsIn } from "../copy.js";
 import { missingVars, multiline, packCopy } from "../copy-check.js";
-import { talkOf, hoursText } from "../talk.js";
 import { timeText } from "../rules.js";
 import { $, API, area, ask, button, card, chip, el, field, guard, input, link, note, S, save, sm, store, tag, toast } from "./ui.js";
 import { clashes } from "./draft.js";
@@ -21,12 +20,12 @@ let sheet = null, sheetFrom = "", locDlg = null, barPaint = () => {}, liveTimer,
 const edit = (k, v, sv) => { if (!(k in edits)) bases[k] = sv[k] ?? null; edits[k] = v; }, drop = (k) => { delete edits[k]; delete bases[k]; }, clear = () => { edits = {}; bases = {}; errors = {}; };
 guard.add(() => Object.keys(edits).length > 0);
 // 검색 도움: 이 낱말을 찾으면 관련 설정도 함께 보여 준다
-const JUMPS = [[/상담|운영|영업|문의시간|휴무|쉬는/, "상담 가능/불가, 상담·작업 시간, 휴무 바꾸기", "talk"], [/단가|금액|요금|한도/, "요금·단가 바꾸기", "price"], [/공지|팝업/, "공지·팝업 올리기", "news"], [/카톡|카카오|채널/, "카톡 채널 주소 바꾸기", "link"], [/계좌|입금/, "입금 계좌와 입금 기한", "auto"]];
+const JUMPS = [[/상담|운영|영업|문의시간|휴무|쉬는/, "상담 가능/불가, 상담·작업 시간, 휴무 바꾸기", "talk"], [/단가|금액|요금|한도/, "요금·단가 바꾸기", "price"], [/공지|팝업/, "공지·팝업 올리기", "news"], [/카톡|카카오|아이디|ID/i, "사장님 카톡 ID 바꾸기", "set"]];
 
 const saved = () => readCopy(S()), text = (v) => (Array.isArray(v) ? v.map((x) => x.name).join(" ") : v);
 const nameOf = (k) => META[k][4] || (isList(k) ? META[k][1] : fillShort(COPY[k]));
 const fillShort = (s) => (s.length > 34 ? `${s.slice(0, 34)}…` : s.replaceAll("\n", " "));
-const sampleVars = () => ({ 상담시간: hoursText(talkOf(S()).talk), 등급: "실버", 금액: "78,000원", 총금액: "100만 원", 접수번호: "EP-1227-A7K2", 접수번호끝4자리: "A7K2", 예약일시: `12/27(일) ${timeText("20:00")}`, 일시: `12/27(일) ${timeText("20:00")}`, 계좌: "은행 000-0000", 예금주: "예금주", 기한: `12월 27일 ${timeText("21:00")}`, 현재: "1", 전체: "5" });
+const sampleVars = () => ({ 등급: "실버", 금액: "30만", 총금액: "100만 원", 카톡ID: S().kakao_id || "카톡ID", 일시: `12/27(일) ${timeText("20:00")}`, 현재: "1", 전체: "2" });
 
 /* ---------- 저장 전 글을 손님 화면에 바로 반영 ---------- */
 const packDraft = () => { const ok = {}; for (const [k, v] of Object.entries({ ...saved(), ...edits })) { const r = packCopy(k, v); if (!r.error && r.value !== null) ok[k] = r.value; } return ok; };
@@ -230,7 +229,6 @@ export function copyPage() {
     // 자주 바꾸는 상담 상태를 맨 앞에, 화면에 보이지 않는 낭독용 글은 맨 뒤에 모은다
     const secOf = (k) => (META[k][3] === "낭독" ? quiet : META[k][1]), rank = (k) => (secOf(k) === quiet ? 2 : META[k][1] === "상담 상태" ? 0 : 1); if (!q) { const first = [...new Set(shown.map(secOf))]; shown.sort((a, b) => rank(a) - rank(b) || first.indexOf(secOf(a)) - first.indexOf(secOf(b))); }
     let sec = ""; for (const k of shown) { if (!q && secOf(k) !== sec) { sec = secOf(k); body.push(el("h3", { textContent: sec })); } body.push(one(k, paintBar)); }
-    if (at === "카톡 챗봇" || at === "카톡 안내") body.unshift(note("챗봇이 받는 값(상품권, 현금)과 디스코드 명령 이름은 카카오·디스코드 설정과 맞물려 있어 여기서 바꿀 수 없습니다. 카톡 확정 메시지 모양은 챗봇 관리자센터의 확정 안내 블록도 함께 봐 주세요."));
     main = el("div", { className: "card" }, ...body);
   }
   search.oninput = () => { find = search.value; clearTimeout(findTimer); findTimer = setTimeout(() => { store.draw(); const n = $("#copyFind"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };

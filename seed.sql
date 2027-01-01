@@ -6,10 +6,10 @@ INSERT INTO notices(title,body,pinned,published) VALUES
 - 메인: 견적받기(견적 계산기) · 실시간 예약현황
 - 공지사항: 목록 · 사진 · 팝업
 - 요금 안내: /api/pricing 값으로 표시
-- 문의: 카카오톡 연결
-- 관리자 화면: 단가·한도·시간대·정원·공지·팝업·문구·미입금 탭
+- 문의: 사장님 카톡 ID 복사
+- 관리자 화면: 예약 · 시간·휴무 · 설정
 
-실제 결제·입금은 받지 않습니다.', 1, 1),
+실제 예약은 받지 않습니다.', 1, 1),
  ('요금 안내 — 등급별 단가와 상품권 월 한도',
   '상품권(문상·넥슨카드·도서 등) 사용 시 1만원당 2,600원, 상품권 외(현금) 결제 시 1만원당 2,900원입니다.
 
@@ -27,8 +27,7 @@ INSERT INTO popups(title,body,visible) VALUES
 
 정식 오픈 전까지 디자인과 문구는 변경될 수 있습니다.', 1);
 
-INSERT INTO orders(code,status,name,slot_date,reserve_time,tier,pay_type,amount,quoted_price,pay_due_at,updated_by,source) VALUES
- ('EP-1224-7K2M','pending_payment','악녀','2026-12-24','20:00','실버','voucher',300000,78000,datetime('now','+2 hours'),'seed','admin'),
- ('EP-1224-Q9WS','confirmed','루나','2026-12-24','14:00','골드','voucher',600000,156000,NULL,'seed','admin'),
- ('EP-1224-X3PD','confirmed','별이','2026-12-25','01:00','다이아','normal',900000,261000,NULL,'seed','admin'),
- ('EP-1223-H8TR','pending_payment','미소','2026-12-23','23:00','레드','voucher',1500000,417000,datetime('now','-1 hours'),'seed','admin');
+INSERT INTO orders(code,status,name,slot_date,reserve_time,tier,pay_type,amount,quoted_price,voucher_amount,updated_by,source,done_at) VALUES
+ ('EP-SEED-7K2M','confirmed','웹 예약',date('now','+9 hours'),'22:00','실버','voucher',300000,78000,300000,'seed','web',NULL),
+ ('EP-SEED-Q9WS','confirmed','웹 예약',date('now','+9 hours'),'23:00','골드','normal',600000,174000,0,'seed','web',NULL),
+ ('EP-SEED-X3PD','confirmed','루나',date('now','+9 hours','+1 day'),'14:00','다이아','normal',900000,261000,0,'seed','admin',datetime('now'));

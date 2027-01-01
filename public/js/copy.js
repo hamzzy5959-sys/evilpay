@@ -1,4 +1,4 @@
-// public/js/copy.js : 사이트의 모든 문구를 읽는 곳 (#T-26). 손님 화면, 관리자 화면, 챗봇, 저장 API가 같이 쓴다
+// public/js/copy.js : 사이트의 모든 문구를 읽는 곳 (#T-26). 손님 화면, 관리자 화면, 저장 API가 같이 쓴다
 // 기본 글은 copy-data.js, 바꾼 글은 settings의 copy_* (화면 묶음별 JSON, 기본과 다른 것만). 잘못된 값은 그 칸만 기본 글로 나온다
 import { COPY, SAME } from "./copy-data.js";
 
@@ -9,7 +9,7 @@ export const fill = (text, vars = {}) => text.replace(VAR, (m) => (own(vars, m.s
 
 // 서버가 HTML을 보낼 때 채우는 칸. 이것만 따로 담아 화면을 열 때 조금만 읽는다
 export const isMetaKey = (key) => /\.(head|seo)(_\d+)?$|^common\.share_|^app\.name$/.test(key);
-const PART = { rules: "common", talk: "common", tier: "common", chat: "common", quote: "home", applyform: "home", confirm: "chatbot" };
+const PART = { rules: "common", talk: "common", tier: "common", kakao: "common", quote: "home", book: "home", done: "home" };
 export const groupOf = (key) => { if (isMetaKey(key)) return "copy_meta"; const p = key.split(".")[0]; return `copy_${PART[p] ?? p}`; };
 export const COPY_GROUPS = [...new Set(Object.keys(COPY).map(groupOf))];
 
@@ -27,7 +27,7 @@ export function readCopy(settings, groups = COPY_GROUPS) {
   }
   return out;
 }
-// 바꾼 글 묶음 → 문구를 꺼내는 함수. 요청마다 따로 만들어 쓰는 서버(챗봇)용
+// 바꾼 글 묶음 → 문구를 꺼내는 함수. 서버(창 제목)용
 export function copyOf(saved = {}) {
   const get = (key) => { const k = keyOf(key); if (!own(COPY, k)) throw new Error(`없는 문구: ${key}`); return own(saved, k) && okValue(k, saved[k]) ? saved[k] : COPY[k]; };
   const t = (key, vars) => { const v = get(key); return vars ? fill(v, vars) : v; };

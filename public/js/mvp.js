@@ -32,7 +32,7 @@ export const MVP_TEMPLATE = `<p class="mvp-lead">나에게 맞는 MVP 등급, �
 <div class="mvp-note-foot"><span>2026년 12월 24일 넥슨 공식 가이드 기준 · 혜택은 넥슨 정책에 따라 바뀔 수 있습니다.</span></div>
 <div class="mvp-cta-row">
   <a class="mvp-btn-p" href="${MVP_QUOTE_HREF}">내 등급 견적 보기 →</a>
-  <a class="mvp-btn-g" href="${MVP_CONTACT_HREF}">카카오톡으로 문의하기</a>
+  <a class="mvp-btn-g" href="${MVP_CONTACT_HREF}">카톡 ID 복사</a>
 </div>`;
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -103,7 +103,7 @@ const list = (items) => `<ul class="mvp-list">${items.map((x) => `<li>${esc(x)}<
 export function ctaHtml(lead = "") {
   return `${lead ? `<p class="mvp-cta-lead">${esc(lead)}</p>\n` : ""}<div class="mvp-cta-row">
   <a class="mvp-btn-p" href="${MVP_QUOTE_HREF}">${esc(tt("mvp.cta"))}</a>
-  <a class="mvp-btn-g" href="${MVP_CONTACT_HREF}">${esc(tt("mvp.cta_2"))}</a>
+  <a class="mvp-btn-g" href="${MVP_CONTACT_HREF}">${esc(tt("mvp.cta_3"))}</a>
 </div>`;
 }
 
@@ -128,7 +128,7 @@ export const isMvpHtml = (text) => HTML_TAG.test(String(text ?? ""));
 const TAGS = new Set("div section article header footer ul ol li p h2 h3 h4 h5 h6 span strong em b i u s small br hr a img table thead tbody tr td th dl dt dd figure figcaption blockquote".split(" "));
 const DROP = /<(script|style|iframe|object|embed|template|svg|math|noscript|textarea|select|title|xmp|noembed|noframes|plaintext)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
 const ATTRS = { class: /^[\w\- ]{0,200}$/, alt: /^[^<>]{0,200}$/, width: /^\d{1,4}$/, height: /^\d{1,4}$/ };
-const HREF = /^(?:\/(?![/\\])[\w\-./?=&#%]*|#[\w-]*|https:\/\/pf\.kakao\.com\/[\w\-./?=&#%]*)$/, SRC = /^\/(?:assets|img)\/(?!.*\.\.)[\w\-./]+$/;
+const HREF = /^(?:\/(?![/\\])[\w\-./?=&#%]*|#[\w-]*)$/, SRC = /^\/(?:assets|img)\/(?!.*\.\.)[\w\-./]+$/;
 const decode = (v) => v.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|quot|lt|gt|apos|colon|tab|newline));?/gi, (m, h, d, n) => (n ? { amp: "&", quot: '"', lt: "<", gt: ">", apos: "'", colon: ":", tab: "", newline: "" }[n.toLowerCase()] : (() => { try { return String.fromCodePoint(h ? parseInt(h, 16) : +d); } catch { return ""; } })()));
 export function sanitizeMvpHtml(html) {
   let s = String(html ?? "").replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(DROP, "");

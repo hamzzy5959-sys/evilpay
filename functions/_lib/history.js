@@ -47,7 +47,6 @@ export async function saveChange(db, { kind, ref = "", prev, actor, now, before 
 }
 
 /* ---------- 되돌리기 ---------- */
-const SETTING_NULL = { agree_text: null };   // '없었음'으로 돌아갈 때 줄을 지워야 하는 칸: 빈 글이 '항목 없음'이라는 뜻이라 기본 글과 다르다
 export async function restore(db, items, actor) {
   if (!Array.isArray(items) || !items.length || items.length > 30) return { error: "되돌릴 기록을 찾지 못했습니다." };
   const now = await revsOf(db), stmts = [], done = [], undo = [];
@@ -57,8 +56,7 @@ export async function restore(db, items, actor) {
       const h = await db.prepare("SELECT key,value FROM settings_history WHERE id=?1").bind(id).first();
       if (!h) return { error: "보관 기간이 지났거나 없는 기록입니다. (항목마다 최근 20번까지 보관합니다)" };
       const cur = now[h.key];
-      if (h.value === null && h.key in SETTING_NULL) stmts.push(db.prepare("DELETE FROM settings WHERE key=?1").bind(h.key), db.prepare("INSERT INTO settings_history(key,value,replaced_by) VALUES(?1,?2,?3)").bind(h.key, cur?.value ?? null, actor));
-      else if ((cur?.value ?? "") !== (h.value ?? "")) stmts.push(putSetting(db, h.key, h.value ?? "", cur?.rev ?? 0, actor));
+      if ((cur?.value ?? "") !== (h.value ?? "")) stmts.push(putSetting(db, h.key, h.value ?? "", cur?.rev ?? 0, actor));
       done.push({ key: h.key, before: cur?.value ?? "", after: h.value ?? "" });
     } else if (x.source === "change") {
       const h = await db.prepare("SELECT kind,ref,value FROM change_history WHERE id=?1").bind(id).first();

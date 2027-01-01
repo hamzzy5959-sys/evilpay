@@ -33,7 +33,7 @@ try {
     ? tt("pricing.live_8", { 월한도: won(cap) })
     : tt("pricing.live_9");
   const s = site.settings;
-  $("#pricingRules").replaceChildren(...[["rules.label", s.contact_text], ["rules.label_2", s.pay_text], ["rules.label_3", s.unpaid_text], ["rules.label_4", s.risk_text]]
+  $("#pricingRules").replaceChildren(...[["rules.label", s.contact_text], ["rules.label_4", s.risk_text]]
     .filter(([, v]) => v).map(([k, v]) => el("details", { open: k === "rules.label_4" }, el("summary", { textContent: tt(k) }), el("p", { textContent: v }))));
   $("#pricingRules").closest("section").hidden = !$("#pricingRules").children.length;
   frame(s);

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   메인 전용: 히어로 말풍선, 슬림 상태 바, 예약 시간·예상 금액 카드 (#T-24, 시안 v13)
+   메인 전용: 슬림 상태 바, 예약 시간·예상 금액 카드 (#T-24, 시안 v13)
    ========================================================================== */
 :root {
   --lv-panel: #120722;
@@ -13,74 +13,6 @@
   --lv-title: "Cafe24Ssurround", "SUIT", sans-serif;
 }
 body.landing { overflow-x: hidden; }
-
-/* --------------------------------------------------------------------------
-   히어로 — 말풍선 + Cafe24Ssurround 제목 (T23 톤)
-   PC 미리보기에서는 1440×900 첫 화면 안에 히어로·위젯이 같이 보이도록
-   스테이지 높이를 480px로 줄였다(실제 메인은 100svh 유지 가능).
-   -------------------------------------------------------------------------- */
-.hero-title {
-  font-family: var(--lv-title);
-  font-weight: normal;
-  letter-spacing: -0.02em;
-  line-height: 1.08;
-  padding-right: 2px;
-}
-.hero-says {
-  position: relative;
-  display: inline-block;
-  max-width: 440px;
-  margin-top: 14px;
-  padding: 12px 20px 13px;
-  border-radius: 18px;
-  background: #fffafd;
-  color: var(--lv-plum);
-  font-family: var(--lv-title);
-  font-weight: normal;
-  font-size: 16px;
-  line-height: 1.5;
-  letter-spacing: -0.005em;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
-}
-.hero-says::after {
-  content: "";
-  position: absolute;
-  right: -7px;
-  top: 50%;
-  width: 15px;
-  height: 15px;
-  margin-top: -7px;
-  border-radius: 2px;
-  background: #fffafd;
-  transform: rotate(45deg);
-}
-.hero-says b { font-weight: normal; color: var(--lv-pink-hot); }
-
-@media (min-width: 900px) {
-  .hero { height: auto; min-height: 0; }
-  .hero-stage { flex: 0 0 auto; height: 480px; }
-}
-/* 모바일은 한 줄 문구(.hero-sub)를 그대로 쓰고 말풍선은 PC에만 둔다. 예약 위젯이 첫 화면에 들어오게 오르카 높이를 화면에 맞춰 줄인다 */
-.hero-sub { display: none; }
-@media (max-width: 899px) {
-  .hero-says { display: none; }
-  .hero-sub { display: block; }
-  .hero, .hero-stage { min-height: 0; }
-}
-@media (max-width: 767px) {
-  .hero {
-    --m-talk: 14px;
-    /* 모바일에서도 오르카 얼굴이 잘리지 않게 높이를 넉넉히 두고, 이미지는 contain으로 전체를 보여 준다 */
-    --m-vis: clamp(230px, 34svh, 330px);
-    min-height: 0;
-  }
-  .hero-visual { height: var(--m-vis); }
-  .hero-orca { object-fit: contain; object-position: 50% center; }
-  .hero-stage { min-height: 0; }
-  .hero-title { margin-top: 8px; line-height: 1.08; }
-  .hero-sub { margin-top: 6px; }
-  .hero-cta { margin-top: 14px; }
-}
 
 /* --------------------------------------------------------------------------
    히어로 바로 아래 — 실시간 위젯 밴드 (기존 실적 4칸 바 자리)
@@ -474,13 +406,6 @@ body.landing { overflow-x: hidden; }
 }
 /* 짧은 화면(390×664 등): 제목과 가까운 시간까지 첫 화면에 넣는다 */
 @media (max-width: 767px) and (max-height: 745px) {
-  .hero-badge { display: none; }
-  .hero-orca { object-position: 50% center; }
-  .hero { --m-talk: 8px; --m-gap: 6px; --m-pad-top: 2px; }
-  .hero-title { margin-top: 0; font-size: 32px; }
-  .hero-sub { margin-top: 3px; }
-  .hero-cta { margin-top: 8px; }
-  .hero-btn { height: 44px; }
   .v13-bar .w4-cell { padding-block: 6px; gap: 1px; }
   .v13-grid { padding-top: 6px; }
   .v3-times { padding-top: 7px; gap: 6px; }
@@ -518,3 +443,8 @@ body.landing { overflow-x: hidden; }
 @media (max-width: 767px) { .v3-head { flex-wrap: wrap; } .v3-head > *, .v3-foot > * { min-width: 0; max-width: 100%; } .v3-card { min-width: 0; } .v3-link, .v3-note, .flow-links a { white-space: normal; overflow-wrap: anywhere; } .rates.cb-compare th, .rates.cb-compare td { white-space: normal; } }
 @media (max-width: 767px) { .v3-title, .w4-label, .w4-label > span, .day-tabs button, .slot-chip, .tier-btn { white-space: normal; overflow-wrap: anywhere; min-width: 0; } }
 @media (max-width: 767px) { .v3-foot .v3-link { flex: none; max-width: 60%; } }
+
+/* 시간 칩과 상담 칸은 버튼이다: 시간은 예약 창을 열고, 상담 칸은 카톡 ID를 복사한다 (#T-32) */
+button.slot-chip { font-family: inherit; cursor: pointer; }
+button.w4-cell { appearance: none; border-width: 0 0 0 1px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.w4-chat small { margin-left: 8px; font-size: 12px; font-weight: 700; color: #fee500; white-space: nowrap; }

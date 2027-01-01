@@ -638,8 +638,6 @@ header.top nav .drop .drop-menu a::after { display: none; }
 .selrow select { width: 100%; }
 .selrow select[aria-invalid="true"], .gift-row input[aria-invalid="true"] { border-color: #ff8a8a; }
 .selrow + .fine { margin-top: 8px; }
-.gifts { border: 0; padding: 0; margin: 0; min-width: 0; }
-.gifts legend { padding: 0; }
 .gift-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .gift-row span { display: block; margin-bottom: 4px; font-size: 13px; color: var(--ink-muted); }
 .gift-row input, .apply-text {
@@ -893,6 +891,13 @@ header.top nav .drop .drop-menu a::after { display: none; }
    10. TOAST, POPUPS (푸터와 상담 버튼은 footer.css)
    ========================================================================== */
 .toast {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
   position: fixed;
   left: 50%;
   bottom: 88px;

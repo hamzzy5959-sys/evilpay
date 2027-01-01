@@ -1,8 +1,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { makeEnv, handle, DESK } from "../dev.mjs";
-import { estimate, quote, split, splitForm, quoteLines, adminInt } from "../public/js/quote.js";
-import { months, agreeItems, checkApply, moveMonth, applyText } from "../public/js/apply-form.js";
+import { estimate, quote, split, splitForm, adminInt } from "../public/js/quote.js";
 import { lastDate, kst, slotLabel } from "../public/js/rules.js";
 import { HOURS, today, slotDate, businessDay, byDay, summary, clampCap, dayChange } from "../public/js/capacity.js";
 import { status } from "../functions/_lib/public.js";
@@ -24,7 +23,7 @@ const TIERS = [
 const setup = () => { const env = makeEnv({ DEV_ADMIN: "1" });
   const call = async (m, p, b, h = {}) => { const r = await handle(new Request(O + p, { method: m, headers: { origin: O, ...h }, body: b === undefined ? undefined : b instanceof Uint8Array ? b : JSON.stringify(b) }), env); const t = await r.clone().text(); let j; try { j = JSON.parse(t); } catch { /* CSV 등 */ } return { s: r.status, t, j, r }; };
   return { env, call }; };
-const order = (o = {}) => ({ name: "악녀", date: D, time: "20:00", amount: 300000, tier: "다이아", pay_type: "voucher", ...o });
+const order = (o = {}) => ({ name: "악녀", date: D, time: "20:00", amount: 300000, tier: "다이아", voucher: 300000, ...o });
 const PRICING = { tiers: TIERS.map((t) => ({ name: t.name, target_amount: t.target_amount, voucher_per_10k: t.voucher_per_10k, cash_per_10k: t.cash_per_10k })), cap: 600000 };
 
 test("견적 v5.3: 등급표 10개 금액, 직접 금액, 차액, 오류", () => {
@@ -50,13 +49,7 @@ test("견적 설문: 등급 단가 × (상품권 + 현금), 한도·합계 불�
   assert.equal(S("블랙", 50, 60, 0).field, "voucher"); assert.equal(S("블랙", 0, 0, 0).field, "total"); assert.equal(S("블랙", NaN, 0, 0).field, "total"); assert.equal(S("블랙", 100, 60, -60).field, "cash");
   assert.match(S("블랙", 100, 10, 90, 0).error, /사용할 수 없습니다/); assert.ok(S("없음", 100, 60, 40).error); assert.equal(split(list, null, { tier: "블랙", total: 1e6, voucher: 0, cash: 1e6 }).code, "no_price");
 });
-test("견적 문구: 메인과 예약 현황이 저장된 입력값으로 같은 금액을 낸다", () => {
-  const F = (f) => splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "60", cash: "40", ...f });
-  assert.deepEqual(quoteLines(F()), ["목표 등급: 블랙", "총 충전 금액: 100만 원", "상품권 사용: 60만 원", "현금 사용: 40만 원", "예상 금액: 272,000원"]);
-  assert.equal(F({ voucher: "", cash: "100" }).total, 290000); assert.equal(F({ total: "1.5" }).field, "total");
-  assert.ok(splitForm(TIERS, 600000, { mode: "tier", tier: "블랙", pay: "voucher" }).error);   // 예전 형식으로 저장된 값은 쓰지 않는다
-});
-test("+3개월 말일", () => { assert.equal(lastDate(Date.parse("2026-12-23T03:00Z")), "2027-03-31"); assert.equal(lastDate(Date.parse("2027-01-05T03:00Z")), "2027-04-30"); });
+test("손님 예약은 오늘부터 14일 뒤까지(한국시간)", () => { assert.equal(lastDate(Date.parse("2026-12-23T03:00Z")), "2027-01-06"); assert.equal(lastDate(Date.parse("2026-12-23T15:00Z")), "2027-01-07"); });
 test("/api/pricing 공개값과 관리자 단가 저장·검증", async () => { const { call } = setup();
   const p = await call("GET", "/api/pricing"); assert.equal(p.j.cap, 600000); assert.equal(p.j.tiers.length, 5);
   assert.equal(p.j.tiers.find((t) => t.name === "블랙").target_amount, 2500000); assert.equal(p.j.tiers[0].voucher_per_10k, 2600);
@@ -70,15 +63,12 @@ test("/api/pricing 공개값과 관리자 단가 저장·검증", async () => { 
   assert.equal((await call("PUT", `/api/${DESK}/pricing`, { ...edited, tiers: edited.tiers.map((t, i) => (i === 0 ? { ...t, target_amount: 300050 } : t)) })).s, 400);
   assert.equal((await call("GET", "/api/pricing")).j.tiers.find((t) => t.name === "다이아").voucher_per_10k, 2500); // 실패 시 기존 값 유지
 });
-test("예약 등록 → 현황판(예약자·잔여 수·금액·접수번호 없음) → 확정 → 취소 후 자리 복구", async () => { const { call } = setup();
+test("예약 등록 → 현황판(예약자·잔여 수·금액·접수번호 없음) → 시간 변경 → 취소 후 자리 복구", async () => { const { call } = setup();
   const { j } = await call("POST", `/api/${DESK}/orders`, order()); assert.ok(j.code);
   let s = await call("GET", `/api/status?date=${D}`); assert.deepEqual(Object.keys(s.j).sort(), ["date", "first", "last", "slots"]); assert.deepEqual(Object.keys(s.j.slots[0]).sort(), ["date", "state", "time"]);
   assert.ok(!/악녀|악\*\*|EP-|78000|300000/.test(s.t)); assert.equal(s.j.slots.find((x) => x.time === "20:00").state, "full");
   assert.equal((await call("POST", `/api/${DESK}/orders`, order({ name: "다른이" }))).s, 409);
-  assert.equal((await call("GET", `/api/${DESK}/all`)).j.unpaid[0].quoted_price, 78000);
-  assert.ok((await call("GET", `/api/${DESK}/unpaid.csv`)).t.includes("악녀"));
-  assert.equal((await call("POST", `/api/${DESK}/orders/confirm`, { code: j.code })).s, 200);
-  assert.equal((await call("POST", `/api/${DESK}/orders/confirm`, { code: j.code })).s, 409);
+  assert.equal((await call("GET", `/api/${DESK}/all`)).j.orders[0].quoted_price, 78000);
   assert.equal((await call("PUT", `/api/${DESK}/orders`, { ...order({ time: "21:00" }), code: j.code })).s, 200);
   assert.equal((await call("POST", `/api/${DESK}/orders/cancel`, { code: j.code })).s, 200);
   s = await call("GET", `/api/status?date=${D}`); assert.ok(s.j.slots.every((x) => x.state === "open")); });
@@ -86,7 +76,7 @@ test("예약 현황은 고른 달력 날짜만: 새벽 예약은 그 날짜에, 
   const slots = async (d) => (await call("GET", `/api/status?date=${d}`)).j.slots, pick = async (d, state) => (await slots(d)).filter((x) => x.state === state).map((x) => x.time);
   const dawn = ["00:00", "01:00", "02:00", "03:00", "04:00", "05:00"];
   assert.ok((await slots(D)).every((x) => x.date === D)); assert.deepEqual((await slots(D)).map((x) => x.time).slice(0, 7), [...dawn, "12:00"]); assert.equal((await slots(D)).length, 18);
-  await call("POST", `/api/${DESK}/orders`, order({ date: N, time: "01:00", tier: "", pay_type: "" }));
+  await call("POST", `/api/${DESK}/orders`, order({ date: N, time: "01:00" }));
   assert.deepEqual(await pick(D, "full"), []); assert.deepEqual(await pick(N, "full"), ["01:00"]);
   await call("PUT", `/api/${DESK}/overrides`, { date: D, hour: null, capacity: 0 });
   assert.deepEqual(await pick(D, "open"), dawn); assert.deepEqual(await pick(N, "closed"), dawn);
@@ -101,16 +91,16 @@ test("예약 현황: 자정부터 오늘 날짜로 바뀌고 지난 새벽은 �
 test("예약 문의 문구: 시각 앞에 낮·오후·새벽을 붙이고, 00~05시만 새벽", () => { assert.equal(slotLabel("2026-12-25", "00:00"), "12/25(금) 새벽 12:00"); assert.equal(slotLabel("2026-12-25", "05:00"), "12/25(금) 새벽 05:00"); assert.equal(slotLabel("2026-12-24", "12:00"), "12/24(목) 낮 12:00"); assert.equal(slotLabel("2026-12-24", "20:00"), "12/24(목) 오후 08:00"); });
 test("한도 60만 초과분은 현금 단가, 정원 변경 반영, 운영시간 밖 거부", async () => { const { call } = setup();
   const r = await call("POST", `/api/${DESK}/orders`, order()); assert.ok(r.j.code);
-  const u = (await call("GET", `/api/${DESK}/all`)).j.unpaid.find((x) => x.code === r.j.code);
+  const u = (await call("GET", `/api/${DESK}/all`)).j.orders.find((x) => x.code === r.j.code);
   assert.equal(u.quoted_price, 78000);
-  await call("POST", `/api/${DESK}/orders`, order({ name: "큰손", time: "21:00", tier: "블랙", pay_type: "voucher", amount: 2500000 }));
-  assert.equal((await call("GET", `/api/${DESK}/all`)).j.unpaid.find((x) => x.name === "큰손").quoted_price, 707000);
-  assert.equal((await call("POST", `/api/${DESK}/orders`, order({ name: "늦은이", time: "08:00", pay_type: "normal" }))).s, 409);
+  await call("POST", `/api/${DESK}/orders`, order({ name: "큰손", time: "21:00", tier: "블랙", voucher: 600000, amount: 2500000 }));
+  assert.equal((await call("GET", `/api/${DESK}/all`)).j.orders.find((x) => x.name === "큰손").quoted_price, 707000);
+  assert.equal((await call("POST", `/api/${DESK}/orders`, order({ name: "늦은이", time: "08:00", voucher: 0 }))).s, 409);
   await call("PUT", `/api/${DESK}/slots`, [{ hour: 20, capacity: 3 }]); assert.equal((await call("GET", `/api/status?date=${D}`)).j.slots.find((x) => x.time === "20:00").state, "open");
   // 단가를 바꿔도 이미 접수된 금액은 그대로
   const edited = { ...PRICING, tiers: PRICING.tiers.map((t) => ({ ...t, voucher_per_10k: 2500, cash_per_10k: 2800 })) };
   await call("PUT", `/api/${DESK}/pricing`, edited);
-  assert.equal((await call("GET", `/api/${DESK}/all`)).j.unpaid.find((x) => x.code === r.j.code).quoted_price, 78000); });
+  assert.equal((await call("GET", `/api/${DESK}/all`)).j.orders.find((x) => x.code === r.j.code).quoted_price, 78000); });
 test("공지: 등록·사진·수정 시 사진 정리·숨김·삭제", async () => { const { call, env } = setup(), png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 0]);
   const [a, b] = [(await call("POST", `/api/${DESK}/images`, png)).j.key, (await call("POST", `/api/${DESK}/images`, png)).j.key];
   assert.equal((await call("POST", `/api/${DESK}/images`, new TextEncoder().encode("<svg onload=x>"))).s, 400);
@@ -127,7 +117,7 @@ test("관리자 보호: 로그인 없음, 다른 출처, 배포 주소에서 DEV
   env.TEST_ADMIN_OPEN = "1"; assert.equal((await handle(new Request(`https://evilpay-test.pages.dev/api/${DESK}/all`), env)).status, 200);
   assert.equal((await handle(new Request(`https://other.pages.dev/api/${DESK}/all`), env)).status, 403);
   assert.equal((await handle(new Request(`https://evilpay-test.pages.dev/api/${DESK}/pricing`, { method: "PUT", headers: { origin: "https://evil.example", "content-type": "application/json" }, body: JSON.stringify(PRICING) }), env)).status, 403);
-  env.DEV_ADMIN = "1"; assert.equal((await call("PUT", `/api/${DESK}/settings`, { hours_text: "x" }, { origin: "https://evil.example" })).s, 403); assert.equal((await call("PUT", `/api/${DESK}/settings`, { kakao_url: "javascript:alert(1)" })).s, 400);
+  env.DEV_ADMIN = "1"; assert.equal((await call("PUT", `/api/${DESK}/settings`, { hours_text: "x" }, { origin: "https://evil.example" })).s, 403); assert.equal((await call("PUT", `/api/${DESK}/settings`, { kakao_id: "javascript:alert(1)" })).s, 400);
   assert.equal((await call("PUT", `/api/${DESK}/settings`, { voucher_discount_pct: "5" })).s, 400);
   assert.equal((await call("PUT", `/api/${DESK}/all`, { hours_text: "x" })).s, 404); });
 test("Access JWT: 정상만 통과, 위조·만료·다른 앱 거부", async () => {
@@ -137,59 +127,10 @@ test("Access JWT: 정상만 통과, 위조·만료·다른 앱 거부", async ()
     const s = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k.privateKey, new TextEncoder().encode(p))); if (bad) s[5] ^= 1;
     return accessEmail(new Request("https://x.example", { headers: { "cf-access-jwt-assertion": `${p}.${enc(s)}` } }), env, { fetcher: async () => Response.json({ keys: [jwk] }) }); };
   assert.equal(await run(), "a@b.c"); assert.equal(await run({}, true), null); assert.equal(await run({ exp: 1 }), null); assert.equal(await run({ aud: ["other"] }), null); assert.equal(await run({ iss: "https://x" }), null); });
-const kakao = () => { const { call, env } = setup(); Object.assign(env, { KAKAO_SKILL_KEY: "k", KAKAO_USER_SALT: "s" });
-  const send = (params, uid = "u") => call("POST", "/api/kakao-skill", { action: { params: { name: "악녀", tier: "블랙", amount: "100만", date: D, time: "20:00", ...params } }, userRequest: { user: { id: uid } } }, { "x-skill-key": "k" });
-  return { call, env, send, unpaid: async () => (await call("GET", `/api/${DESK}/all`)).j.unpaid }; };
-test("챗봇 접수: 키 없으면 401, 상품권+현금 견적이 사이트와 같다", async () => { const { call, send, unpaid } = kakao();
-  assert.equal((await call("POST", "/api/kakao-skill", {})).s, 401);
-  const site = splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "30", cash: "70" }).total; assert.equal(site, 281000);
-  const r = await send({ pay: "상품권", voucher: "30만" }); assert.match(r.t, /281,000원/); assert.match(r.t, /상품권 300,000원 \+ 현금 700,000원/);
-  const [o] = await unpaid(); assert.equal(o.name, "악**"); assert.equal(o.quoted_price, site);
-  assert.match((await send({ voucher: '{"amount":600000,"unit":"원"}', time: "21:00" }, "u2")).t, /272,000원/);   // 결제 방법 없이 상품권 금액만
-  assert.match((await send({ tier: "다이아", amount: "30만", pay: "상품권", voucher: "30만", time: "22:00" }, "u3")).t, /78,000원/); });
-test("챗봇 접수: 현금·일반은 전액 현금 단가", async () => { const { call, send } = kakao();
-  assert.match((await send({ pay: "현금" })).t, /290,000원/); assert.match((await send({ pay: "일반", voucher: "0", time: "21:00" }, "u2")).t, /290,000원/);
-  assert.match((await send({ voucher: "0원", time: "22:00" }, "u3")).t, /290,000원/);
-  assert.ok((await call("GET", `/api/${DESK}/all`)).j.orders.every((o) => o.pay_type === "normal")); });
-test("챗봇 접수: 결제값을 모르거나 금액이 안 맞으면 저장하지 않고 다시 묻는다", async () => { const { send, unpaid, call } = kakao();
-  for (const [p, re] of [[{ pay: "카드" }, /상품권 또는 현금/], [{ pay: "constructor" }, /상품권 또는 현금/], [{}, /상품권으로 낼 금액/], [{ pay: "상품권" }, /상품권으로 낼 금액/], [{ pay: "상품권", voucher: "0" }, /상품권으로 낼 금액/],
-    [{ pay: "상품권", voucher: "5천" }, /만원 단위/], [{ pay: "상품권", voucher: "61만" }, /최대 60만 원/], [{ pay: "상품권", voucher: "40만", amount: "30만" }, /총 충전 금액보다/], [{ pay: "현금", voucher: "30만" }, /다시 골라/], [{ pay: "현금", tier: "없음" }, /등급을 다시/]]) {
-    const { t } = await send(p); assert.match(t, re, JSON.stringify(p)); assert.ok(!/접수번호|입금할/.test(t)); }
-  assert.equal((await unpaid()).length, 0);
-  await call("PUT", `/api/${DESK}/pricing`, { ...PRICING, cap: 0 }); assert.match((await send({ pay: "상품권", voucher: "10만" })).t, /사용할 수 없습니다/); assert.equal((await unpaid()).length, 0); });
-test("챗봇 접수: 같은 신청은 1건, 상품권 금액만 달라도 상담원 안내", async () => { const { send, unpaid } = kakao();
-  const a = await send({ pay: "상품권", voucher: "30만" }), code = a.t.match(/EP-\d{4}-\w{4}/)[0];
-  assert.ok((await send({ pay: "상품권", voucher: "30만" })).t.includes(`접수번호 ${code}`)); assert.match((await send({ pay: "상품권", voucher: "50만" })).t, /상담원에게 문의/);
-  const rows = await unpaid(); assert.equal(rows.length, 1); assert.equal(rows[0].quoted_price, 281000); });
 test("신청방법 메뉴 4개 화면, MVP혜택·QnA 문구 저장", async () => { const { call } = setup();
   for (const p of ["/apply", "/mvp", "/pricing", "/qna"]) { const r = await call("GET", p); assert.equal(r.s, 200); for (const h of ["/apply", "/mvp", "/pricing", "/qna"]) assert.ok(r.t.includes(`href="${h}"`)); }
   assert.equal((await call("PUT", `/api/${DESK}/settings`, { mvp_text: "혜택", qna_text: "질문\n답변" })).s, 200);
   const s = (await call("GET", "/api/site")).j.settings; assert.equal(s.mvp_text, "혜택"); assert.equal(s.qna_text, "질문\n답변"); });
-test("신청서: 빠진 항목·상품권 한도 검사, 개인정보는 빈칸으로만", () => { const now = Date.parse("2026-12-23T12:00:00+09:00"), items = agreeItems("가\n\n나");
-  assert.deepEqual(months(now).map(([v]) => v), ["2026-12", "2027-01", "2027-02", "2027-03"]);
-  assert.equal(months(now).at(-1)[0], lastDate(now).slice(0, 7));   // 예약 달력의 마지막 달도 고를 수 있어야 한다
-  const q = splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "50", cash: "50" });
-  const f = { month: "2027-01", server: "s3", login: "naver", route: "r1", used: { culture: "5", happy: "", nexon: "5" }, agreed: ["가", "나"] };
-  const check = (x) => checkApply({ ...f, ...x }, q, 600000, items, now);
-  for (const [x, field] of [[{ month: "2026-11" }, "month"], [{ server: "" }, "server"], [{ login: "구글" }, "login"], [{ route: "" }, "route"], [{ used: { happy: "1.5" } }, "happy"], [{ used: { culture: "11" } }, "culture"], [{ agreed: ["가"] }, "agree1"]]) assert.equal(check(x).field, field);
-  assert.equal(checkApply(null, q, 600000, items, now).field, "month");
-  const t = applyText(q, check({}), "01/02(토) 20:00");
-  for (const s of ["희망 일시: 01/02(토) 20:00", "예상 금액: 275,000원", "신청 월: 2027년 1월", "컬처 5만 원, 넥슨카드 5만 원", "- 나", "바코드"]) assert.ok(t.includes(s), s);
-  for (const s of ["입금자명(카카오톡 프로필명)", "연락처", "계정 아이디", "계정 비밀번호", "ARS 본인확인(성함/생년월일/통신사/휴대폰번호)"]) assert.ok(t.includes(`\n${s}: \n`), s);
-  const small = applyText(splitForm(TIERS, 600000, { tier: "골드", total: "60", voucher: "0", cash: "60" }), check({ login: "apple", used: {} }));
-  assert.ok(!/바코드|ARS|희망 일시/.test(small)); assert.match(small, /이미 쓴 상품권: 없음/);
-  assert.ok(agreeItems().length); assert.deepEqual(agreeItems(""), []); });
-test("신청서: 신청 월을 희망 일시의 달로 고치면 이미 쓴 상품권을 다시 받는다", () => { const now = Date.parse("2026-12-23T12:00:00+09:00");
-  const q = splitForm(TIERS, 600000, { tier: "블랙", total: "100", voucher: "50", cash: "50" });
-  const f = { month: "2027-01", server: "s3", login: "apple", route: "r1", used: { culture: "5", happy: "", nexon: "5" }, agreed: [] };
-  const move = (used, date = "2026-12-23") => moveMonth(f, date, used, q, 600000, [], now);
-  assert.equal(move({}).field, "culture"); assert.equal(move({ culture: "0", happy: " ", nexon: "0" }).field, "happy");
-  assert.match(move({ culture: "11", happy: "0", nexon: "0" }).error, /49만 원까지/);
-  const a = move({ culture: "0", happy: "3", nexon: "0" }); assert.equal(a.month, "2026년 12월"); assert.equal(a.used, "해피 3만 원");
-  assert.equal(move({ culture: "0", happy: "0", nexon: "0" }, "2027-03-31").month, "2027년 3월"); assert.equal(f.month, "2027-01"); });
-test("신청서 확인 항목은 관리자에서 바꾼다", async () => { const { call } = setup();
-  assert.equal((await call("PUT", `/api/${DESK}/settings`, { agree_text: "가\n나" })).s, 200); assert.equal((await call("GET", "/api/site")).j.settings.agree_text, "가\n나"); });
-
 test("모든 손님 페이지 헤더·푸터가 메인과 같다", async () => { const { call } = setup();
   const norm = (x) => x.replace(/\s*aria-current="page"/g, "").replace(/\s+/g, " ").trim();
   const part = (html, tag) => html.match(new RegExp(`<${tag}[\\s\\S]*?</${tag}>`))[0];
@@ -201,7 +142,7 @@ test("모든 손님 페이지 헤더·푸터가 메인과 같다", async () => {
     assert.equal(norm(h), mh, p + " 헤더");
     assert.equal(norm(f), mf, p + " 푸터");
     assert.ok(r.t.includes('href="/css/home.css"') && !r.t.includes("header-brand-row"), p);
-    assert.ok(h.includes(`<a href="${cur[p] ?? "/none"}" aria-current="page"`) === !!cur[p], p + " 현재 메뉴");
+    assert.ok(h.includes(`href="${cur[p] ?? "/none"}" aria-current="page"`) === !!cur[p], p + " 현재 메뉴");
     assert.ok(h.includes(`<a href="/apply"`) && h.includes(`<a href="/mvp"`) && h.includes(`<a href="/pricing"`) && h.includes(`<a href="/qna"`), p + " 드롭다운 4개");
     assert.ok(!/이용 ?안내|id="guide"|id="rules"/.test(f), p + " 푸터에 이용 안내 없음");
     assert.equal(r.t.includes('id="guide"'), p === "/contact", p + " 이용 안내는 문의 화면에만");
@@ -209,10 +150,10 @@ test("모든 손님 페이지 헤더·푸터가 메인과 같다", async () => {
   assert.ok(!/id="guide"|id="rules"/.test((await call("GET", "/")).t), "메인에 이용 안내 없음");
   for (const p of ["/js/common.js", "/js/home.js"]) assert.ok(!/#rules|#guide/.test((await call("GET", p)).t), p);
   const cj = (await call("GET", "/js/contact.js")).t;
-  for (const k of ["hoursLines", "contact_text", "pay_text", "unpaid_text", "risk_text"]) assert.ok(cj.includes(k), "문의 화면 " + k);
+  for (const k of ["hoursLines", "contact_text", "risk_text"]) assert.ok(cj.includes(k), "문의 화면 " + k);
 });
 
-test("푸터와 빠른 견적·문의 버튼(#T-21, #T-22): 모든 손님 화면 푸터에 견적 상자·하트 치비가 없고, 카드는 버튼에서 열린다", async () => { const { call } = setup();
+test("푸터와 떠 있는 카톡 버튼(#T-21, #T-32): 견적 상자·하트 치비가 없고, 노란 [카톡 ID 복사] 버튼이 늘 떠 있다", async () => { const { call } = setup();
   for (const p of ["/", "/notice", "/apply", "/mvp", "/pricing", "/qna", "/reservation", "/contact", "/privacy", "/terms", "/404"]) {
     const { t } = await call("GET", p), f = t.match(/<footer class="ep-footer">[\s\S]*?<\/footer>/)?.[0];
     assert.ok(f && t.includes('href="/css/footer.css"'), p);
@@ -221,13 +162,14 @@ test("푸터와 빠른 견적·문의 버튼(#T-21, #T-22): 모든 손님 화면
     for (const [, src] of f.matchAll(/src="([^"]+)"/g)) assert.equal((await call("GET", src)).s, 200, src);
   }
   const js = (await call("GET", "/js/common.js")).t, css = (await call("GET", "/css/footer.css")).t;
-  for (const x of ["ep-chat", "epPop", 'href="/#quote"', "data-kakao", "chat.${k}", "chibi_orca_v2_profile"]) assert.ok(js.includes(x), x);
+  for (const x of ["k-float", "kakaoCopy", 't("kakao.copy")', "execCommand", "selectAllChildren", "navigator.clipboard.writeText"]) assert.ok(js.includes(x), x);
+  assert.ok(!/ep-chat|epPop|kakaotalk:|window\.open/.test(js + css));
   assert.ok(!css.includes("ep-chibi-point")); assert.ok( !/TALK_ICON|"talk"/.test(js)); assert.ok(!css.includes("url(\"data:"), "CSP가 data: 그림을 막는다"); });
 
 test("MVP혜택 기본 템플릿: 등급 카드를 뺀 나머지 글, 금지 문구 없음·저장 상한 이내", () => {
   const t = MVP_TEMPLATE;
   assert.ok(!/mvp-tier-card|mvp-rec-card/.test(t), "등급별 내용은 mvp-tiers.js가 맡는다");
-  for (const s of ["모든 등급 공통", "꼭 확인해 주세요", "2026년 12월 24일 넥슨 공식 가이드 기준 · 혜택은 넥슨 정책에 따라 바뀔 수 있습니다.", "내 등급 견적 보기 →", "카카오톡으로 문의하기"]) assert.ok(t.includes(s), s);
+  for (const s of ["모든 등급 공통", "꼭 확인해 주세요", "2026년 12월 24일 넥슨 공식 가이드 기준 · 혜택은 넥슨 정책에 따라 바뀔 수 있습니다.", "내 등급 견적 보기 →", "카톡 ID 복사"]) assert.ok(t.includes(s), s);
   assert.ok(t.includes(`href="${MVP_QUOTE_HREF}"`) && t.includes(`href="${MVP_CONTACT_HREF}"`));
   assert.ok(!/공식\s*서비스가\s*아닙니다/.test(t), "제휴 공식 서비스 아님 문구는 넣지 않는다");
   assert.ok(t.length <= MVP_MAX, `템플릿 길이 ${t.length} > ${MVP_MAX}`);
@@ -253,7 +195,7 @@ test("MVP혜택 예전 텍스트 형식 → 등급은 이어받고 나머지는 
   assert.equal((page.match(/class="mvp-tier-card/g) || []).length, 5); assert.ok(page.includes("mvp-tier-card is-black"));
   assert.ok(page.includes("<li>스타포스 10% &lt;할인&gt;</li>"), "텍스트는 HTML로 해석하지 않고 이스케이프한다");
   assert.ok(!/공식\s*서비스가\s*아닙니다/.test(html));
-  assert.ok(html.includes("mvp-note-foot") && html.includes("mvp-cta-row") && html.includes("내 등급 견적 보기 →") && html.includes("카카오톡으로 문의하기"));
+  assert.ok(html.includes("mvp-note-foot") && html.includes("mvp-cta-row") && html.includes("내 등급 견적 보기 →") && html.includes("카톡 ID 복사"));
   assert.ok(html.includes(`href="${MVP_QUOTE_HREF}"`) && html.includes(`href="${MVP_CONTACT_HREF}"`));
 });
 
@@ -384,17 +326,12 @@ test("관리자 주소(#T-20): 관리자은 없고, 누구나 받는 파일에 �
   assert.ok(files.length > 25);
   for (const f of files) { const t = readFileSync(new URL(f, root), "utf8"); assert.ok(!t.includes(DESK), f); assert.ok(!/["'`/ ]\/admin\b/.test(t), f); }
   const lost = await call("GET", "/no-such-page"); assert.equal(lost.s, 404); assert.ok(lost.t.includes("없는 주소입니다") && lost.t.includes('href="/terms"')); });
-test("약관(#T-20): 관리자에서 고친 글이 나가고, 기존 DB에는 임시 글을 넣되 직접 쓴 글은 지킨다", async () => { const { call, env } = setup(), S = async () => (await call("GET", "/api/site")).j.settings;
-  const sql = readFileSync(new URL("../migrations/2026-12-26-t20.sql", import.meta.url), "utf8"), fresh = await S();
-  assert.match(fresh.terms_text, /^\[임시\][\s\S]+제2조/); assert.match(fresh.privacy_text, /^\[임시\][\s\S]+보관 기간/);
-  env.DB.raw.exec("UPDATE settings SET value='[테스트] 예전' WHERE key='terms_text'; DELETE FROM settings WHERE key='privacy_text'; INSERT INTO notices(title,body) VALUES('t','a\\nb /admin에서')"); env.DB.raw.exec(sql);
-  assert.equal((await S()).terms_text, fresh.terms_text); assert.equal((await S()).privacy_text, fresh.privacy_text);
-  assert.equal(env.DB.raw.prepare("SELECT body FROM notices").get().body, "a\nb 관리자 화면에서");
-  assert.equal((await call("PUT", `/api/${DESK}/settings`, { terms_text: "직접 쓴 약관" })).s, 200); env.DB.raw.exec(sql); assert.equal((await S()).terms_text, "직접 쓴 약관"); });
+test("약관(#T-20): 새 DB에는 임시 글이 있고, 관리자에서 고친 글이 나간다", async () => { const { call } = setup(), S = async () => (await call("GET", "/api/site")).j.settings, fresh = await S();
+  assert.match(fresh.terms_text, /^\[임시\][\s\S]+제2조/); assert.match(fresh.privacy_text, /^\[임시\][\s\S]+보관 기간/); assert.equal((await call("PUT", `/api/${DESK}/settings`, { terms_text: "직접 쓴 약관" })).s, 200); assert.equal((await S()).terms_text, "직접 쓴 약관"); });
 test("변경 기록(#T-20): 바뀐 값만 전후로 남고, 로그인 없이는 볼 수 없다", async () => { const { call, env } = setup(), log = async () => (await call("GET", `/api/${DESK}/audit`)).j;
   const s = (await call("GET", "/api/site")).j.settings;
-  await call("PUT", `/api/${DESK}/settings`, { hours_text: s.hours_text, kakao_url: "https://pf.kakao.com/other" });
-  let l = await log(); assert.equal(l.length, 1); assert.deepEqual([l[0].code, l[0].before, l[0].after], ["문구·연결 kakao_url", s.kakao_url, "https://pf.kakao.com/other"]);
+  await call("PUT", `/api/${DESK}/settings`, { hours_text: s.hours_text, kakao_id: "other.id" });
+  let l = await log(); assert.equal(l.length, 1); assert.deepEqual([l[0].code, l[0].before, l[0].after], ["문구·연결 kakao_id", s.kakao_id, "other.id"]);
   await call("PUT", `/api/${DESK}/pricing`, PRICING); assert.equal((await log()).length, 1, "같은 단가를 다시 저장하면 기록하지 않는다");
   await call("PUT", `/api/${DESK}/pricing`, { ...PRICING, cap: 500000 }); await call("PUT", `/api/${DESK}/slots`, [{ hour: 20, capacity: 3 }]); await call("POST", `/api/${DESK}/orders`, order());
   l = await log(); assert.equal(l.length, 4); assert.ok(l[2].before.endsWith("한도 600000") && l[2].after.endsWith("한도 500000")); assert.equal(l[1].code, "기본 정원");
@@ -409,23 +346,13 @@ test("변경 기록(#T-20): 긴 글은 뒷부분만 고쳐도 바뀐 곳이 전�
   const [b4, a4] = await edit(`${long}가`, long); assert.notEqual(b4, a4, "같은 글자가 이어지는 곳에서 지워도 전후가 다르다");
   const [b5, a5] = await edit(`${long}😀`, `${long}😁`); assert.ok(b5.endsWith("😀") && a5.endsWith("😁")); });
 test("예외 처리(#T-20): 잘못된 관리자 입력은 500이 아니라 안내로 답한다", async () => { const { call } = setup();
-  for (const [m, p, b, s] of [["PUT", "slots", [], 400], ["PUT", "slots", [null], 400], ["DELETE", "notices", {}, 404], ["DELETE", "notices", { id: "x" }, 404], ["PUT", "settings", { pay_due_hours: "1.5" }, 400], ["PUT", "overrides", { date: "2027-02-31", hour: 12, capacity: 1 }, 400], ["POST", "orders", null, 400]])
+  for (const [m, p, b, s] of [["PUT", "slots", [], 400], ["PUT", "slots", [null], 400], ["DELETE", "notices", {}, 404], ["DELETE", "notices", { id: "x" }, 404], ["PUT", "settings", { kakao_id: "" }, 400], ["PUT", "hours", {}, 400], ["POST", "orders/done", {}, 409], ["PUT", "overrides", { date: "2027-02-31", hour: 12, capacity: 1 }, 400], ["POST", "orders", null, 400]])
     assert.equal((await call(m, `/api/${DESK}/${p}`, b)).s, s, p + JSON.stringify(b));
   assert.equal((await call("GET", "/api/notices?id=x")).s, 404); assert.equal((await call("GET", "/api/notices?id=999")).s, 404); });
-test("지난 날짜 미입금 건을 옮겨도 입금할 금액이 남는다(#T-20)", async () => { const { call, env } = setup(), { j } = await call("POST", `/api/${DESK}/orders`, order());
-  env.DB.raw.exec("UPDATE orders SET slot_date='2026-01-01'"); const all = (await call("GET", `/api/${DESK}/all`)).j; assert.equal(all.orders.length, 0);
-  const [o] = all.unpaid; assert.equal(o.pay_type, "voucher");
-  await call("PUT", `/api/${DESK}/orders`, { code: j.code, date: D, time: "21:00", amount: o.amount, tier: o.tier, pay_type: o.pay_type });
-  assert.equal((await call("GET", `/api/${DESK}/all`)).j.unpaid[0].quoted_price, 78000); });
 test("공개 API: 주소 뒤에 아무 값이나 붙여도 같은 캐시를 쓴다(#T-20)", async () => { const { call } = setup(), keys = new Map(), had = Object.getOwnPropertyDescriptor(globalThis, "caches");
   Object.defineProperty(globalThis, "caches", { configurable: true, value: { default: { match: async (r) => keys.get(r.url)?.clone(), put: async (r, v) => { keys.set(r.url, v); }, delete: async () => {} } } });
   try { for (const q of ["1", "2", "3"]) { await call("GET", `/api/site?x=${q}`); await call("GET", `/api/status?date=${D}&x=${q}`); await call("GET", `/api/notices?x=${q}`); assert.equal((await call("GET", `/api/notices?id=9&x=${q}`)).s, 404); } assert.deepEqual([...keys.keys()].map((k) => k.replace(O, "")).sort(), ["/api/notices", "/api/notices?id=9", "/api/site", "/api/site/_backup", `/api/status?date=${D}`]); }
   finally { if (had) Object.defineProperty(globalThis, "caches", had); else delete globalThis.caches; } });
-test("챗봇 반복 예약(#T-20): 한 사람은 미입금 2건까지, 10억 원 초과 금액 거부", async () => { const { send, unpaid } = kakao(), p = { pay: "현금" };
-  assert.match((await send({ ...p, amount: "999999999만" })).t, /만원 단위/);
-  await send(p); await send({ ...p, time: "21:00" }); assert.match((await send({ ...p, time: "22:00" })).t, /이미 2건/); assert.equal((await unpaid()).length, 2); });
-test("동시에 몰려도 정원을 넘지 않는다(#T-20)", async () => { const { send, unpaid } = kakao();
-  await Promise.all(Array.from({ length: 30 }, (_, i) => send({ pay: "현금" }, `u${i}`))); assert.equal((await unpaid()).length, 1); });
 test("메인 예약 위젯(#T-24): 탭마다 최대 6개, 내일은 새벽·낮·저녁에서 고르게, 오늘이 모자라면 새벽으로 채우고 시작한 시간은 뺀다", () => {
   const board = (date, hours) => ({ date, slots: hours.map((h) => ({ date, time: `${String(h).padStart(2, "0")}:00`, state: "open" })) }), T = "2026-12-26", N = "2026-12-27", H = [0, 1, 2, 3, 4, 5, ...Array.from({ length: 12 }, (_, i) => i + 12)];
   const near = (time, today = H, next = H) => { const now = Date.parse(`${T}T${time}:00+09:00`), r = nearSlots(openSlots(board(T, today), now), openSlots(board(N, next), now)); return { today: r.today.map((s) => +s.time.slice(0, 2) + (s.date === N ? 24 : 0)), tomorrow: r.tomorrow.map((s) => +s.time.slice(0, 2)) }; };
@@ -449,7 +376,7 @@ test("페이지 말풍선(#T-24): 기본 문구는 HTML과 같고, 저장하면 
   assert.ok((await call("GET", "/js/common.js")).t.includes("n.textContent = v")); assert.ok(!(await call("GET", "/css/guide.css")).t.includes("data:"), "CSP가 data: 그림을 막는다"); });
 test("/mvp 재생 버튼(#T-24): HTML·JS·CSS에 남아 있지 않다", async () => { const { call } = setup();
   for (const p of ["/js/mvp-stage.js", "/js/mvp-tiers.js", "/js/admin.js", "/css/mvp.css", "/mvp"]) assert.ok(!/mvp-play|일시정지|자동재생/.test((await call("GET", p)).t), p); });
-test("홈화면 아이콘·매니페스트 + 예약현황 시간 클릭 → 신청하기(/apply) 이동", async () => { const { call } = setup();
+test("홈화면 아이콘·매니페스트 + 예약현황 시간 클릭 → 메인 예약 창", async () => { const { call } = setup();
   const m = (await call("GET", "/site.webmanifest")).j;
   assert.equal(m.name, "악녀페이"); assert.equal(m.short_name, "악녀페이"); assert.equal(m.start_url, "/");
   assert.equal(m.display, "standalone"); assert.equal(m.theme_color, "#120722"); assert.equal(m.background_color, "#120722");
@@ -461,11 +388,5 @@ test("홈화면 아이콘·매니페스트 + 예약현황 시간 클릭 → 신�
       'rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"', 'rel="manifest" href="/site.webmanifest"']) assert.ok(t.includes(x), `${p} ${x}`);
   }
   const rj = (await call("GET", "/js/reservation.js")).t;
-  assert.ok(rj.includes("location.href = `/apply?${new URLSearchParams(picked)}`"), "예약현황 시간 클릭 → 신청하기 이동");
-  assert.ok(!rj.includes("문의 문구가 복사돼요") && !rj.includes("navigator.clipboard"), "예약현황에서 문의 문구 복사 제거");
-  assert.ok(rj.includes("reservation.live_4"), "예약 가능 칸 이름은 신청하기");
-  assert.ok((await call("GET", "/apply")).t.includes('id="applyPick"'), "신청하기 고른 시간 안내");
-  assert.ok((await call("GET", "/js/guide.js")).t.includes("applyPick") && (await call("GET", "/js/guide.js")).t.includes("evilpayPick"));
-  const hj = (await call("GET", "/js/home.js")).t; assert.ok(hj.includes("evilpayPick") && hj.includes("slotLabel(pick.date, pick.time)"), "신청서에 희망 일시 연결");
-  assert.equal((await call("GET", "/apply?date=2026-12-27&time=18%3A00")).s, 200);
+  assert.ok(rj.includes('location.href = "/#quote"') && rj.includes("PICK_KEY") && (await call("GET", "/js/home.js")).t.includes('load("evilpayPick")'), "고른 시간이 예약 창으로 이어진다");
 });

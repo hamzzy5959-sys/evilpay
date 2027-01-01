@@ -5,19 +5,18 @@ import { groupSlots, nextDay, notStarted, onHour, openSlots } from "./open-slots
 
 const note = $("#slotNote");
 let board, date = "", month = "", request = 0, drawn = "";
-// 예약현황에서 고른 시간을 신청하기(/apply)와 메인 신청서가 이어서 쓰도록 세션에 남긴다
+// 고른 시간을 메인의 예약 창이 이어서 쓰도록 세션에 남긴다
 export const PICK_KEY = "evilpayPick";
 
 // 메인에서 시간을 누르면 /reservation?date=2026-12-27&time=18:00으로 온다. 잘못되거나 지난 날짜면 무시하고 오늘을 연다
 const link = new URLSearchParams(location.search), day = link.get("date") ?? "", hour = (link.get("time") ?? "").match(/^(\d{1,2})(?::00)?$/)?.[1];
 let want = isDate(day) && day >= kst().slice(0, 10) && day <= lastDate() ? { date: day, time: hour ? `${hour.padStart(2, "0")}:00` : "", scrolled: false } : null;
 
-// 시간을 누르면 신청하기(/apply)로 이동한다. 고른 날짜·시간은 주소와 세션에 남겨 신청서에 이어 쓴다
+// 시간을 누르면 메인의 예약 창을 연다
 function pick(slot) {
   if (!notStarted(slot)) { drawSlots(); return toast(t("reservation.live")); }
-  const picked = { date: slot.date, time: slot.time };
-  try { sessionStorage.setItem(PICK_KEY, JSON.stringify(picked)); } catch { /* 저장이 막힌 브라우저 */ }
-  location.href = `/apply?${new URLSearchParams(picked)}`;
+  try { sessionStorage.setItem(PICK_KEY, JSON.stringify({ date: slot.date, time: slot.time })); } catch { /* 저장이 막힌 브라우저: 창에서 다시 고른다 */ }
+  location.href = "/#quote";
 }
 
 const iso = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
@@ -54,7 +53,7 @@ function drawSlots() {
   $("#slotTitle").textContent = t("reservation.live_2", { 날짜: korean(date) });
   const button = (s) => {
     const on = picked?.time === s.time;
-    const b = el("button", { type: "button", className: `cb-slot${on ? " is-picked" : ""}`, onclick: () => pick(s) }, el("b", { textContent: timeText(s.time) }), el("span", { textContent: on ? t("reservation.live_3") : t("reservation.live_4") }));
+    const b = el("button", { type: "button", className: `cb-slot${on ? " is-picked" : ""}`, onclick: () => pick(s) }, el("b", { textContent: timeText(s.time) }), el("span", { textContent: on ? t("reservation.live_3") : t("reservation.live_9") }));
     if (on) b.setAttribute("aria-describedby", "slotNote");
     return b;
   };
@@ -68,7 +67,7 @@ function drawSlots() {
   if (target) target.closest(".cb-group").querySelector(".cb-group-title").after(note); else $("#inv").before(note);
   note.hidden = !picked;
   if (!picked) return;
-  note.textContent = target ? t("reservation.live_7") : t("reservation.live_8");
+  note.textContent = target ? t("reservation.live_10") : t("reservation.live_8");
   if (!picked.scrolled) { picked.scrolled = true; (target ?? note).scrollIntoView({ block: "center" }); }
 }
 
